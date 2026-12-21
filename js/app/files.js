@@ -69,6 +69,7 @@ import { loadSeqPads, renderSeq } from './seq-ui.js';
 import { restoreSlicer, stopSlicerPreview } from './slicer-ui.js';
 import { cleanSmp } from '../sampler.js';
 import { importTrackerFile, isTrackerFile } from './tracker-files.js';
+import { decodeAudio } from '../decode.js';
 
 // ---------- Kits (export / import) ----------
 
@@ -76,7 +77,7 @@ export async function unpackPad(s) {
   if (!s?.bytes) return null;
   const id = `user:${crypto.randomUUID()}`;
   await store.saveSample(id, { name: s.name, data: s.bytes });
-  const buffer = await engine.ctx.decodeAudioData(s.bytes.slice(0)).catch(() => null);
+  const buffer = await decodeAudio(engine.ctx, s.bytes).catch(() => null);
   return { name: s.name, color: s.color, sampleId: id, bpm: s.bpm || 0, p: { ...defaultPositions('pad'), ...s.p }, ...(cleanSmp(s.smp) ? { smp: cleanSmp(s.smp) } : {}), buffer };
 }
 

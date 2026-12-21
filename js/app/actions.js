@@ -34,6 +34,7 @@ import { stopTlPreview } from './tl-listen.js';
 import { tlRecordPad } from './tl-record.js';
 import { DRUM_DEFS, DRUM_IDS, drumOf, renderTr } from './drum-ui.js';
 import { applyVizKnobs, renderViz, vizKnobDefs } from './viz-ui.js';
+import { decodeAudio } from '../decode.js';
 
 // ---------- Actions (communes souris / contrôleur) ----------
 
@@ -213,7 +214,7 @@ export async function loadFileIntoPad(file, i) {
   const data = await file.arrayBuffer();
   let buffer;
   try {
-    buffer = await engine.ctx.decodeAudioData(data.slice(0));
+    buffer = await decodeAudio(engine.ctx, data);
   } catch {
     alert(t('editor.unreadable', { name: file.name }));
     return;

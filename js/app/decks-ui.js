@@ -12,6 +12,7 @@ import { save, saveSettings } from './save.js';
 import { bufferCache } from './sounds.js';
 import { ensureBuffer } from './tl.js';
 import { buildPhones, renderPhones } from './phones.js';
+import { decodeAudio } from '../decode.js';
 
 // ---------- Platines ----------
 
@@ -43,7 +44,7 @@ export async function loadDeckFile(id, file) {
   if (!file || !file.type.startsWith('audio/') && !/\.(wav|mp3|ogg|flac|aiff?|m4a)$/i.test(file.name)) return;
   const data = await file.arrayBuffer();
   let buffer;
-  try { buffer = await engine.ctx.decodeAudioData(data.slice(0)); } catch { alert(t('editor.unreadable', { name: file.name })); return; }
+  try { buffer = await decodeAudio(engine.ctx, data); } catch { alert(t('editor.unreadable', { name: file.name })); return; }
   const sampleId = `user:${crypto.randomUUID()}`;
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
   await store.saveSample(sampleId, { name, data });

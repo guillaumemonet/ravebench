@@ -18,6 +18,7 @@ import { bufferToPad, openSendTo } from './send-to.js';
 import { renderSeq } from './seq-ui.js';
 import { bufferCache } from './sounds.js';
 import { ensureBuffer } from './tl.js';
+import { decodeAudio } from '../decode.js';
 
 export const SLICE_COLORS = [5, 9, 13, 21, 37, 41, 49, 57];   // couleurs des tranches (palette de l'APC), en boucle
 
@@ -52,7 +53,7 @@ export async function loadSlicerFile(file) {
   if (!file || !file.type.startsWith('audio/') && !/\.(wav|mp3|ogg|flac|aiff?|m4a)$/i.test(file.name)) return;
   const data = await file.arrayBuffer();
   let buffer;
-  try { buffer = await engine.ctx.decodeAudioData(data.slice(0)); } catch { alert(t('editor.unreadable', { name: file.name })); return; }
+  try { buffer = await decodeAudio(engine.ctx, data); } catch { alert(t('editor.unreadable', { name: file.name })); return; }
   const sampleId = `user:${crypto.randomUUID()}`;
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
   await store.saveSample(sampleId, { name, data });

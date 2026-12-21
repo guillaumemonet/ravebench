@@ -3,6 +3,7 @@
 // les autres banques se chargent quand on les affiche, et un pad pas encore chargé part dès qu'il est décodé.
 import * as store from '../storage.js';
 import { engine, kit, state } from './core.js';
+import { decodeAudio } from '../decode.js';
 
 export const bufferCache = new Map();   // sampleId -> AudioBuffer : sons décodés, partagés (pads, blocs, platines)
 const loading = new Map();              // sampleId -> Promise<AudioBuffer|null> : décodages en cours
@@ -34,7 +35,7 @@ async function readSound(id) {
   let data = null;
   if (id.startsWith('lib:')) data = await fetch(`sounds/${id.slice(4)}`, { cache: 'no-cache' }).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   else data = (await store.loadSample(id).catch(() => null))?.data?.slice(0);
-  return data ? engine.ctx.decodeAudioData(data).catch(() => null) : null;
+  return data ? decodeAudio(engine.ctx, data).catch(() => null) : null;
 }
 
 /**
