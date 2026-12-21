@@ -22,7 +22,7 @@ export class Metronome {
     this.getState = getState;
     this.shouldTick = shouldTick;
     this.out = this.ctx.createGain();
-    this.out.connect(this.ctx.destination);
+    this.out.connect(engine.speakers ?? this.ctx.destination);   // avec le master (même carte son)
     this.last = -Infinity;    // instant du dernier clic programmé
     this.beats = [];          // clics programmés : { time, beat } (voyants)
     this.timer = setInterval(() => this.tick(), 25);

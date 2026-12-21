@@ -1,5 +1,5 @@
 // Fenêtre des platines : chargement, scratch, transition automatique.
-import { DECK_IDS, DECK_KNOBS, guessBpm, secFromTurns, vinylTurns } from '../decks.js';
+import { DECK_IDS, DECK_KNOBS, HOT_CUES, guessBpm, secFromTurns, vinylTurns } from '../decks.js';
 import { t } from '../i18n.js';
 import { guessCat } from '../library.js';
 import * as store from '../storage.js';
@@ -11,8 +11,14 @@ import { toast } from './misc.js';
 import { save, saveSettings } from './save.js';
 import { bufferCache } from './sounds.js';
 import { ensureBuffer } from './tl.js';
+import { buildPhones, renderPhones } from './phones.js';
 
 // ---------- Platines ----------
+
+export const HOT_COLORS = ['#ff4d4d', '#ffb02e', '#3ddc84', '#4da3ff'];
+export const BEAT_LOOPS = [4, 8, 16, 32];   // boucles en temps (1, 2, 4 et 8 mesures)
+let onDecksRendered = () => {};   // contrôleur DJ : ses LED suivent l'état des platines (js/app/djctl.js)
+export function onDecksRender(fn) { onDecksRendered = fn; }
 
 export const deckEls = {};
 
@@ -23,7 +29,7 @@ export async function loadDeck(id, item) {
   const s = state.decks[id];
   const deck = decks.decks[id];
   if (deck.playing) deck.pause();
-  Object.assign(s, { sampleId: item.sampleId, name: item.name, bpm: guessBpm(buffer.duration, item.loop ? item.bpm : 0, state.bpm), cue: 0, loop: !!item.loop || buffer.duration > 8 });
+  Object.assign(s, { sampleId: item.sampleId, name: item.name, bpm: guessBpm(buffer.duration, item.loop ? item.bpm : 0, state.bpm), cue: 0, loop: !!item.loop || buffer.duration > 8, hot: Array(HOT_CUES).fill(null) });
   deck.setBuffer(buffer);
   deck.update();
   drawDeckWave(id);
@@ -65,7 +71,10 @@ export function buildDecks() {
             <button class="deck-sync" data-icon="link" title="${t('deck.syncTitle')}">Sync</button>
             <button class="deck-loop" data-icon="loop">${t('deck.loop')}</button>
             <button class="deck-load" data-icon="folder" title="${t('deck.load.title')}">${t('deck.load')}</button>
+            <button class="deck-pfl" data-icon="phones" title="${t('deck.pfl.title')}">${t('deck.pfl')}</button>
           </div>
+          <div class="deck-hot" title="${t('deck.hot.title')}"><span>${t('deck.hot')}</span>${Array.from({ length: HOT_CUES }, (_, i) => `<button data-hot="${i}" style="--c:${HOT_COLORS[i]}">${i + 1}</button>`).join('')}</div>
+          <div class="deck-beatloop" title="${t('deck.beatloop.title')}"><span>${t('deck.beatloop')}</span>${BEAT_LOOPS.map(n => `<button data-beats="${n}">${n}</button>`).join('')}</div>
           <label class="deck-pitch"><span>${t('deck.pitch')}</span><input type="range" min="-0.08" max="0.08" step="0.001"><em></em></label>
           <div class="mini-knobs deck-knobs"></div>
         </div>
@@ -73,7 +82,7 @@ export function buildDecks() {
     const els = deckEls[id] = {
       el, name: el.querySelector('.deck-name'), bpm: el.querySelector('.deck-bpm'), wave: el.querySelector('.deck-wave'), zoom: el.querySelector('.deck-zoom'), vinyl: el.querySelector('.deck-vinyl'),
       play: el.querySelector('.deck-play'), cue: el.querySelector('.deck-cue'), sync: el.querySelector('.deck-sync'), loop: el.querySelector('.deck-loop'),
-      load: el.querySelector('.deck-load'), pitch: el.querySelector('.deck-pitch input'), pitchLabel: el.querySelector('.deck-pitch em'), knobs: [], angle: 0,
+      load: el.querySelector('.deck-load'), pfl: el.querySelector('.deck-pfl'), pitch: el.querySelector('.deck-pitch input'), pitchLabel: el.querySelector('.deck-pitch em'), knobs: [], angle: 0,
     };
     const deck = decks.decks[id];
     const s = () => state.decks[id];
@@ -81,7 +90,13 @@ export function buildDecks() {
     els.cue.addEventListener('click', () => { cancelAuto(true); deck.cue(); save(); });
     els.sync.addEventListener('click', () => { s().sync = !s().sync; deck.update(); renderDecks(); save(); });
     els.loop.addEventListener('click', () => { s().loop = !s().loop; deck.update(); renderDecks(); save(); });
+    els.pfl.addEventListener('click', () => { s().pfl = !s().pfl; deck.updateTone(); renderDecks(); save(); });
     els.load.addEventListener('click', () => { if (libSelected) loadDeck(id, libSelected); else toast(t('deck.pickFirst'), 3000); });
+    for (const b of el.querySelectorAll('.deck-hot button')) {
+      b.addEventListener('click', () => { cancelAuto(true); deck.hotCue(+b.dataset.hot); save(); });
+      b.addEventListener('contextmenu', e => { e.preventDefault(); deck.clearHotCue(+b.dataset.hot); save(); });
+    }
+    for (const b of el.querySelectorAll('.deck-beatloop button')) b.addEventListener('click', () => { const n = +b.dataset.beats; deck.setBeatLoop(deck.beatLoop === n ? 0 : n); });
     els.pitch.addEventListener('input', () => { s().pitch = +els.pitch.value; deck.update(); renderDecks(); saveSettings(); });
     els.pitch.addEventListener('dblclick', () => { s().pitch = 0; deck.update(); renderDecks(); save(); });
     // Forme d'onde : un clic place la lecture (ou le cue à l'arrêt).
@@ -149,6 +164,11 @@ export function buildDecks() {
   $('#deck-auto').addEventListener('click', autoTransition);
   xf.addEventListener('input', () => { cancelAuto(true); state.decks.xfade = +xf.value; decks.update(); if (state.page === 'decks') renderKnobs(); saveSettings(); });
   xf.addEventListener('dblclick', () => { state.decks.xfade = 0.5; decks.update(); renderDecks(); save(); });
+  // Casque : CUE MIX (pré-écoute -> master) et volume.
+  for (const [sel, k] of [['#deck-cue-mix', 'cueMix'], ['#deck-cue-vol', 'cueVol']]) {
+    $(sel).addEventListener('input', e => { state.decks[k] = +e.target.value; decks.updateXfade(); saveSettings(); });
+  }
+  buildPhones();
   // Sons déjà chargés (sauvegarde) : remis sur les decks, à l'arrêt.
   for (const id of DECK_IDS) {
     const sid = state.decks[id].sampleId;
@@ -238,6 +258,7 @@ export function drawDeck(id) {
         const x = pos / deck.duration * cv.width;
         g.save(); g.beginPath(); g.rect(0, 0, x, cv.height); g.clip(); g.drawImage(els.waveImg, 0, 0); g.restore();
         g.fillStyle = '#ffd23f'; g.fillRect(s.cue / deck.duration * cv.width - 1, 0, 2, cv.height);
+        s.hot.forEach((h, i) => { if (h !== null) { g.fillStyle = HOT_COLORS[i]; g.fillRect(h / deck.duration * cv.width - 1, 0, 3, cv.height * 0.45); } });
         g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2, cv.height);
       }
     }
@@ -277,6 +298,14 @@ export function drawDeck(id) {
           if (bar) { g.fillStyle = '#ffffff88'; g.fillText(String(Math.floor(((k % (deck.duration / beat)) + deck.duration / beat) % (deck.duration / beat) / 4) + 1), x + 3, 10 * devicePixelRatio); }
         }
       }
+      // Boucle en cours : la partie qui se répète est éclairée.
+      if (deck.beatLoop && s.bpm) {
+        const b = 60 / s.bpm, ls = Math.floor(pos / b + 1e-6) * b;
+        const lo0 = deck.loopStart ?? ls, lo1 = lo0 + deck.beatLoop * b;
+        g.fillStyle = '#3ddc8426';
+        g.fillRect(((lo0 - t0) / span) * w, 0, ((lo1 - lo0) / span) * w, h);
+      }
+      s.hot.forEach((hc, i) => { if (hc !== null && hc > t0 && hc < t0 + span) { g.fillStyle = HOT_COLORS[i]; g.fillRect(Math.round(((hc - t0) / span) * w), 0, 2, h); } });
       g.fillStyle = '#fff';
       g.fillRect(Math.round(w / 2) - 1, 0, 2, h);
     }
@@ -497,6 +526,7 @@ export function cancelAuto(manual) {
 }
 
 export function renderDecks() {
+  onDecksRendered();
   if (!deckEls.A) return;
   for (const id of DECK_IDS) {
     const s = state.decks[id];
@@ -511,8 +541,11 @@ export function renderDecks() {
     els.play.classList.add('icon-only');
     els.play.classList.toggle('active', deck.playing);
     els.sync.classList.toggle('active', s.sync);
+    els.pfl.classList.toggle('active', s.pfl);
     els.sync.disabled = !s.bpm;
     els.loop.classList.toggle('active', s.loop);
+    for (const b of els.el.querySelectorAll('.deck-hot button')) b.classList.toggle('set', s.hot[+b.dataset.hot] !== null);
+    for (const b of els.el.querySelectorAll('.deck-beatloop button')) { b.classList.toggle('active', deck.beatLoop === +b.dataset.beats); b.disabled = !s.bpm; }
     els.pitch.value = s.pitch;
     els.pitch.disabled = s.sync && !!s.bpm;
     els.pitchLabel.textContent = s.sync && s.bpm ? `${rate >= 1 ? '+' : ''}${((rate - 1) * 100).toFixed(1)}%` : `${s.pitch >= 0 ? '+' : ''}${(s.pitch * 100).toFixed(1)}%`;
@@ -523,4 +556,5 @@ export function renderDecks() {
     }
   }
   $('#deck-xfade').value = state.decks.xfade;
+  renderPhones();
 }

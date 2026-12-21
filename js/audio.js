@@ -204,7 +204,10 @@ export class Engine {
     for (const f of Object.values(this.eq)) node = node.connect(f);
     node.connect(this.eqGain);
     this.output = this.limitOut;   // point d'écoute de l'enregistreur
-    this.limitOut.connect(this.analyser).connect(ctx.destination);
+    // Sortie vers les haut-parleurs : la sortie de Windows, ou une autre carte son (js/cue-out.js, MasterOut).
+    this.speakers = ctx.createGain();
+    this.speakers.connect(ctx.destination);
+    this.limitOut.connect(this.analyser).connect(this.speakers);
     // Corrélation de phase (fenêtre Mixeur) : un analyseur par canal, lu à la demande.
     this.phaseSplit = ctx.createChannelSplitter(2);
     this.phaseL = ctx.createAnalyser(); this.phaseR = ctx.createAnalyser();

@@ -17,7 +17,66 @@ Deux decks pour mixer et scratcher n'importe quel son : boucles de la bibliothè
 - **Affichage** : une forme d'onde zoomée qui défile sous la tête de lecture, 4 mesures avec la grille des temps et les mesures numérotées, basses en orange (pour caler les kicks à l'œil) ; le son entier en dessous (clic pour s'y placer) ; le plateau avec ses points stroboscopiques, le disque et son étiquette, et le bras de lecture.
 - **Transition auto** (à côté du crossfader) : mixe du deck qui joue vers l'autre, en choisissant la meilleure façon. L'arrivant part pile sur la prochaine **phrase** de celui qui joue (8 mesures, ou 4 si attendre 8 mesures serait trop long), en phase. La transition dure **16 mesures** quand le son qui arrive commence calme (une intro), **8** sinon, moins si celui qui part se termine avant. L'arrivant entre sans basses et un peu filtré, le crossfader va au milieu, les **basses s'échangent** net sur la mesure du milieu, puis le partant s'éloigne (filtre passe-haut, aigus baissés) et s'arrête ; ses réglages reviennent au neutre. On voit les potentiomètres bouger. Sans tempo connu : un fondu de 8 secondes. Toucher les platines (crossfader, potentiomètre, disque, ▶) reprend la main ; un nouveau clic sur le bouton l'arrête.
 - Pour chaque deck : **Volume**, **Basses**, **Médiums**, **Aigus** (tout à gauche = coupé) et un **Filtre** DJ (à gauche = passe-bas, à droite = passe-haut) ; un **crossfader** à puissance constante entre A et B.
+- **Hot cues** 1 à 4 (sous les boutons) : un hot cue vide se place à la position actuelle ; placé, le deck y saute et joue. Clic droit pour l'effacer. Ils apparaissent en couleur sur les deux formes d'onde et sont enregistrés avec le projet ; charger un autre son les vide.
+- **Boucle** 4 / 8 / 16 / 32 : répète ce nombre de temps (1, 2, 4 ou 8 mesures) à partir du temps en cours, sur la grille du son (son tempo doit être connu). La partie qui se répète est éclairée en vert. Un nouveau clic sort de la boucle ; un hot cue aussi.
 - Sur l'APC, **Maj + REC** deux fois ouvre la page de potentiomètres des platines (K1-K3 = volume, basses, filtre du deck A ; K4-K6 = deck B ; K7 = crossfader ; K8 = master). Les platines ont leur voie de mixage (K6 sur les pages mixeur) et peuvent être enregistrées dans la timeline (source Platines).
+
+### Contrôleur DJ
+
+Un contrôleur DJ USB pilote les platines. Firefox demande l'autorisation MIDI au premier branchement.
+
+**Contrôleur reconnu** : le **Party Mix** fonctionne dès qu'il est branché, sans réglage, LED comprises. Un message le confirme.
+
+| Commande | Effet |
+|---|---|
+| **PLAY**, **CUE**, **SYNC** | Comme les boutons des decks ; leurs LED suivent l'état des decks. |
+| **Fader de voie**, **TREBLE**, **BASS** | Volume, aigus et basses du deck. |
+| **GAIN** | Filtre du deck : à gauche passe-bas, à droite passe-haut, au centre neutre. |
+| **Pitch** | Vitesse ±8 %, quand Sync est coupé (avec Sync, la vitesse suit le tempo global). |
+| **Jog wheel** | À l'arrêt, avance ou recule dans le son (le point de cue suit). En lecture, pousse ou freine un instant pour caler à l'oreille. |
+| **SCRATCH** puis jog wheel | Le jog tient le disque et scratche ; il le relâche dès qu'il s'arrête de tourner. |
+| **BROWSE**, **LOAD A / B** | Parcourt les sons de la bibliothèque, charge le son choisi sur le deck. |
+| **Crossfader**, **MASTER GAIN** | Crossfader et volume général. |
+| **Bouton casque** (deck), **CUE MIX**, **CUE GAIN** | Pré-écoute du deck, mélange pré-écoute / master et volume du casque (voir **Casque** plus bas). |
+| **Pads**, mode **CUE** | Hot cues 1 à 4. |
+| **Pads**, mode **LOOP** | Boucles de 4, 8, 16, 32 temps. |
+| **Pads**, mode **SAMPLER** | Pads 1 à 4 (deck A) et 5 à 8 (deck B) de la banque propre au contrôleur, choisie dans la liste des appareils (clic sur l'indicateur en haut à gauche, ligne **Sampler**). Elle est indépendante de celle de l'APC et de l'écran ; la banque 2 par défaut. |
+| **Pads**, mode **EFFECT** | Tant qu'ils sont tenus : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas ; 4 freine le deck jusqu'à l'arrêt. |
+
+Le jeu de lumières clignote sur les temps du deck qu'on entend, avec une couleur par mesure. Les boutons du contrôleur ne jouent jamais de note.
+
+**Autre contrôleur** : dans la fenêtre **MIDI**, le **MIDI learn** propose toutes les commandes des platines : lecture, cue, sync, chargement, mode scratch, hot cues, volume, égaliseur, filtre, pitch, jog wheel, crossfader et parcours de la bibliothèque. Les jog wheels et les encodeurs envoient des crans relatifs, dans les deux codages courants. Une commande apprise garde la priorité sur un profil intégré.
+
+### Casque
+
+La pré-écoute permet d'entendre un deck au casque sans que la salle l'entende, pour préparer le morceau suivant.
+
+- **Casque** sur un deck (ou le bouton casque du contrôleur) : le deck part dans le casque, même fader fermé, avant le crossfader.
+- **Cue ↔ Master** (CUE MIX) : ce que joue le casque, des decks en pré-écoute seuls au master seul.
+- **Volume du casque** (CUE GAIN).
+
+Sous le crossfader, deux menus choisissent les sorties : **Master** (le master et le métronome) et **Casque**.
+
+**Montage avec un contrôleur DJ** (casque branché sur le contrôleur, enceintes ou télé sur une autre carte) :
+
+1. Dans Windows, choisissez la carte son du contrôleur comme **sortie par défaut**. Sa prise casque doit être sur ses sorties 3-4 et Windows doit pouvoir la configurer en **quadriphonique** (Panneau de configuration > Son > Configurer).
+2. Rechargez RaveBench. Le casque passe tout seul sur les sorties 3-4 (**Automatique**).
+3. Dans **Master**, choisissez **Autre carte son…** puis la carte des enceintes ou de la télé (HDMI).
+
+Firefox ne sait envoyer que de la stéréo vers une carte qui n'est pas la sortie de Windows : la prise casque d'un contrôleur DJ (sorties 3-4) doit donc être la sortie de Windows. Le master sur une autre carte a un léger retard.
+
+**Carte vue en 3.1 par Windows** (par exemple le Party Mix : sa prise casque correspond au centre et au caisson de basses) : les navigateurs envoient 4 canaux en quadriphonique, et Windows rabat les canaux 3-4 sur les sorties 1-2. La prise casque du contrôleur reste alors muette. Branchez plutôt le casque sur **la prise casque de l'ordinateur** : laissez la sortie de Windows sur les enceintes ou la télé, et choisissez la carte de l'ordinateur dans **Casque** (**Autre carte son…**).
+
+| Choix | Sortie du casque |
+|---|---|
+| **Automatique** | Quand un contrôleur DJ est branché et que la sortie de Windows est sa carte son à 4 canaux : ses sorties 3-4. |
+| **Sortie de Windows, canaux 3-4** | Les sorties 3-4 de la sortie de Windows, si elle a 4 canaux. |
+| **Autre carte son…** | Une autre carte que la sortie de Windows, choisie dans une fenêtre du navigateur et gardée pour les visites suivantes. Sous Firefox, en stéréo seulement (sorties 1-2). |
+| **Pas de casque** | Pré-écoute coupée. |
+
+Pour une autre carte son, le menu voisin choisit ses **sorties 3-4** (prise casque d'un contrôleur DJ, 1-2 étant sa sortie master) ou ses **sorties 1-2**. **Tester** joue deux bips dans le casque seulement : si vous n'entendez rien, essayez les autres sorties.
+
+Le casque sur une autre carte a un léger retard (quelques centièmes de seconde) : il ne gêne pas pour caler un morceau à l'oreille.
 
 ## Lanceur de clips
 

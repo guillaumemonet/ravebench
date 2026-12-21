@@ -80,7 +80,7 @@ setInterval(() => { if ($('#plugins') && wm) renderRunning(); }, 250);
 
 export function onWindowToggle(id, open) {
   renderPluginBar();
-  if (open && id === 'piano') buildPiano();
+  if (open && (id === 'piano' || id === 'osc')) buildPiano();
   if (open && id === 'decks') requestAnimationFrame(() => DECK_IDS.forEach(drawDeckWave));   // à la bonne largeur
   if (open && id === 'patch') requestAnimationFrame(renderPatch);
   if (open && id === 'roll') requestAnimationFrame(() => pianoRoll.fit());

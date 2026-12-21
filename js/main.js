@@ -4,6 +4,7 @@ import { Acid303 } from './acid.js';
 import { APC } from './apc.js';
 import { Engine } from './audio.js';
 import { Decks } from './decks.js';
+import { CueOut, MasterOut } from './cue-out.js';
 import { t } from './i18n.js';
 import { renderDefaultKit } from './kit.js';
 import { Mixer } from './mixer.js';
@@ -163,6 +164,9 @@ async function start() {
   await Decks.load(engine.ctx);
   provide({ decks: new Decks(engine, () => state.decks) });
   decks.out.connect(mixer.input('decks'));
+  decks.cueOut = new CueOut(engine.ctx, engine.output, decks.cueIn);   // casque : sorties 3-4 d'une carte 4 canaux
+  decks.updateXfade();
+  decks.masterOut = new MasterOut(engine.ctx, engine.speakers);   // master sur une autre carte (casque sur la sortie de Windows)
   provide({ patch: new Patch(engine, mixer, () => state.patch) });   // sorties des voies -> master ou boîtes à effets
   drum.setDestinations(Object.fromEntries(['bd', 'snare', 'toms', 'hats', 'cym'].map(g => [g, mixer.input('tr')])));
   drum808.setDestinations({ all: mixer.input('tr8') });

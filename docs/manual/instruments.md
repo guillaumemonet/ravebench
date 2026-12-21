@@ -121,7 +121,7 @@ When the timeline records the synth, the chords and the arpeggio notes are recor
 
 ## Oscillator synth
 
-[![Oscillator synth: presets, three oscillators, noise / ring / FM / pitch envelope, filter, two envelopes, tempo-synced LFO and voice settings](../screenshots/osc-en.png)](../screenshots/osc-en.png)
+[![Oscillator synth: preset list, three oscillators, noise / ring / FM / pitch envelope, filter, two envelopes, tempo-synced LFO, voice settings and the keyboard](../screenshots/osc-en.png)](../screenshots/osc-en.png)
 
 An analogue-style synth to build your own sounds, next to the layered synth.
 
@@ -133,7 +133,19 @@ An analogue-style synth to build your own sounds, next to the layered synth.
 - **Two ADSR envelopes** (filter and volume), drawn above their knobs.
 - **Tempo-synced LFO**: sine, triangle, saw or square, from 1/1 to 1/32 with triplets, on the pitch, the filter, the pulse width or the volume.
 - **Voice**: polyphonic (8 notes), mono or legato (no new attack between linked notes), glide, stereo width, volume.
-- **15 presets**: hoover, FM screech, reese, gabber lead, acid bass, sub, supersaw, pluck, brass stab, pad, wobble, laser, early hoover, mentasm stab, alarm, as buttons and in a menu by category (**Lead**, **Bass**, **Pad**, **FX**). Turning a knob makes the sound custom; type a name, choose a category and **Keep** to keep your own (★ in the menu); the **⋯** menu renames, duplicates, exports or deletes it (see [Files](files.md)).
+- **46 presets in 6 categories**, in the list on the left of the window (**All**, one category, or **★ Yours**) and in the menu above it:
+
+| Category | Presets |
+|---|---|
+| Lead | Init, Hoover, FM screech, Gabber lead, Early hoover, Trance lead, Square lead, Hardstyle screech, Dark hoover, 8-bit lead, Whistle |
+| Bass | Reese, Acid bass, Sub, Wobble, Distorted bass, Analog bass, FM bass, Rolling bass, Techno rumble, Electro bass |
+| Stab | Brass stab, Mentasm stab, Rave stab, Minor chord stab, Hardcore stab |
+| Pad | Supersaw, Pad, String pad, Dark pad, Glass pad, Choir, Sweep pad |
+| Keys | Pluck, House organ, Bell, Electric piano, Trance pluck, Marimba |
+| FX | Laser, Alarm, Riser, Siren, Zap, Noise sweep, Downlifter |
+
+  Turning a knob makes the sound custom; type a name, choose a category and **Keep** to keep your own (★ in the list and the menu); the **⋯** menu renames, duplicates, exports or deletes it (see [Files](files.md)).
+- **On-screen keyboard** at the bottom of the window: click a key to play the synth; **+** / **−** shift it by one octave (the Synth window's keyboard follows).
 - **APC knobs**: K1-K8 = cutoff, resonance, filter envelope, filter decay, drive, LFO depth, release, volume (marked on screen) while the window is active.
 - It has its own **mixer channel** (K7 on the mixer pages), is wired in the **Patch** window and ducked by the **sidechain** like the synth. What you record on it becomes a note block with its sound, and in the **piano roll** any note block can use one of its presets.
 

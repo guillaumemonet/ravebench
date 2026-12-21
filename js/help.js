@@ -86,7 +86,8 @@ export const HELP = {
         <li><b>Envelopes</b>: ADSR of the filter and of the volume, drawn above their knobs.</li>
         <li><b>LFO</b>: sine, triangle, saw or square, in sync with the tempo (1/1 to 1/32, triplets), on the pitch, the filter, the pulse width or the volume.</li>
         <li><b>Voice</b>: poly (8 notes), mono or legato (no new attack between linked notes), glide, stereo width of the unison, volume.</li>
-        <li><b>Presets</b>: 15 ready-made sounds (hoover, FM screech, reese, gabber lead, acid bass, sub, supersaw, pluck, brass stab, pad, wobble, laser, early hoover, mentasm stab, alarm), as buttons and in a menu by category (Lead, Bass, Pad, FX). Turning a knob makes the sound custom; type a name, choose a category and <b>Keep</b> to keep yours (★), the <b>⋯</b> menu renames, duplicates, exports or deletes it.</li>
+        <li><b>Presets</b>: 46 ready-made sounds in 6 categories (Lead, Bass, Stab, Pad, Keys, FX), in the list on the left (All, one category, or ★ Yours) and in the menu above it. Turning a knob makes the sound custom; type a name, choose a category and <b>Keep</b> to keep yours (★), the <b>⋯</b> menu renames, duplicates, exports or deletes it.</li>
+        <li><b>On-screen keyboard</b> at the bottom: click a key to play; <b>+</b> / <b>−</b> shift it by one octave.</li>
         <li><b>APC knobs</b>: the knobs marked K1-K8 (cutoff, resonance, filter envelope, filter decay, drive, LFO depth, release, volume) follow the APC knobs while this window is active.</li>
         <li>It has its own <b>mixer channel</b> (K7 on the mixer pages), can be wired in the <b>Patch</b> window, and is ducked by the <b>sidechain</b> like the synth. Recordings of it become note blocks with its sound; in the <b>piano roll</b>, any note block can use one of its presets.</li>
       </ul>`,
@@ -156,7 +157,9 @@ export const HELP = {
         <li><b>Scratch</b>: hold the record with the mouse and move it, forwards or backwards; release it to let it play again. The record follows the position of your hand, like a real one.</li>
         <li><b>Auto transition</b>: from the deck that plays to the other one: it starts on the next phrase, in phase, comes in without bass, the basses swap on the middle bar, then the old sound leaves through a high-pass filter and stops (16 bars after a calm intro, 8 otherwise). Touch the decks to take over.</li>
         <li><b>Volume, Bass, Mid, Treble</b> (all the way left = cut) and <b>Filter</b> (left = low-pass, right = high-pass) per deck, and the <b>crossfader</b> between A and B.</li>
+        <li><b>Hot cues</b> 1-4: empty = set here, set = jump there (and play); right-click clears. <b>Loop</b> 4 / 8 / 16 / 32: repeats that many beats from the current beat; click again to leave it.</li>
         <li>On the APC: <b>Shift + REC</b> twice opens the turntable knob page (A volume, A bass, A filter, B volume, B bass, B filter, crossfader, master). The decks have their own mixer channel (K6) and can be recorded into the timeline (source Decks).</li>
+        <li><b>DJ controller</b>: a recognized controller (for now the Party Mix) drives the decks as soon as it is plugged in, LEDs included. Any other one: assign its controls in the MIDI window (MIDI learn: play, cue, sync, load, hot cues, EQ, filter, pitch, jog wheel, crossfader, browse).</li>
       </ul>`,
     patch: `
       <p>Wire the tools and effect boxes freely. By default every tool goes straight to the master: nothing changes until you touch it.</p>
@@ -411,7 +414,8 @@ export const HELP = {
         <li><b>Enveloppes</b> : ADSR du filtre et du volume, dessinées au-dessus de leurs potentiomètres.</li>
         <li><b>LFO</b> : sinus, triangle, scie ou carré, calé sur le tempo (1/1 à 1/32, triolets), sur la hauteur, le filtre, la largeur d'impulsion ou le volume.</li>
         <li><b>Voix</b> : poly (8 notes), mono ou legato (pas de nouvelle attaque entre notes liées), glissé, largeur stéréo de l'unisson, volume.</li>
-        <li><b>Presets</b> : 15 sons tout prêts (hoover, screech FM, reese, lead gabber, basse acid, sub, supersaw, pluck, stab cuivré, nappe, wobble, laser, hoover années 90, stab mentasm, alarme), en boutons et dans un menu par catégorie (Lead, Basse, Nappe, FX). Tourner un potentiomètre rend le son personnalisé ; tapez un nom, choisissez une catégorie et <b>Garder</b> pour garder le vôtre (★), le menu <b>⋯</b> le renomme, le duplique, l'exporte ou le supprime.</li>
+        <li><b>Presets</b> : 46 sons tout prêts en 6 catégories (Lead, Basse, Stab, Nappe, Clavier, FX), dans la liste à gauche (Tous, une catégorie, ou ★ Les vôtres) et dans le menu au-dessus. Tourner un potentiomètre rend le son personnalisé ; tapez un nom, choisissez une catégorie et <b>Garder</b> pour garder le vôtre (★), le menu <b>⋯</b> le renomme, le duplique, l'exporte ou le supprime.</li>
+        <li><b>Clavier à l'écran</b> en bas : cliquez sur une touche pour jouer ; <b>+</b> / <b>−</b> le décalent d'une octave.</li>
         <li><b>Potentiomètres de l'APC</b> : les potentiomètres marqués K1-K8 (coupure, résonance, enveloppe du filtre, déclin du filtre, saturation, quantité du LFO, relâche, volume) suivent les potentiomètres de l'APC quand cette fenêtre est active.</li>
         <li>Il a sa propre <b>voie de mixage</b> (K7 sur les pages mixeur), se câble dans la fenêtre <b>Câblage</b> et est baissé par le <b>sidechain</b> comme le synthé. Ses enregistrements deviennent des blocs de notes avec son son ; dans le <b>piano roll</b>, tout bloc de notes peut prendre un de ses presets.</li>
       </ul>`,
@@ -481,7 +485,9 @@ export const HELP = {
         <li><b>Scratch</b> : tenez le disque à la souris et bougez-le, en avant ou en arrière ; relâchez-le pour qu'il reparte. Le disque suit la position de votre main, comme un vrai.</li>
         <li><b>Transition auto</b> : du deck qui joue vers l'autre : départ sur la prochaine phrase, en phase, entrée sans basses, échange des basses sur la mesure du milieu, puis l'ancien son part au filtre passe-haut et s'arrête (16 mesures après une intro calme, 8 sinon). Touchez les platines pour reprendre la main.</li>
         <li><b>Volume, Basses, Médiums, Aigus</b> (tout à gauche = coupé) et <b>Filtre</b> (à gauche = passe-bas, à droite = passe-haut) pour chaque deck, et le <b>crossfader</b> entre A et B.</li>
+        <li><b>Hot cues</b> 1 à 4 : vide = se place ici, placé = le deck y saute (et joue) ; clic droit pour l'effacer. <b>Boucle</b> 4 / 8 / 16 / 32 : répète ce nombre de temps à partir du temps en cours ; un nouveau clic en sort.</li>
         <li>Sur l'APC : <b>Maj + REC</b> deux fois ouvre la page de potentiomètres des platines (volume A, basses A, filtre A, volume B, basses B, filtre B, crossfader, master). Les platines ont leur voie de mixage (K6) et peuvent être enregistrées dans la timeline (source Platines).</li>
+        <li><b>Contrôleur DJ</b> : un contrôleur reconnu (pour l'instant le Party Mix) pilote les platines dès qu'il est branché, LED comprises. Pour un autre, assignez ses commandes dans la fenêtre MIDI (MIDI learn : lecture, cue, sync, chargement, hot cues, égaliseur, filtre, pitch, jog wheel, crossfader, parcours de la bibliothèque).</li>
       </ul>`,
     patch: `
       <p>Reliez librement les outils et des boîtes à effets. Par défaut, chaque outil va directement au master : rien ne change tant que vous n'y touchez pas.</p>

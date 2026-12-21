@@ -1,7 +1,8 @@
 // Claviers et contrôleurs MIDI autres que l'APC, et MIDI learn (fenêtre MIDI) :
 // - les notes jouent le synthé de la fenêtre active (et s'enregistrent), comme le clavier de l'APC ; la pédale tient les notes ;
 // - le MIDI learn assigne un potentiomètre, un fader ou un bouton de l'appareil à une cible : K1-K8 de la page active,
-//   faders du mixeur et du master, volumes des bus, lecture / arrêt, enregistrement, boucle.
+//   faders du mixeur et du master, volumes des bus, lecture / arrêt, enregistrement, boucle, commandes des platines ;
+// - un contrôleur DJ reconnu (js/app/djctl.js) pilote les platines sans réglage.
 import { t } from '../i18n.js';
 import { CHANNELS } from '../mixer.js';
 import { MidiHub } from '../midi.js';
@@ -13,6 +14,7 @@ import { busName, renderBus } from './buses-ui.js';
 import { monitorLog, setStatus } from './controller.js';
 import { deviceKey, devicePage, deviceProgram } from './devices.js';
 import { $, apc, engine, mixer, oscSynth, state, timeline } from './core.js';
+import { DECK_TARGETS, deckTarget, initDjCtl, isDjPort } from './djctl.js';
 import { masterDef, renderMixer, renderStrip } from './mixer-ui.js';
 import { save } from './save.js';
 import { setBpm } from './tempo.js';
@@ -30,6 +32,7 @@ export const LEARN_TARGETS = [
   { id: 'master', label: () => t('learn.master') },
   ...Array.from({ length: BUS_COUNT }, (_, b) => ({ id: `bus:${b}`, label: () => t('learn.bus', { bus: busName(b) }) })),
   ...['play', 'stop', 'rec', 'loop'].map(id => ({ id, button: true, label: () => t(`learn.${id}`) })),
+  ...DECK_TARGETS,
 ];
 const targetOf = id => LEARN_TARGETS.find(x => x.id === id);
 
@@ -45,6 +48,7 @@ const srcLabel = m => `${m.port} · ${m.kind === 'cc' ? `CC ${m.n}` : `${t('lear
 // `port` : l'appareil ; ses potentiomètres K1-K8 pilotent la page de son instrument (js/app/devices.js).
 function apply(target, v, port) {
   const x = v / 127;
+  if (target.startsWith('deck:')) { deckTarget(target, v); return; }
   if (target.startsWith('knob:')) { const page = devicePage(port); if (page) turnKnob(+target.slice(5), { value: x }, page); return; }
   if (target.startsWith('mix:')) {
     const ch = target.slice(4);
@@ -74,6 +78,7 @@ const press = target => {
   else if (target === 'stop') { if (timeline.playing) tlToggle(); }
   else if (target === 'rec') tlRecToggle();
   else if (target === 'loop') { state.tl.loop = !state.tl.loop; renderTl(); save(); }
+  else if (target.startsWith('deck:')) deckTarget(target, 127);
 };
 const down = new Set();   // boutons (CC) déjà enfoncés : un appui = une action
 
@@ -126,7 +131,8 @@ export async function initMidi() {
   timeline.onTransport = (on, beat, at) => { if (on) clockSender.start(beat, at); else clockSender.stop(); };
   midiHub.addEventListener('realtime', ({ detail: d }) => { if (d.port === state.midiClock.in) clockFollower.message(d.byte, d.ms); });
   buildMidi();
-  midiHub.isCommand = (port, ch, n) => state.midiMap.some(m => m.kind === 'note' && same(m, { port, ch, kind: 'note', n }));
+  midiHub.isCommand = (port, ch, n) => isDjPort(port) || state.midiMap.some(m => m.kind === 'note' && same(m, { port, ch, kind: 'note', n }));
+  initDjCtl(midiHub, { mapped: src => state.midiMap.some(m => same(m, src)), learning: () => !!learnTarget, master: v => apply('master', v) });
   // Un appareil associé à un instrument le joue ; sinon même chemin que le clavier de l'APC (fenêtre active).
   midiHub.addEventListener('key', e => { if (!deviceKey(e.detail.port, e.detail)) apc.dispatchEvent(new CustomEvent('key', { detail: e.detail })); });
   midiHub.addEventListener('program', e => deviceProgram(e.detail.port, e.detail));

@@ -15,11 +15,21 @@ export const heldNotes = new Set();
 export const BLACK = new Set([1, 3, 6, 8, 10]);
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
+// Le même clavier est dessiné dans la fenêtre Synthé et en bas du synthé à oscillateurs.
+const PIANOS = ['#piano', '#osc-piano'];
 export function buildPiano() {
-  const piano = $('#piano');
-  if (!piano) return;
   const count = pianoKeys();
   if (count !== pianoCount) { pianoCount = count; pianoBase = FIRST_KEY[count] ?? 48; }
+  for (const sel of PIANOS) { const piano = $(sel); if (piano) drawPiano(piano, count); }
+  const label = $('#osc-oct-label');
+  if (label) label.textContent = `C${Math.floor(pianoBase / 12) - 1}`;
+}
+// Octave du clavier à l'écran (boutons + / − du synthé à oscillateurs).
+export function shiftPiano(d) {
+  pianoBase = Math.max(0, Math.min(128 - pianoCount, pianoBase + 12 * d));
+  buildPiano();
+}
+function drawPiano(piano, count) {
   piano.innerHTML = '';
   piano.dataset.keys = count;
   const last = pianoBase + count - 1;
@@ -45,6 +55,7 @@ export function buildPiano() {
       playNote(n, 0.8, true);
     });
     el.addEventListener('pointerup', () => playNote(n, 0, false));
+    el.addEventListener('pointercancel', () => playNote(n, 0, false));
     piano.appendChild(el);
   }
 }
@@ -65,7 +76,7 @@ export function setPianoKey(note, on) {
     buildPiano();
     return;
   }
-  $(`#piano [data-note="${note}"]`)?.classList.toggle('on', on);
+  for (const k of document.querySelectorAll(`.piano [data-note="${note}"]`)) k.classList.toggle('on', on);
 }
 
 export const KEYMAP = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon'];

@@ -17,7 +17,66 @@ Two decks to mix and scratch any sound: library loops, your recordings, your own
 - **Display**: a zoomed waveform that scrolls past the playhead, 4 bars with the beat grid and the bars numbered, bass in orange (to line up the kicks by eye); the whole sound underneath (click to jump); the platter with its strobe dots, the record and its label, and the tone arm.
 - **Auto transition** (next to the crossfader): mixes from the deck that plays to the other one, choosing the best way. The incoming deck starts exactly on the next **phrase** of the playing one (8 bars, or 4 if 8 would make you wait too long), phase-aligned. The transition lasts **16 bars** when the incoming sound starts calm (an intro), **8** otherwise, less if the outgoing sound ends before. The incoming deck comes in without bass and slightly filtered, the crossfader moves to the middle, the **basses swap** sharply on the middle bar, then the outgoing deck fades away (high-pass filter, treble down) and stops; its settings go back to neutral. You see the knobs move. Without a known tempo: an 8-second fade. Touching the decks (crossfader, a knob, the record, ▶) takes over; clicking the button again stops it.
 - Per deck: **Volume**, **Bass**, **Mid**, **Treble** (all the way left = cut) and a DJ **Filter** (left = low-pass, right = high-pass); a constant-power **crossfader** between A and B.
+- **Hot cues** 1-4 (under the buttons): an empty hot cue is set at the current position; once set, the deck jumps there and plays. Right-click clears it. They show in colour on both waveforms and are saved with the project; loading another sound clears them.
+- **Loop** 4 / 8 / 16 / 32: repeats that many beats (1, 2, 4 or 8 bars) from the current beat, on the sound's grid (its tempo must be known). The repeated part is lit in green. Click again to leave the loop; a hot cue also leaves it.
 - On the APC, **Shift + REC** twice opens the turntable knob page (K1-K3 = deck A volume, bass, filter; K4-K6 = deck B; K7 = crossfader; K8 = master). The decks have their own mixer channel (K6 on the mixer pages) and can be recorded into the timeline (source Decks).
+
+### DJ controller
+
+A USB DJ controller drives the decks. Firefox asks for MIDI permission the first time it is plugged in.
+
+**Recognized controller**: the **Party Mix** works as soon as it is plugged in, with no setup, LEDs included. A message confirms it.
+
+| Control | Effect |
+|---|---|
+| **PLAY**, **CUE**, **SYNC** | Like the deck buttons; their LEDs follow the decks. |
+| **Channel fader**, **TREBLE**, **BASS** | Deck volume, treble and bass. |
+| **GAIN** | Deck filter: left low-pass, right high-pass, centre neutral. |
+| **Pitch** | Speed ±8 %, when Sync is off (with Sync, the speed follows the global tempo). |
+| **Jog wheel** | Stopped: moves through the sound (the cue point follows). Playing: speeds up or slows down for a moment, to match by ear. |
+| **SCRATCH** then jog wheel | The jog holds the record and scratches; it lets go as soon as the jog stops turning. |
+| **BROWSE**, **LOAD A / B** | Moves through the library sounds, loads the chosen sound on the deck. |
+| **Headphone button** (deck), **CUE MIX**, **CUE GAIN** | Pre-listen of the deck, cue / master mix and headphone volume (see **Headphones** below). |
+| **Crossfader**, **MASTER GAIN** | Crossfader and master volume. |
+| **Pads**, **CUE** mode | Hot cues 1-4. |
+| **Pads**, **LOOP** mode | Loops of 4, 8, 16, 32 beats. |
+| **Pads**, **SAMPLER** mode | Pads 1-4 (deck A) and 5-8 (deck B) of the controller's own bank, chosen in the device list (click the indicator at the top left, **Sampler** line). It is separate from the bank of the APC and of the screen; bank 2 by default. |
+| **Pads**, **EFFECT** mode | While held: 1 cuts the bass, 2 high-pass filter, 3 low-pass filter; 4 brakes the deck to a stop. |
+
+The light show flashes on the beats of the deck you hear, one colour per bar. The controller's buttons never play notes.
+
+**Other controllers**: in the **MIDI** window, **MIDI learn** offers every deck command: play, cue, sync, load, scratch mode, hot cues, volume, EQ, filter, pitch, jog wheel, crossfader and library browsing. Jog wheels and encoders send relative steps, in both common encodings. A learned command takes priority over a built-in profile.
+
+### Headphones
+
+Pre-listening lets you hear a deck in the headphones without the room hearing it, to prepare the next track.
+
+- **Phones** on a deck (or the controller's headphone button): the deck goes to the headphones, even with its fader closed, before the crossfader.
+- **Cue ↔ Master** (CUE MIX): what the headphones play, from the pre-listened decks only to the master only.
+- **Headphone volume** (CUE GAIN).
+
+Under the crossfader, two menus choose the outputs: **Master** (the master and the metronome) and **Headphones**.
+
+**Setup with a DJ controller** (headphones plugged into the controller, speakers or TV on another card):
+
+1. In Windows, choose the controller's sound card as the **default output**. Its headphone jack must be on its outputs 3-4, and Windows must be able to set it up as **quadraphonic** (Control Panel > Sound > Configure).
+2. Reload RaveBench. The headphones go to outputs 3-4 by themselves (**Automatic**).
+3. In **Master**, choose **Other sound card…** then the card of the speakers or the TV (HDMI).
+
+Firefox can only send stereo to a card that is not the Windows output: the headphone jack of a DJ controller (outputs 3-4) must therefore be the Windows output. The master on another card has a slight delay.
+
+**Card shown as 3.1 by Windows** (for example the Party Mix: its headphone jack is the centre and subwoofer): browsers send 4 channels as quadraphonic, and Windows folds channels 3-4 onto outputs 1-2. The controller's headphone jack then stays silent. Plug the headphones into **the computer's headphone jack** instead: leave the Windows output on the speakers or the TV, and choose the computer's card in **Headphones** (**Other sound card…**).
+
+| Choice | Headphone output |
+|---|---|
+| **Automatic** | When a DJ controller is plugged in and the Windows output is its 4-channel sound card: its outputs 3-4. |
+| **Windows output, channels 3-4** | Outputs 3-4 of the Windows output, if it has 4 channels. |
+| **Other sound card…** | Another card than the Windows output, chosen in a browser window and kept for the next visits. In Firefox, stereo only (outputs 1-2). |
+| **No headphones** | Pre-listening off. |
+
+For another sound card, the menu next to it chooses its **outputs 3-4** (headphone jack of a DJ controller, 1-2 being its master output) or its **outputs 1-2**. **Test** plays two beeps in the headphones only: if you hear nothing, try the other outputs.
+
+Headphones on another card have a slight delay (a few hundredths of a second): it does not get in the way of matching a track by ear.
 
 ## Clip launcher
 

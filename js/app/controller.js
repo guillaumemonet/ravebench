@@ -3,7 +3,7 @@ import { BTN } from '../apc.js';
 import { t } from '../i18n.js';
 import { acidKey } from './acid-ui.js';
 import { padPending, panic, releasePad, selectPad, setBank, setPage, triggerPad, turnKnob } from './actions.js';
-import { APC_DEVICE, deviceActivity, deviceKey, devicePage, renderDevices, setDeviceProblem } from './devices.js';
+import { APC_DEVICE, deviceActivity, deviceKey, devicePage, setDeviceProblem } from './devices.js';
 import { $, PAGE_ORDER, apc, padKey, performer, playing, setShiftHeld, shiftHeld, state, timeline, wm } from './core.js';
 import { toast } from './misc.js';
 import { MIX_PAGES } from './mixer-ui.js';
@@ -16,6 +16,7 @@ import { captureScene, launchScene, renderSceneLeds, sceneMode, toggleSceneMode 
 import { presetKey } from './synth-ui.js';
 import { tlRec, tlRecToggle, tlToggle } from './tl.js';
 import { renderTrLeds, toggleTrMode, trMode, trPad } from './drum-ui.js';
+import { renderPages } from './knobs.js';
 
 // ---------- Contrôleur ----------
 
@@ -37,7 +38,7 @@ export function bindController() {
       setStatus(false, t('status.notFound', { seen }));
     }
     renderPorts();
-    renderDevices();
+    renderPages();   // l'étiquette « APC K1-K8 » (et la liste des appareils)
   });
   apc.addEventListener('portError', ({ detail }) => {
     setStatus(false, t('status.portBusy', { port: detail.port, msg: detail.message }));

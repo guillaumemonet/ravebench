@@ -100,10 +100,52 @@ export const OSC_PRESETS = [
   { id: 'early_hoover', v: { o1w: W.saw, o1uni: 7, o1det: 45, o1lvl: 0.7, o2w: W.pulse, o2pw: 0.35, o2uni: 3, o2det: 30, o2lvl: 0.6, o3w: W.saw, o3oct: -1, o3lvl: 0.4, cutoff: 5500, reso: 1.3, fenv: 0.15, fa: 0.005, fd: 0.6, fs: 0.6, aa: 0.004, ad: 0.4, as: 0.9, ar: 0.45, pbend: -9, ptime: 0.1, lshape: 1, lrate: 1, ldest: 2, ldepth: 0.35, mode: 2, glide: 0.1, width: 0.9, drive: 0.35 } },
   { id: 'mentasm_stab', v: { o1w: W.saw, o1uni: 5, o1det: 30, o1lvl: 0.7, o2w: W.pulse, o2pw: 0.25, o2uni: 3, o2det: 20, o2lvl: 0.7, o3w: W.saw, o3oct: -1, o3lvl: 0.4, pbend: -5, ptime: 0.05, cutoff: 3200, reso: 2, fenv: 0.45, fa: 0.002, fd: 0.25, fs: 0.3, aa: 0.002, ad: 0.5, as: 0.4, ar: 0.3, drive: 0.5, width: 0.8 } },
   { id: 'alarm', v: { o1w: W.pulse, o1pw: 0.5, o1lvl: 0.8, o2w: W.saw, o2lvl: 0.3, cutoff: 6000, reso: 1, fenv: 0, lshape: 1, lrate: 4, ldest: 0, ldepth: 0.6, mode: 1, glide: 0.02, aa: 0.003, as: 1, ar: 0.15, drive: 0.7 } },
+  // Leads
+  { id: 'trance_lead', v: { o1w: W.saw, o1uni: 7, o1det: 30, o1lvl: 0.7, o2w: W.saw, o2oct: 1, o2uni: 3, o2det: 20, o2lvl: 0.35, cutoff: 6000, reso: 1.5, fenv: 0.2, fd: 0.4, fs: 0.6, aa: 0.005, ad: 0.4, as: 0.9, ar: 0.5, lshape: 0, lrate: 3, ldest: 0, ldepth: 0.02, width: 0.9 } },
+  { id: 'square_lead', v: { o1w: W.pulse, o1pw: 0.5, o1lvl: 0.7, o2w: W.pulse, o2pw: 0.25, o2fine: 5, o2lvl: 0.5, cutoff: 3500, reso: 2, fenv: 0.3, fd: 0.3, fs: 0.5, lshape: 0, lrate: 4, ldest: 0, ldepth: 0.03, mode: 2, glide: 0.08, aa: 0.003, as: 0.9, ar: 0.2 } },
+  { id: 'hardstyle_screech', v: { o1w: W.saw, o1uni: 5, o1det: 25, o1lvl: 0.7, o2w: W.saw, o2oct: 1, o2lvl: 0.5, ftype: 2, cutoff: 2500, reso: 10, fenv: 0.6, fd: 0.4, fs: 0.3, drive: 0.9, lshape: 0, lrate: 4, ldest: 1, ldepth: 0.3, mode: 1, glide: 0.04, aa: 0.002, as: 1, ar: 0.15 } },
+  { id: 'dark_hoover', v: { o1w: W.saw, o1oct: -1, o1uni: 7, o1det: 40, o1lvl: 0.7, o2w: W.pulse, o2pw: 0.15, o2oct: -1, o2uni: 3, o2det: 30, o2lvl: 0.6, cutoff: 2500, reso: 2, fenv: 0.25, fd: 0.6, fs: 0.4, pbend: -12, ptime: 0.2, lshape: 1, lrate: 2, ldest: 2, ldepth: 0.4, mode: 2, glide: 0.15, width: 0.9, drive: 0.45, aa: 0.01, as: 0.9, ar: 0.5 } },
+  { id: 'chip_lead', v: { o1w: W.pulse, o1pw: 0.125, o1lvl: 0.7, o2lvl: 0, cutoff: 18000, reso: 0.7, fenv: 0, ktrack: 0, lshape: 0, lrate: 5, ldest: 0, ldepth: 0.04, mode: 1, glide: 0, aa: 0.001, as: 1, ar: 0.05 } },
+  { id: 'whistle', v: { o1w: W.sine, o1lvl: 0.8, o2lvl: 0, noise: 0.06, cutoff: 5000, fenv: 0, lshape: 0, lrate: 4, ldest: 0, ldepth: 0.05, mode: 2, glide: 0.1, aa: 0.03, as: 1, ar: 0.2 } },
+  // Basses
+  { id: 'distorted_bass', v: { o1w: W.saw, o1oct: -1, o1lvl: 0.8, o2w: W.pulse, o2oct: -1, o2fine: -10, o2lvl: 0.6, cutoff: 900, reso: 4, fenv: 0.5, fa: 0.002, fd: 0.15, fs: 0.2, drive: 0.9, mode: 1, glide: 0.03, aa: 0.002, as: 1, ar: 0.08 } },
+  { id: 'analog_bass', v: { o1w: W.saw, o1oct: -1, o1lvl: 0.8, o2w: W.pulse, o2oct: -2, o2fine: 0, o2lvl: 0.5, cutoff: 500, reso: 3, fenv: 0.6, fa: 0.002, fd: 0.25, fs: 0.1, ktrack: 0.5, mode: 1, glide: 0.03, aa: 0.002, as: 0.9, ar: 0.1 } },
+  { id: 'fm_bass', v: { o1w: W.sine, o1oct: -1, o1lvl: 0.9, o2lvl: 0, o3w: W.sine, o3oct: -1, o3lvl: 0, fm: 0.5, cutoff: 3000, reso: 1, fenv: 0, aa: 0.001, ad: 0.25, as: 0.5, ar: 0.1, mode: 1, glide: 0.02 } },
+  { id: 'rolling_bass', v: { o1w: W.saw, o1oct: -1, o1lvl: 0.9, o2lvl: 0, cutoff: 350, reso: 4, fenv: 0.7, fa: 0.001, fd: 0.09, fs: 0, ktrack: 0.4, drive: 0.3, aa: 0.001, ad: 0.2, as: 0.15, ar: 0.08 } },
+  { id: 'rumble', v: { o1w: W.sine, o1oct: -1, o1lvl: 0.9, o2w: W.tri, o2oct: -1, o2fine: 0, o2lvl: 0.4, noise: 0.08, cutoff: 220, reso: 2, fenv: 0.2, fd: 0.4, fs: 0, ktrack: 0, drive: 0.6, aa: 0.005, ad: 0.6, as: 0, ar: 0.5 } },
+  { id: 'electro_bass', v: { o1w: W.pulse, o1pw: 0.3, o1oct: -1, o1lvl: 0.8, o2w: W.saw, o2oct: -1, o2fine: 8, o2lvl: 0.5, cutoff: 600, reso: 8, fenv: 0.5, fd: 0.2, fs: 0.2, lshape: 1, lrate: 1, ldest: 2, ldepth: 0.4, mode: 2, glide: 0.1, aa: 0.002, as: 0.9, ar: 0.1 } },
+  // Stabs
+  { id: 'rave_stab', v: { o1w: W.saw, o1uni: 3, o1det: 15, o1lvl: 0.7, o2w: W.saw, o2semi: 7, o2fine: 0, o2lvl: 0.6, o3w: W.saw, o3oct: 1, o3lvl: 0.3, cutoff: 2500, reso: 3, fenv: 0.6, fa: 0.001, fd: 0.2, fs: 0.1, aa: 0.001, ad: 0.3, as: 0, ar: 0.2, drive: 0.3 } },
+  { id: 'minor_stab', v: { o1w: W.saw, o1lvl: 0.6, o2w: W.saw, o2semi: 3, o2fine: 0, o2lvl: 0.6, o3w: W.saw, o3semi: 7, o3lvl: 0.6, cutoff: 2000, reso: 2, fenv: 0.5, fa: 0.001, fd: 0.25, fs: 0.1, aa: 0.001, ad: 0.35, as: 0, ar: 0.25, width: 0.7 } },
+  { id: 'hardcore_stab', v: { o1w: W.saw, o1uni: 5, o1det: 30, o1lvl: 0.7, o2w: W.pulse, o2oct: -1, o2lvl: 0.6, pbend: 12, ptime: 0.08, cutoff: 4000, reso: 2, fenv: 0.4, fd: 0.2, fs: 0.2, drive: 0.6, aa: 0.001, ad: 0.4, as: 0, ar: 0.2, width: 0.8 } },
+  { id: 'house_organ', v: { o1w: W.sine, o1lvl: 0.7, o2w: W.sine, o2oct: 1, o2fine: 0, o2lvl: 0.5, o3w: W.sine, o3oct: 1, o3semi: 7, o3lvl: 0.3, cutoff: 8000, fenv: 0, aa: 0.001, ad: 0.3, as: 0.2, ar: 0.1 } },
+  // Nappes
+  { id: 'string_pad', v: { o1w: W.saw, o1uni: 7, o1det: 25, o1lvl: 0.6, o2w: W.saw, o2oct: 1, o2uni: 3, o2lvl: 0.3, cutoff: 3000, reso: 0.7, fenv: 0.1, fa: 0.5, fd: 1, fs: 0.8, aa: 0.6, ad: 1, as: 0.9, ar: 1.5, lshape: 0, lrate: 2, ldest: 0, ldepth: 0.02, width: 1 } },
+  { id: 'dark_pad', v: { o1w: W.saw, o1oct: -1, o1uni: 5, o1det: 15, o1lvl: 0.6, o2w: W.tri, o2fine: 0, o2lvl: 0.5, cutoff: 700, reso: 3, fenv: 0.3, fa: 2, fd: 2, fs: 0.3, aa: 1.5, ad: 1, as: 1, ar: 3, lshape: 1, lrate: 0, ldest: 1, ldepth: 0.3, width: 1 } },
+  { id: 'glass_pad', v: { o1w: W.tri, o1lvl: 0.6, o2w: W.sine, o2oct: 1, o2fine: 0, o2lvl: 0.4, ring: 0.3, cutoff: 9000, fenv: 0, aa: 0.8, ad: 1, as: 0.9, ar: 2.5, lshape: 0, lrate: 3, ldest: 3, ldepth: 0.15, width: 1 } },
+  { id: 'choir', v: { o1w: W.pulse, o1pw: 0.3, o1uni: 5, o1det: 20, o1lvl: 0.6, o2w: W.saw, o2uni: 3, o2lvl: 0.4, ftype: 2, cutoff: 1200, reso: 3, fenv: 0, aa: 0.5, ad: 1, as: 0.9, ar: 1.5, lshape: 0, lrate: 1, ldest: 2, ldepth: 0.3, width: 1 } },
+  { id: 'sweep_pad', v: { o1w: W.saw, o1uni: 7, o1det: 35, o1lvl: 0.6, o2w: W.pulse, o2lvl: 0.5, cutoff: 400, reso: 5, fenv: 0.7, fa: 4, fd: 4, fs: 0.5, aa: 1, ad: 1, as: 1, ar: 3, width: 1 } },
+  // Claviers
+  { id: 'bell', v: { o1w: W.sine, o1lvl: 0.8, o2lvl: 0, o3w: W.sine, o3oct: 1, o3semi: 2, o3lvl: 0, fm: 0.5, cutoff: 12000, fenv: 0, aa: 0.001, ad: 2, as: 0, ar: 2 } },
+  { id: 'epiano', v: { o1w: W.sine, o1lvl: 0.8, o2lvl: 0, o3w: W.sine, o3oct: 1, o3lvl: 0, fm: 0.2, cutoff: 6000, fenv: 0, aa: 0.002, ad: 1.2, as: 0.2, ar: 0.5 } },
+  { id: 'trance_pluck', v: { o1w: W.saw, o1uni: 5, o1det: 20, o1lvl: 0.7, o2w: W.saw, o2oct: 1, o2lvl: 0.4, cutoff: 600, reso: 4, fenv: 0.8, fa: 0.001, fd: 0.15, fs: 0, fr: 0.2, aa: 0.001, ad: 0.4, as: 0, ar: 0.3, width: 1 } },
+  { id: 'marimba', v: { o1w: W.sine, o1lvl: 0.8, o2w: W.tri, o2oct: 2, o2fine: 0, o2lvl: 0.15, cutoff: 4000, fenv: 0, aa: 0.001, ad: 0.3, as: 0, ar: 0.2 } },
+  // Effets
+  { id: 'riser', v: { o1w: W.saw, o1uni: 7, o1det: 50, o1lvl: 0.5, o2lvl: 0, noise: 0.7, cutoff: 200, reso: 3, fenv: 1, fa: 4, fd: 4, fs: 1, aa: 3, as: 1, ar: 1, lshape: 0, lrate: 5, ldest: 3, ldepth: 0.3, width: 1 } },
+  { id: 'siren', v: { o1w: W.saw, o1lvl: 0.7, o2w: W.pulse, o2lvl: 0.3, cutoff: 5000, fenv: 0, lshape: 1, lrate: 1, ldest: 0, ldepth: 1, mode: 1, aa: 0.01, as: 1, ar: 0.3, drive: 0.4 } },
+  { id: 'zap', v: { o1w: W.sine, o1lvl: 0.9, o2lvl: 0, pbend: 24, ptime: 0.08, cutoff: 18000, fenv: 0, aa: 0.001, ad: 0.35, as: 0, ar: 0.1, mode: 1, glide: 0 } },
+  { id: 'noise_sweep', v: { o1lvl: 0, o2lvl: 0, noise: 1, ftype: 2, cutoff: 1000, reso: 6, fenv: 0, lshape: 0, lrate: 0, ldest: 1, ldepth: 0.8, aa: 0.5, as: 1, ar: 2, width: 1 } },
+  { id: 'downlifter', v: { o1w: W.saw, o1uni: 5, o1det: 30, o1lvl: 0.6, o2lvl: 0, noise: 0.3, pbend: 24, ptime: 2, cutoff: 8000, fenv: -0.5, fd: 2, fs: 0, aa: 0.01, ad: 2, as: 0, ar: 1, width: 1 } },
 ];
-export const OSC_CATS = ['lead', 'bass', 'pad', 'fx'];
+export const OSC_CATS = ['lead', 'bass', 'stab', 'pad', 'keys', 'fx'];
 export const OSC_PRESET_CAT = { init: 'lead', hoover: 'lead', fm_screech: 'lead', reese: 'bass', gabber_lead: 'lead', acid_bass: 'bass', sub: 'bass',
-  supersaw: 'pad', pluck: 'lead', brass_stab: 'lead', pad: 'pad', wobble: 'bass', laser: 'fx', early_hoover: 'lead', mentasm_stab: 'lead', alarm: 'fx' };
+  supersaw: 'pad', pluck: 'keys', brass_stab: 'stab', pad: 'pad', wobble: 'bass', laser: 'fx', early_hoover: 'lead', mentasm_stab: 'stab', alarm: 'fx',
+  trance_lead: 'lead', square_lead: 'lead', hardstyle_screech: 'lead', dark_hoover: 'lead', chip_lead: 'lead', whistle: 'lead',
+  distorted_bass: 'bass', analog_bass: 'bass', fm_bass: 'bass', rolling_bass: 'bass', rumble: 'bass', electro_bass: 'bass',
+  rave_stab: 'stab', minor_stab: 'stab', hardcore_stab: 'stab', house_organ: 'keys',
+  string_pad: 'pad', dark_pad: 'pad', glass_pad: 'pad', choir: 'pad', sweep_pad: 'pad',
+  bell: 'keys', epiano: 'keys', trance_pluck: 'keys', marimba: 'keys',
+  riser: 'fx', siren: 'fx', zap: 'fx', noise_sweep: 'fx', downlifter: 'fx' };
 export const presetPositions = v => {
   const pos = oscDefaults();
   for (const [id, val] of Object.entries(v ?? {})) if (OSC_PARAMS[id] && Number.isFinite(val)) pos[id] = oscToPos(OSC_PARAMS[id], val);

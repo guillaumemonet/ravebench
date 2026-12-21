@@ -8,10 +8,12 @@ import { setBank, triggerPad, releasePad, setPage } from './actions.js';
 import { $, BANKS, UI_PAGES, apc, drum, drum808, engine, kickSynth, oscSynth, state, wm } from './core.js';
 import { toast } from './misc.js';
 import { acidPresets, drumPresets, kickPresets, oscPresets, presetOrder, synthPresets } from './presets-bar.js';
+import { bankName } from './banks-ui.js';
 import { pageLabel } from './knobs.js';
 import { renderKeysTarget } from './osc-ui.js';
 import { buildPiano, pianoCount } from './piano.js';
 import { midiHub } from './midi-ui.js';
+import { isDjPort } from './djctl.js';
 import { save } from './save.js';
 import { tlRecordArpNote, tlRecordNote } from './tl-record.js';
 
@@ -28,7 +30,7 @@ const PAD_NOTE0 = 36;   // do2 = pad 1 (contrôleurs à pads)
 // Nombre de touches d'un clavier (clavier à l'écran du synthé).
 export const KEY_COUNTS = [25, 32, 37, 49, 61, 76, 88];
 
-/** Réglages valides d'une sauvegarde : { nom de l'appareil: { inst?, keys? } }. */
+/** Réglages valides d'une sauvegarde : { nom de l'appareil: { inst?, keys?, bank? } }. */
 export function cleanDevices(saved) {
   const out = {};
   if (saved && typeof saved === 'object') {
@@ -37,6 +39,7 @@ export function cleanDevices(saved) {
       const e = {};
       if (DEVICE_INSTS.includes(d.inst) && d.inst !== 'auto') e.inst = d.inst;
       if (KEY_COUNTS.includes(d.keys)) e.keys = d.keys;
+      if (Number.isInteger(d.bank) && d.bank >= 0 && d.bank < BANKS) e.bank = d.bank;
       if (Object.keys(e).length) out[name] = e;
     }
   }
@@ -49,6 +52,14 @@ export function deviceKeys(id) {
   if (KEY_COUNTS.includes(k)) return k;
   const m = id === APC_DEVICE ? null : String(id).match(/(?:^|\D)(25|32|37|49|61|76|88)(?!\d)/);
   return m ? +m[1] : 25;
+}
+// Banque d'un contrôleur DJ (son sampler), indépendante de celle de l'APC et de l'écran ; la 2 par défaut.
+export const deviceBank = id => { const b = state.devices?.[id]?.bank; return Number.isInteger(b) && b < BANKS ? b : 1; };
+export function setDeviceBank(id, b) {
+  if (!Number.isInteger(b) || b < 0 || b >= BANKS) return;
+  state.devices[id] = { ...state.devices[id], bank: b };
+  save();
+  renderDevices();
 }
 export function setDeviceKeys(id, n) {
   if (!KEY_COUNTS.includes(n)) return;
@@ -66,11 +77,11 @@ export const deviceInst = id => state.devices?.[id]?.inst ?? 'auto';
 // null s'ils ne pilotent rien.
 export const devicePage = id => { const inst = deviceInst(id); return inst === 'auto' ? state.page : INST_PAGE[inst] ?? null; };
 
-// Appareils branchés : [{ id, name, kind: 'apc' | 'midi' }] (un appareil MIDI à plusieurs ports n'apparaît qu'une fois).
+// Appareils branchés : [{ id, name, kind: 'apc' | 'dj' | 'midi' }] (un appareil MIDI à plusieurs ports n'apparaît qu'une fois).
 export function deviceList() {
   const out = [];
   if (apc?.connected) out.push({ id: APC_DEVICE, name: `APC Key 25 ${apc.model === 'mk2' ? 'mk2' : 'mk1'}`, kind: 'apc' });
-  for (const name of new Set(midiHub.inputs.map(p => p.name))) out.push({ id: name, name, kind: 'midi' });
+  for (const name of new Set(midiHub.inputs.map(p => p.name))) out.push({ id: name, name, kind: isDjPort(name) ? 'dj' : 'midi' });
   return out;
 }
 
@@ -244,8 +255,26 @@ function fillPanel() {
     const kind = document.createElement('span');
     kind.className = 'hint';
     const maps = state.midiMap.filter(m => m.port === d.id).length;
-    kind.textContent = d.kind === 'apc' ? t('dev.apcKind') : maps ? t('dev.maps', { n: maps }) : t('dev.midiKind');
+    kind.textContent = d.kind === 'apc' ? t('dev.apcKind') : d.kind === 'dj' ? t('dev.djKind') : maps ? t('dev.maps', { n: maps }) : t('dev.midiKind');
     top.append(led, name, kind);
+    // Contrôleur DJ : son profil pilote les platines, rien à choisir (ni instrument ni touches).
+    if (d.kind === 'dj') {
+      const plays = document.createElement('div');
+      plays.className = 'hint dev-plays';
+      plays.textContent = t('dev.djPlays');
+      const bank = document.createElement('select');
+      bank.className = 'dev-bank';
+      for (let b = 0; b < BANKS; b++) { const nm = bankName(b); bank.add(new Option(`${t('bm.bank', { n: b + 1 })}${nm ? ` · ${nm}` : ''}`, b)); }
+      bank.value = deviceBank(d.id);
+      bank.title = t('dev.djBankTitle');
+      bank.addEventListener('change', () => setDeviceBank(d.id, +bank.value));
+      const bl = document.createElement('label');
+      bl.className = 'cm-row';
+      bl.append(Object.assign(document.createElement('span'), { textContent: t('dev.djBank') }), bank);
+      row.append(top, plays, bl);
+      panel.appendChild(row);
+      continue;
+    }
     const inst = document.createElement('select');
     inst.className = 'dev-inst';
     for (const k of DEVICE_INSTS) inst.add(new Option(instLabel(k), k));

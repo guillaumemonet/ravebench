@@ -39,25 +39,27 @@ import { applyVizKnobs, renderViz, vizKnobDefs } from './viz-ui.js';
 
 // Pads pas encore chargés (banque qui vient d'être affichée) : touche relâchée avant la fin du décodage.
 export const padWaiting = new Map();   // clé -> relâché ?
-export function triggerPad(i) {
-  selectPad(i);
-  const pad = state.banks[state.bank][i];
+// bank : une autre banque que celle à l'écran (contrôleur DJ qui a la sienne) ; le pad n'est alors pas sélectionné.
+export function triggerPad(i, bank = null) {
+  const b = bank ?? state.bank;
+  if (b === state.bank) selectPad(i);
+  const pad = state.banks[b]?.[i];
   if (pad && !pad.buffer) {   // le son part dès qu'il est décodé
-    const b = state.bank, key = padKey(b, i);
+    const key = padKey(b, i);
     if (padWaiting.has(key)) return;
     padWaiting.set(key, false);
     loadPad(pad).then(buf => {
       const released = padWaiting.get(key);
       padWaiting.delete(key);
-      if (!buf || state.bank !== b || state.banks[b][i] !== pad) return;
-      triggerPad(i);
-      if (released) releasePad(i);
+      if (!buf || (bank === null && state.bank !== b) || state.banks[b][i] !== pad) return;
+      triggerPad(i, bank);
+      if (released) releasePad(i, bank);
     });
     return;
   }
-  const v = engine.playPad(padKey(state.bank, i), pad);
+  const v = engine.playPad(padKey(b, i), pad);
   if (pad?.buffer && padCat(pad) === 'kick' && engine.padMode(pad) !== 'loop') sidechain.kick(v?.startAt);
-  if (v) tlRecordPad(state.bank, i, v.startAt);
+  if (v) tlRecordPad(b, i, v.startAt);
 }
 
 // Pad en attente (départ ou arrêt calé sur la grille) : il clignote vite, à l'écran et sur l'APC.
@@ -72,9 +74,10 @@ export function watchPending() {
   }, 70);
 }
 
-export function releasePad(i) {
-  if (padWaiting.has(padKey(state.bank, i))) padWaiting.set(padKey(state.bank, i), true);
-  engine.releasePad(padKey(state.bank, i));
+export function releasePad(i, bank = null) {
+  const key = padKey(bank ?? state.bank, i);
+  if (padWaiting.has(key)) padWaiting.set(key, true);
+  engine.releasePad(key);
 }
 
 export function selectPad(i) {

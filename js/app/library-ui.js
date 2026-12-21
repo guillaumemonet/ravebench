@@ -116,6 +116,7 @@ export function renderLibrary() {
     }
   }
   const shown = (libQuery ? items.filter(i => matches(i, libQuery)) : items.filter(i => inCat(i) && (!sounds || !libType || i.type === libType))).filter(kindOk);
+  libShown = shown.filter(i => i.kind !== 'fx');
   list.innerHTML = '';
   for (const item of shown) {
     const row = document.createElement('div');
@@ -138,6 +139,17 @@ export function renderLibrary() {
   }
   if (!shown.length) list.innerHTML = `<p class="hint">${t('lib.empty')}</p>`;
   renderLibraryPlaying();
+}
+
+// Sons affichés (dans l'ordre de la liste) : le bouton BROWSE d'un contrôleur DJ s'y déplace.
+let libShown = [];
+export function libStep(dir) {
+  if (!libShown.length) return null;
+  const i = libShown.findIndex(x => x.sampleId === libSelected?.sampleId);
+  libSelected = libShown[i < 0 ? (dir > 0 ? 0 : libShown.length - 1) : Math.max(0, Math.min(libShown.length - 1, i + dir))];
+  renderLibrary();
+  $('#lib-list .lib-item.selected')?.scrollIntoView({ block: 'nearest' });
+  return libSelected;
 }
 
 export function renderLibraryPlaying() {

@@ -3,15 +3,19 @@
 import { t } from './i18n.js';
 
 export const DECK_IDS = ['A', 'B'];
-const WORKLET = 'js/deck-worklet.js?v=3';
+const WORKLET = 'js/deck-worklet.js?v=4';
 const RPM = 100 / 3;   // 33 ⅓ tours par minute : un tour de vinyle = 1,8 s de son à vitesse normale
 
-// Réglages d'un deck (positions 0..1, sauf pitch en fraction : ±0,08).
-const deckDefaults = () => ({ sampleId: null, name: '', bpm: 0, cue: 0, loop: true, sync: true, pitch: 0, vol: 0.8, low: 0.5, mid: 0.5, high: 0.5, filter: 0.5 });
+// Réglages d'un deck (positions 0..1, sauf pitch en fraction : ±0,08) ; `hot` : 4 hot cues (secondes du son, ou null) ;
+// `pfl` : pré-écoute au casque. cueMix : casque, de la pré-écoute (0) au master (1) ; cueVol : volume du casque ;
+// cueSink, cueSinkLabel, cuePair ('34' | '12') : sortie du casque ; masterSink, masterSinkLabel : sortie du master
+// ('' : celle de Windows) (voir js/app/phones.js).
+export const HOT_CUES = 4;
+const deckDefaults = () => ({ sampleId: null, name: '', bpm: 0, cue: 0, loop: true, sync: true, pitch: 0, vol: 0.8, low: 0.5, mid: 0.5, high: 0.5, filter: 0.5, pfl: false, hot: Array(HOT_CUES).fill(null) });
 export const DECK_KNOBS = ['vol', 'low', 'mid', 'high', 'filter'];
 
 export function defaultDecksState() {
-  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5 };
+  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5, cueMix: 0.5, cueVol: 0.8, cueSink: '', cueSinkLabel: '', cuePair: '34', masterSink: '', masterSinkLabel: '' };
 }
 
 export function mergeDecksState(saved) {
@@ -24,11 +28,15 @@ export function mergeDecksState(saved) {
     if (typeof s.sampleId === 'string') { d.sampleId = s.sampleId; d.name = String(s.name ?? ''); }
     if (Number.isFinite(s.bpm) && s.bpm > 0) d.bpm = s.bpm;
     if (Number.isFinite(s.cue) && s.cue >= 0) d.cue = s.cue;
-    for (const k of ['loop', 'sync']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['loop', 'sync', 'pfl']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (Number.isFinite(s.pitch)) d.pitch = Math.max(-0.08, Math.min(0.08, s.pitch));
     for (const k of DECK_KNOBS) if (Number.isFinite(s[k])) d[k] = Math.min(1, Math.max(0, s[k]));
+    if (Array.isArray(s.hot)) d.hot = d.hot.map((_, i) => (Number.isFinite(s.hot[i]) && s.hot[i] >= 0 ? s.hot[i] : null));
   }
-  if (Number.isFinite(saved.xfade)) base.xfade = Math.min(1, Math.max(0, saved.xfade));
+  for (const k of ['xfade', 'cueMix', 'cueVol']) if (Number.isFinite(saved[k])) base[k] = Math.min(1, Math.max(0, saved[k]));
+  for (const k of ['cueSink', 'masterSink']) if (typeof saved[k] === 'string' && saved[k].length < 300) base[k] = saved[k];
+  for (const k of ['cueSinkLabel', 'masterSinkLabel']) if (typeof saved[k] === 'string') base[k] = saved[k].slice(0, 80);
+  if (saved.cuePair === '12') base.cuePair = '12';
   return base;
 }
 
@@ -59,12 +67,18 @@ class Deck {
     this.vol = ctx.createGain();
     this.xf = ctx.createGain();
     this.node.connect(this.low).connect(this.mid).connect(this.high).connect(this.lp).connect(this.hp).connect(this.vol).connect(this.xf).connect(decks.out);
+    // Pré-écoute : après l'égaliseur et le filtre, avant le volume et le crossfader (on entend le deck même fader fermé).
+    this.pfl = ctx.createGain();
+    this.pfl.gain.value = 0;
+    this.hp.connect(this.pfl).connect(decks.cueIn);
     this.buffer = null;
     this.playing = false;
     this.pos = 0;              // position (secondes), renvoyée par le lecteur
     this.at = 0;               // instant (horloge audio) de cette position
     this.speed = 0;            // vitesse à cet instant (1 = normale)
     this.scratching = false;
+    this.beatLoop = 0;         // boucle de N temps en cours (0 : aucune)
+    this.nudgeTimer = 0;
     this.node.port.onmessage = e => {
       if (e.data.pos !== undefined) { this.pos = e.data.pos; this.at = e.data.at ?? this.ctx.currentTime; this.speed = e.data.speed ?? 0; decks.onPos(this.id); }
       if (e.data.ended) { this.playing = false; decks.onChange(this.id); }
@@ -92,8 +106,9 @@ class Deck {
   setBuffer(buffer) {
     this.buffer = buffer;
     this.playing = false;
+    this.beatLoop = 0;
     const chans = [0, Math.min(1, buffer.numberOfChannels - 1)].map(c => buffer.getChannelData(c).slice());
-    this.node.port.postMessage({ buffer: chans, sampleRate: buffer.sampleRate, rate: 0, loop: this.st.loop });
+    this.node.port.postMessage({ buffer: chans, sampleRate: buffer.sampleRate, rate: 0, loop: this.st.loop, region: null });
     this.seek(this.st.cue);
   }
 
@@ -138,6 +153,56 @@ class Deck {
     this.node.port.postMessage({ hold: false, rate: this.playing ? this.baseRate() : 0 });
   }
 
+  // Jog en lecture (hors scratch) : le disque est poussé ou freiné un instant, pour caler deux morceaux à l'oreille.
+  nudge(amount) {
+    if (!this.playing || this.scratching) return;
+    this.node.port.postMessage({ rate: this.baseRate() * (1 + Math.max(-0.5, Math.min(0.5, amount))) });
+    clearTimeout(this.nudgeTimer);
+    this.nudgeTimer = setTimeout(() => { if (this.playing && !this.scratching) this.node.port.postMessage({ rate: this.baseRate() }); }, 120);
+  }
+
+  // Frein : le moteur s'arrête lentement (effet « platine coupée »), puis le deck est en pause.
+  brake(sec = 1.2) {
+    if (!this.playing) return;
+    this.playing = false;
+    this.node.port.postMessage({ rate: 0, ramp: sec / 4 });
+    this.decks.onChange(this.id);
+  }
+
+  // Durée d'un temps dans le son (secondes du son), si son tempo est connu.
+  beatSec() { return this.st.bpm ? 60 / this.st.bpm : 0; }
+
+  // Boucle de `beats` temps, à partir du temps en cours (grille du son : un temps entier depuis le début) ; 0 : sortie de boucle.
+  setBeatLoop(beats) {
+    const b = this.beatSec();
+    if (!beats || !b || !this.buffer) {
+      this.beatLoop = 0;
+      this.loopStart = null;
+      this.node.port.postMessage({ region: null });
+    } else {
+      const start = Math.floor(this.posAt() / b + 1e-6) * b;
+      const end = Math.min(this.duration, start + beats * b);
+      if (end - start < b / 2) return;
+      this.beatLoop = beats;
+      this.loopStart = start;
+      this.node.port.postMessage({ region: [start, end], sampleRate: this.buffer.sampleRate });
+    }
+    this.decks.onChange(this.id);
+  }
+
+  // Hot cue `i` : posé à la position actuelle s'il est vide, sinon le deck y saute (et repart s'il était à l'arrêt).
+  hotCue(i) {
+    if (!this.buffer) return;
+    const s = this.st;
+    if (s.hot[i] === null) { s.hot[i] = Math.round(this.posAt() * 1000) / 1000; this.decks.onChange(this.id); return; }
+    if (this.beatLoop) this.setBeatLoop(0);
+    this.seek(s.hot[i]);
+    if (!this.playing) this.play(this.ctx.currentTime);
+    this.decks.onChange(this.id);
+  }
+
+  clearHotCue(i) { this.st.hot[i] = null; this.decks.onChange(this.id); }
+
   // Réglages : égaliseur, filtre DJ (gauche = passe-bas, droite = passe-haut), volume, vitesse.
   update() {
     this.updateTone();
@@ -152,6 +217,7 @@ class Deck {
     this.low.gain.setTargetAtTime(eqDb(s.low), now, 0.01);
     this.mid.gain.setTargetAtTime(eqDb(s.mid), now, 0.01);
     this.high.gain.setTargetAtTime(eqDb(s.high), now, 0.01);
+    this.pfl.gain.setTargetAtTime(s.pfl ? 1 : 0, now, 0.01);
     const f = s.filter;
     this.lp.frequency.setTargetAtTime(f < 0.48 ? 200 * Math.pow(100, f / 0.48) : 20000, now, 0.02);
     this.hp.frequency.setTargetAtTime(f > 0.52 ? 10 * Math.pow(400, (f - 0.52) / 0.48) : 10, now, 0.02);
@@ -169,6 +235,7 @@ export class Decks {
     this.ctx = engine.ctx;
     this.getState = getState;
     this.out = this.ctx.createGain();   // sortie : voie « Platines » de la table de mixage
+    this.cueIn = this.ctx.createGain(); // pré-écoute des decks (voir js/cue-out.js)
     this.decks = Object.fromEntries(DECK_IDS.map(id => [id, new Deck(this, id)]));
     this.busy = () => false;            // la timeline joue (branché par l'application)
     this.onPos = () => {};
@@ -190,6 +257,7 @@ export class Decks {
     const now = this.ctx.currentTime;
     this.decks.A.xf.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), now, 0.01);
     this.decks.B.xf.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), now, 0.01);
+    this.cueOut?.set(this.st.cueMix, this.st.cueVol);   // casque (créé par l'application)
   }
 
   stopAll() { for (const d of Object.values(this.decks)) if (d.playing) d.pause(); }

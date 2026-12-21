@@ -88,6 +88,7 @@ header {
 .dev-top { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
 .dev-top b { font-weight: 600; }
 .dev-top .hint { margin-left: auto; font-size: 11px; }
+.dev-plays { padding: 2px 8px 0 26px; font-size: 12px; }
 .kb-target { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .kb-target select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; max-width: 200px; }
 .kb-target select.active { border-color: var(--accent-2); }
@@ -313,6 +314,12 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20
 .deck-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
 .deck-buttons button { padding: 4px 7px; font-size: 12px; }
 .deck-buttons button.active:not(.primary) { background: var(--accent-2); border-color: var(--accent-2); color: #000; }
+.deck-hot, .deck-beatloop { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.deck-hot span, .deck-beatloop span { min-width: 54px; }
+.deck-hot button, .deck-beatloop button { flex: 1; min-width: 0; padding: 2px 0; font-size: 11px; }
+.deck-hot button { border-bottom: 3px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.deck-hot button.set { background: color-mix(in srgb, var(--c) 30%, transparent); border-bottom-color: var(--c); color: #fff; }
+.deck-beatloop button.active { background: #3ddc84; border-color: #3ddc84; color: #000; }
 .deck-pitch { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
 .deck-pitch input { flex: 1; }
 .deck-pitch em { font-style: normal; min-width: 46px; text-align: right; }
@@ -324,6 +331,13 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20
 #deck-auto-info { font-variant-numeric: tabular-nums; }
 .deck-xfade { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .deck-xfade input { flex: 1; }
+/* Casque : pré-écoute (sorties 3-4 d'une carte de contrôleur DJ) */
+.deck-phones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; font-size: 12px; }
+.deck-phones b { display: inline-flex; align-items: center; gap: 6px; }
+.deck-phones label { display: flex; align-items: center; gap: 6px; }
+.deck-phones input { width: 110px; }
+.deck-phones.off label { opacity: .5; }
+.deck-buttons .deck-pfl.active { background: var(--accent-2); border-color: var(--accent-2); color: #000; }
 @media (max-width: 900px) { .decks { grid-template-columns: 1fr; } }
 /* Designer de kick */
 .mini-knobs.kick-knobs { grid-template-columns: repeat(6, 1fr); gap: 8px 4px; margin-bottom: 10px; }
@@ -443,9 +457,9 @@ footer { padding: 4px 20px 8px; }
 .mm-group { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; }
 .mm-group > span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
 @media (max-width: 1100px) { .mix-master { grid-template-columns: 1fr; } }
-/* Groupe de potards piloté par les potards de l'APC */
+/* Groupe piloté par un appareil (APC, contrôleur DJ) : son nom dans data-live */
 .apc-live { position: relative; outline: 2px dashed color-mix(in srgb, var(--accent-2) 80%, transparent); outline-offset: 4px; border-radius: 6px; }
-.apc-live::after { content: 'APC K1-K8'; position: absolute; top: -12px; right: 4px; padding: 0 5px; font-size: 9px; font-weight: 700; letter-spacing: .05em; color: #000; background: var(--accent-2); border-radius: 4px; }
+.apc-live::after { content: attr(data-live); position: absolute; top: -12px; right: 4px; padding: 0 5px; font-size: 9px; font-weight: 700; letter-spacing: .05em; color: #000; background: var(--accent-2); border-radius: 4px; }
 .plugins button.active { background: var(--accent-2); border-color: var(--accent-2); color: #000; font-weight: 600; }
 /* Instrument qui joue, fenêtre fermée : le bouton clignote doucement. */
 .plugins button.running { animation: plugin-running 1s ease-in-out infinite; border-color: var(--accent); }
@@ -777,21 +791,45 @@ header #status-text { overflow: hidden; text-overflow: ellipsis; }
 #roll-step.active, #roll-play.active { background: var(--accent-2); color: #111; }
 
 /* Synthé à oscillateurs */
-.osc-presets { margin-bottom: 10px; }
-.osc-presets button.user { border-style: dashed; }
+/* Fenêtre : presets à gauche, modules à droite (2 rangées : sources, puis mise en forme), clavier en bas toujours visible. */
+.osc-area .win-body { display: flex; flex-direction: column; overflow: hidden; }
+.osc-area #osc-pbar { flex: none; }
 .osc-current { font-size: 12px; color: var(--muted); font-weight: 600; }
-#osc-name { width: 150px; }
-.osc-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-.osc-mod { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; background: var(--panel); transition: opacity .15s; }
+.osc-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 12px; padding: 14px 6px 6px 0; }
+.osc-browser { height: 0; min-height: 100%; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); padding: 6px; }
+.osc-cats { flex: none; display: flex; flex-wrap: wrap; gap: 3px; }
+.osc-cats button { padding: 2px 7px; font-size: 11px; border-radius: 10px; }
+.osc-cats button.active { background: var(--accent-2); border-color: var(--accent-2); color: #000; font-weight: 600; }
+.osc-presets { flex: 1 1 0; min-height: 80px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; position: relative; }
+.osc-list-head { margin: 6px 4px 2px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.osc-list-head:first-child { margin-top: 0; }
+.osc-presets button { flex: none; text-align: left; padding: 4px 8px; font-size: 12px; background: transparent; border-color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osc-presets button:hover { background: var(--bg); }
+.osc-presets button.active { background: var(--accent-2); border-color: var(--accent-2); color: #000; font-weight: 600; }
+.osc-presets .hint { margin: 4px; font-size: 12px; }
+.osc-modules { container-type: inline-size; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.osc-modules > .osc-mod { grid-column: span 5; }
+.osc-modules > .osc-filter, .osc-modules > .osc-fenv, .osc-modules > .osc-aenv, .osc-modules > .osc-lfo, .osc-modules > .osc-voice { grid-column: span 4; }
+.osc-mod { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; background: var(--panel); transition: opacity .15s; }
 .osc-mod.dim { opacity: .55; }
 .osc-mod h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .osc-sel { margin: 0 0 6px; flex-wrap: wrap; }
-.osc-sel button { padding: 4px 8px; font-size: 12px; }
-.osc-knobs { grid-template-columns: repeat(4, 1fr); gap: 4px 6px; }
+.osc-sel button { padding: 4px 7px; font-size: 12px; }
+.osc-knobs { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px 4px; }
 .osc-knobs .knob .label { font-size: 10px; }
 .osc-knobs .knob .value { font-size: 10px; }
 .osc-env { display: block; width: 100%; height: 36px; margin: 0 0 4px; }
 .osc-env polyline { stroke: var(--accent-2); }
+/* Fenêtre étroite : modules sur 2 colonnes, puis 1. */
+@container (max-width: 760px) { .osc-modules > .osc-mod { grid-column: span 10 !important; } }
+@media (max-width: 700px) { .osc-body { grid-template-columns: 1fr; } .osc-browser { height: 180px; min-height: 0; } }
+.osc-keys { flex: none; display: flex; gap: 8px; margin-top: 10px; }
+.osc-oct { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; }
+.osc-oct button { width: 30px; height: 26px; padding: 0; font-size: 15px; font-weight: 700; }
+.osc-oct b { font-size: 11px; color: var(--muted); }
+.osc-piano { flex: 1; height: 88px; }
 .kb-target.active { background: var(--accent-2); border-color: var(--accent-2); color: #111; font-weight: 600; }
 
 /* Icônes des boutons (générées par tools/icons.py ; masques : elles prennent la couleur du texte). */

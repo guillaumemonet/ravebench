@@ -3,8 +3,9 @@ import { t } from '../i18n.js';
 import { PAGES, toPos, toValue } from '../params.js';
 import { renderAcidKnobs } from './acid-ui.js';
 import { knobDefs, knobTarget, turnKnob } from './actions.js';
-import { $, engine, setShiftHeld, state } from './core.js';
+import { $, apc, engine, setShiftHeld, state } from './core.js';
 import { renderDecks } from './decks-ui.js';
+import { djNames } from './djctl.js';
 import { mixField, renderMixer } from './mixer-ui.js';
 import { renderOsc } from './osc-ui.js';
 import { renderDevices } from './devices.js';
@@ -38,9 +39,14 @@ export function renderPages() {
   const sel = $('#apc-page');   // dans la liste des appareils (js/app/devices.js), quand elle est ouverte
   if (sel) sel.value = state.page;
   renderDevices();
-  for (const el of document.querySelectorAll('.apc-live')) el.classList.remove('apc-live');
-  const g = pageGroup(state.page);
-  if (g) for (const el of document.querySelectorAll(g)) el.classList.add('apc-live');
+  // Étiquette des appareils qui pilotent un groupe : l'APC (sa page), les contrôleurs DJ (les platines).
+  for (const el of document.querySelectorAll('.apc-live')) { el.classList.remove('apc-live'); delete el.dataset.live; }
+  const tags = new Map();
+  const g = apc?.connected && pageGroup(state.page);
+  if (g) for (const el of document.querySelectorAll(g)) tags.set(el, ['APC K1-K8']);
+  const dj = djNames();
+  if (dj.length) for (const el of document.querySelectorAll('.decks')) tags.set(el, [...(tags.get(el) ?? []), ...dj]);
+  for (const [el, names] of tags) { el.classList.add('apc-live'); el.dataset.live = names.join(' · '); }
 }
 
 // Fenêtre active -> page des potentiomètres de l'APC (les autres fenêtres ne changent rien).

@@ -1,11 +1,12 @@
 // Fenêtre du synthé à oscillateurs.
 import { t } from '../i18n.js';
 import {
-  FILTER_TYPES, OSC_KNOBS, OSC_PARAMS, OSC_PRESETS, OSC_WAVES, oscDefaults, oscFmt, oscToPos, oscValues, presetPositions
+  FILTER_TYPES, OSC_CATS, OSC_KNOBS, OSC_PARAMS, OSC_PRESET_CAT, OSC_PRESETS, OSC_WAVES, oscDefaults, oscFmt, oscToPos, oscValues, presetPositions
 } from '../osc.js';
 import { $, oscSynth, performer, state } from './core.js';
 import { deviceInst, deviceList, setDeviceInst, synthDevice } from './devices.js';
 import { arcPath, renderKnobRow } from './knobs.js';
+import { shiftPiano } from './piano.js';
 import { buildOscPresets, oscPresets } from './presets-bar.js';
 import { save } from './save.js';
 
@@ -85,7 +86,10 @@ export function buildOsc() {
       setTimeout(() => oscSynth.noteOff(n, false, undefined, key), 700);
     }
   });
+  $('#osc-oct-down').addEventListener('click', () => shiftPiano(-1));
+  $('#osc-oct-up').addEventListener('click', () => shiftPiano(1));
   buildOscPresets();
+  buildOscCats();
   const wrap = $('#osc-modules');
   for (const mod of OSC_MODULES) {
     const box = document.createElement('div');
@@ -198,20 +202,71 @@ export function renderOsc() {
     const y = v => 34 - v * 30;
     oscEnvEls[mod].querySelector('polyline').setAttribute('points', `2,34 ${x1},${y(1)} ${x2},${y(V[s])} ${x3},${y(V[s])} ${x4},34`);
   }
-  // Presets : intégrés puis les tiens.
-  const list = $('#osc-presets');
-  list.innerHTML = '';
-  const add = (id, name, user) => {
-    const b = document.createElement('button');
-    b.textContent = name;
-    if (user) b.dataset.icon = 'user';
-    b.classList.toggle('active', state.osc.preset === id);
-    b.classList.toggle('user', user);
-    b.addEventListener('click', () => loadOscPreset(id));
-    list.appendChild(b);
-  };
-  for (const p of OSC_PRESETS) add(p.id, t(`osc.preset.${p.id}`), false);
-  for (const u of state.osc.user) add(u.id, u.name, true);
+  renderOscList();
   oscPresets?.render();
   $('#osc-current').textContent = state.osc.preset ? oscPresetName(state.osc.preset) : t('osc.custom');
+}
+
+// Navigateur de presets (colonne de gauche) : catégorie choisie (Tous, une catégorie, ou les vôtres), puis la liste.
+let oscCat = 'all';
+let listKey = '';
+function buildOscCats() {
+  const wrap = $('#osc-cats');
+  for (const c of ['all', ...OSC_CATS, 'mine']) {
+    const b = document.createElement('button');
+    b.textContent = c === 'mine' ? `★ ${t('osc.cat.mine')}` : t(`osc.cat.${c}`);
+    b.dataset.cat = c;
+    b.addEventListener('click', () => { oscCat = c; renderOscList(); });
+    wrap.appendChild(b);
+  }
+}
+function renderOscList() {
+  const list = $('#osc-presets');
+  if (!list) return;
+  for (const b of $('#osc-cats').children) b.classList.toggle('active', b.dataset.cat === oscCat);
+  // La liste n'est refaite que si son contenu change (pas à chaque mouvement de potentiomètre).
+  const key = `${oscCat}|${state.osc.user.map(u => `${u.id}:${u.name}:${u.cat}`).join(',')}`;
+  if (key !== listKey) {
+    listKey = key;
+    list.innerHTML = '';
+    for (const c of OSC_CATS) {
+      if (oscCat !== 'all' && oscCat !== 'mine' && oscCat !== c) continue;
+      const items = [
+        ...(oscCat === 'mine' ? [] : OSC_PRESETS.filter(p => (OSC_PRESET_CAT[p.id] ?? 'lead') === c).map(p => ({ id: p.id, name: t(`osc.preset.${p.id}`) }))),
+        ...state.osc.user.filter(u => u.cat === c).map(u => ({ id: u.id, name: u.name, user: true })),
+      ];
+      if (!items.length) continue;
+      if (oscCat === 'all' || oscCat === 'mine') {
+        const h = document.createElement('div');
+        h.className = 'osc-list-head';
+        h.textContent = t(`osc.cat.${c}`);
+        list.appendChild(h);
+      }
+      for (const it of items) {
+        const b = document.createElement('button');
+        b.textContent = it.user ? `★ ${it.name}` : it.name;
+        b.title = it.name;
+        b.dataset.id = it.id;
+        b.classList.toggle('user', !!it.user);
+        b.addEventListener('click', () => loadOscPreset(it.id));
+        list.appendChild(b);
+      }
+    }
+    if (!list.children.length) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = t('osc.mine.empty');
+      list.appendChild(p);
+    }
+  }
+  let active = null;
+  for (const b of list.querySelectorAll('button')) {
+    const on = b.dataset.id === state.osc.preset;
+    b.classList.toggle('active', on);
+    if (on) active = b;
+  }
+  // Le preset choisi reste visible dans la liste (sans faire défiler la page).
+  if (active && (active.offsetTop < list.scrollTop || active.offsetTop + active.offsetHeight > list.scrollTop + list.clientHeight)) {
+    list.scrollTop = active.offsetTop - list.clientHeight / 2;
+  }
 }

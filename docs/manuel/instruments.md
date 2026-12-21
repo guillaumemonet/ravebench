@@ -121,7 +121,7 @@ Quand la timeline enregistre le synthé, les accords et les notes de l'arpège s
 
 ## Synthé à oscillateurs
 
-[![Synthé à oscillateurs : presets, trois oscillateurs, bruit / anneau / FM / enveloppe de hauteur, filtre, deux enveloppes, LFO calé sur le tempo et réglages de voix](../screenshots/osc-fr.png)](../screenshots/osc-fr.png)
+[![Synthé à oscillateurs : liste des presets, trois oscillateurs, bruit / anneau / FM / enveloppe de hauteur, filtre, deux enveloppes, LFO calé sur le tempo, réglages de voix et clavier](../screenshots/osc-fr.png)](../screenshots/osc-fr.png)
 
 Un synthé façon analogique pour fabriquer vos propres sons, à côté du synthé en couches.
 
@@ -133,7 +133,19 @@ Un synthé façon analogique pour fabriquer vos propres sons, à côté du synth
 - **Deux enveloppes ADSR** (filtre et volume), dessinées au-dessus de leurs potentiomètres.
 - **LFO calé sur le tempo** : sinus, triangle, scie ou carré, de 1/1 à 1/32 avec les triolets, sur la hauteur, le filtre, la largeur d'impulsion ou le volume.
 - **Voix** : polyphonique (8 notes), mono ou legato (pas de nouvelle attaque entre notes liées), glissé, largeur stéréo, volume.
-- **15 presets** : hoover, screech FM, reese, lead gabber, basse acid, sub, supersaw, pluck, stab cuivré, nappe, wobble, laser, hoover années 90, stab mentasm, alarme, en boutons et dans un menu par catégorie (**Lead**, **Basse**, **Nappe**, **FX**). Tourner un potentiomètre rend le son personnalisé ; tapez un nom, choisissez une catégorie et **Garder** pour garder le vôtre (★ dans le menu) ; le menu **⋯** le renomme, le duplique, l'exporte ou le supprime (voir [Fichiers](fichiers.md)).
+- **46 presets en 6 catégories**, dans la liste à gauche de la fenêtre (**Tous**, une catégorie, ou **★ Les vôtres**) et dans le menu au-dessus :
+
+| Catégorie | Presets |
+|---|---|
+| Lead | Init, Hoover, Screech FM, Lead gabber, Hoover années 90, Lead trance, Lead carré, Screech hardstyle, Hoover sombre, Lead 8 bits, Sifflet |
+| Basse | Reese, Basse acid, Sub, Wobble, Basse distordue, Basse analogique, Basse FM, Basse roulante, Grondement techno, Basse électro |
+| Stab | Stab cuivré, Stab mentasm, Stab rave, Stab accord mineur, Stab hardcore |
+| Nappe | Supersaw, Nappe, Nappe de cordes, Nappe sombre, Nappe de verre, Chœur, Nappe balayée |
+| Clavier | Pluck, Orgue house, Cloche, Piano électrique, Pluck trance, Marimba |
+| FX | Laser, Alarme, Montée, Sirène, Zap, Souffle balayé, Descente |
+
+  Tourner un potentiomètre rend le son personnalisé ; tapez un nom, choisissez une catégorie et **Garder** pour garder le vôtre (★ dans la liste et le menu) ; le menu **⋯** le renomme, le duplique, l'exporte ou le supprime (voir [Fichiers](fichiers.md)).
+- **Clavier à l'écran** en bas de la fenêtre : cliquez sur une touche pour jouer le synthé ; **+** / **−** le décalent d'une octave (le clavier de la fenêtre Synthé suit).
 - **Potentiomètres de l'APC** : K1-K8 = coupure, résonance, enveloppe du filtre, déclin du filtre, saturation, quantité du LFO, relâche, volume (marqués à l'écran) quand la fenêtre est active.
 - Il a sa propre **voie de mixage** (K7 sur les pages mixeur), se câble dans la fenêtre **Câblage** et est baissé par le **sidechain** comme le synthé. Ce que vous enregistrez dessus devient un bloc de notes avec son son, et dans le **piano roll** tout bloc de notes peut prendre un de ses presets.
 

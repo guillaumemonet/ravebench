@@ -9,8 +9,9 @@ export default async function (t, A) {
   t.eq(S.page, 'osc', 'page de potentiomètres du synthé');
   t.ok(t.$$('.osc-mod').length >= 7, 'modules (3 oscillateurs, mod, filtre, enveloppes, LFO…)', t.$$('.osc-mod').length);
   t.ok(t.$$('#osc-modules .knob').length >= 30, 'potentiomètres', t.$$('#osc-modules .knob').length);
-  t.eq(t.$$('#osc-presets button').length, A.OSC_PRESETS.length, 'un bouton par preset (15 sons et Init)');
-  t.eq(A.OSC_PRESETS.length, 16, '16 presets');
+  t.eq(t.$$('#osc-presets button').length, A.OSC_PRESETS.length, 'un bouton par preset dans la liste');
+  t.eq(t.$$('#osc-piano .white').length > 10, true, 'clavier en bas de la fenêtre');
+  t.eq(A.OSC_PRESETS.length, 46, '46 presets');
   const meter = t.meter(A.oscSynth.out);
   const buf = new Float32Array(2048);
   const an = A.engine.ctx.createAnalyser(); an.fftSize = 2048; A.oscSynth.out.connect(an);

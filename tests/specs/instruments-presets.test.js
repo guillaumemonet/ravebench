@@ -7,7 +7,7 @@ export default async function (t, A) {
   t.eq(S.tr.kit, 'gabber', 'kit 909 par défaut : Gabber');
   t.eq(groups('tr-pbar'), 3, 'kits 909 en 3 catégories');
   t.eq(groups('kick-pbar'), 3, 'kicks en 3 catégories');
-  t.eq(groups('osc-pbar'), 4, 'synthé à oscillateurs en 4 catégories');
+  t.eq(groups('osc-pbar'), 6, 'synthé à oscillateurs en 6 catégories');
   const wheel = sel => t.$$(sel)[0].dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
   const flow = async (id, knob, name) => {
     const b = bar(id), sel = b.querySelector('.pb-sel');

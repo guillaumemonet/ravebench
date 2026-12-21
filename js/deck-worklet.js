@@ -1,7 +1,9 @@
 // Lecteur d'un deck des platines : lit un son à vitesse variable, y compris à l'envers (scratch).
 // Messages reçus : { buffer: [Float32Array, Float32Array] } ; { rate } vitesse du moteur (1 = normale) ;
 // { pos } position en secondes ; { loop } ; { startAt } instant (horloge audio) où la vitesse visée s'applique ;
-// { hold: true | false } la main pose / relâche le disque ; { scrub } la main a fait tourner le disque de `scrub` secondes de son.
+// { hold: true | false } la main pose / relâche le disque ; { scrub } la main a fait tourner le disque de `scrub` secondes de son ;
+// { region: [début, fin] (secondes) | null } boucle sur une partie du son ; { ramp } constante de temps du moteur pour
+// cette consigne de vitesse (secondes : un frein lent), la valeur normale revient à la consigne suivante.
 // Messages envoyés : { pos, at } (secondes du son, horloge audio) une trentaine de fois par seconde, { ended: true } en fin de son.
 //
 // Scratch : comme sur une vraie platine, le disque suit la POSITION de la main (pas sa vitesse) : chaque geste déplace
@@ -17,6 +19,8 @@ class DeckProcessor extends AudioWorkletProcessor {
     this.target = 0;       // vitesse du moteur visée
     this.pending = null;   // { rate, at } : vitesse à appliquer à un instant précis
     this.loop = true;
+    this.region = null;    // [début, fin] en échantillons du son : boucle sur une partie
+    this.ramp = 0.06;      // constante de temps du moteur (s)
     this.hold = false;     // la main tient le disque
     this.goal = 0;         // position visée par la main (échantillons du son)
     this.vel = 0;          // vitesse du disque tenu (échantillons du son par seconde)
@@ -40,6 +44,10 @@ class DeckProcessor extends AudioWorkletProcessor {
       if (this.target === 0 && !this.pending) this.rate = 0;   // placé à l'arrêt (cue) : le disque ne glisse plus
     }
     if (m.loop !== undefined) this.loop = m.loop;
+    if (m.region !== undefined) {
+      const r = m.region && [m.region[0] * (m.sampleRate || sr), m.region[1] * (m.sampleRate || sr)];
+      this.region = r && r[1] - r[0] >= 64 ? [Math.max(0, r[0]), Math.min(this.len, r[1])] : null;
+    }
     if (m.hold === true && !this.hold) {
       this.hold = true;
       this.goal = this.pos;
@@ -54,6 +62,7 @@ class DeckProcessor extends AudioWorkletProcessor {
     if (m.rate !== undefined) {
       if (m.startAt !== undefined && m.startAt > currentTime) this.pending = { rate: m.rate, at: m.startAt };
       else { this.pending = null; this.target = m.rate; }
+      this.ramp = m.ramp > 0 ? m.ramp : 0.06;
     }
   }
 
@@ -85,7 +94,7 @@ class DeckProcessor extends AudioWorkletProcessor {
     // Disque tenu : ressort critique (~28 Hz) vers la position de la main.
     const w = 2 * Math.PI * 28;
     // Moteur : départ et arrêt en ~0,1 s (platine à fort couple).
-    const motor = 1 - Math.exp(-dt / 0.06);
+    const motor = 1 - Math.exp(-dt / this.ramp);
     for (let i = 0; i < n; i++) {
       if (this.pending && currentTime + i * dt >= this.pending.at) { this.target = this.pending.rate; this.pending = null; this.rate = this.target; }
       let step;
@@ -105,6 +114,7 @@ class DeckProcessor extends AudioWorkletProcessor {
       out[0][i] = this.lpL;
       if (out[1]) out[1][i] = this.lpR;
       this.pos += step;
+      if (!this.hold && this.region && step > 0 && p < this.region[1] && this.pos >= this.region[1]) this.pos -= this.region[1] - this.region[0];
       if (!this.hold) {
         if (this.pos >= this.len) {
           if (this.loop) this.pos -= this.len;
