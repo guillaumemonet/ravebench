@@ -11,6 +11,10 @@ export default async function run(spec) {
   window.addEventListener('unhandledrejection', e => errors.push(String(e.reason?.stack || e.reason)));
   window.confirm = () => true;
   window.alert = () => {};
+  // Étapes signalées au lanceur : si le test reste bloqué, son message de délai dit où (et après quelle vérification).
+  let stage = 'chargement du test';
+  const step = s => { if (s) stage = s; fetch(`/__step?spec=${encodeURIComponent(spec)}`, { method: 'POST', body: `${stage} — ${checks.length} vérif.${checks.length ? ` (dernière : ${checks[checks.length - 1].msg})` : ''}` }).catch(() => {}); };
+  const beat = setInterval(() => step(), 10000);
   const t = {
     errors,
     ok(cond, msg, detail) { checks.push({ ok: !!cond, msg, detail: cond ? undefined : fmt(detail) }); return !!cond; },
@@ -46,20 +50,26 @@ export default async function run(spec) {
     },
   };
   try {
+    step('import du test');
     const mod = await import(`/tests/specs/${spec}`);
+    step('préparation (seed)');
     if (mod.seed) await mod.seed(t);
     if (mod.start !== false) {
+      step('attente du bouton Démarrer');
       const btn = await t.until(() => document.querySelector('#start-btn'), 10000);
       await t.wait(300);
+      step('démarrage de l’application');
       btn.click();
       const ready = await t.until(() => window.__app?.apc && window.__app?.libManifest && window.__app?.wm, 90000, 100);
       if (!ready) throw new Error("l'application n'a pas démarré");
       await t.wait(400);
     }
+    step('test en cours');
     await mod.default(t, window.__app);
     t.ok(!errors.length, 'aucune erreur JavaScript', errors.slice(0, 3).join(' | '));
   } catch (e) {
     checks.push({ ok: false, msg: 'exception', detail: [String(e?.stack || e), document.querySelector('#start-msg')?.textContent, ...errors.slice(0, 3)].filter(Boolean).join(' | ').slice(0, 1200) });   // avec les erreurs JavaScript (démarrage raté)
   }
+  clearInterval(beat);
   await fetch('/__result', { method: 'POST', body: JSON.stringify({ spec, ok: checks.length > 0 && checks.every(c => c.ok), checks }) });
 }

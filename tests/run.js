@@ -79,6 +79,7 @@ const testPage = spec => {
 // Pages de test demandées par le navigateur : un Firefox qui n'a rien demandé au bout de START_TIMEOUT est relancé (sur
 // GitHub, il arrive qu'il reste bloqué au démarrage, sans jamais ouvrir la page).
 const opened = new Set();
+const progress = new Map();   // dernière étape signalée par la page (/__step) : où un test bloqué s'est arrêté
 const START_TIMEOUT = (+process.env.TEST_START_TIMEOUT || 60) * 1000;
 const START_TRIES = 3;
 
@@ -86,6 +87,12 @@ const START_TRIES = 3;
 function serve(results) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
+    if (req.method === 'POST' && url.pathname === '/__step') {
+      let body = '';
+      req.on('data', c => { body += c; });
+      req.on('end', () => { progress.set(url.searchParams.get('spec'), body.slice(0, 200)); res.end('ok'); });
+      return;
+    }
     if (req.method === 'POST' && url.pathname === '/__result') {
       let body = '';
       req.on('data', c => { body += c; });
@@ -121,6 +128,7 @@ async function runSpec(spec, port, waiters) {
 // Un essai : `watch` = abandonner si la page n'est pas demandée à temps (-> { noStart: true }).
 async function launchSpec(spec, port, waiters, watch) {
   opened.delete(spec);
+  progress.delete(spec);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-test-'));
   fs.writeFileSync(path.join(profile, 'user.js'), [
     'user_pref("media.autoplay.default", 0);', 'user_pref("media.autoplay.blocking_policy", 0);', 'user_pref("intl.accept_languages", "fr-FR, fr");',
@@ -130,7 +138,7 @@ async function launchSpec(spec, port, waiters, watch) {
   const timers = [];
   const result = new Promise(resolve => {
     waiters.set(spec, resolve);
-    timers.push(setTimeout(() => resolve({ spec, ok: false, checks: [], error: `délai dépassé (${TIMEOUT / 1000} s)` }), TIMEOUT));
+    timers.push(setTimeout(() => resolve({ spec, ok: false, checks: [], error: `délai dépassé (${TIMEOUT / 1000} s, ${opened.has(spec) ? 'page ouverte' : 'page jamais demandée'}${progress.get(spec) ? `, dernière étape : ${progress.get(spec)}` : ''})` }), TIMEOUT));
     if (watch) timers.push(setTimeout(() => { if (!opened.has(spec)) resolve({ spec, noStart: true }); }, START_TIMEOUT));
   });
   const url = `http://127.0.0.1:${port}/__test.html?spec=${encodeURIComponent(spec)}`;
