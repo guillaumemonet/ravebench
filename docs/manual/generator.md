@@ -101,6 +101,8 @@ The text is split into syllables, **one syllable per note**. If there are more s
 - **Voice**:
   - French: Siwis (woman), Gilles (man), Jessica and Pierre, and a model with **125 French voices**;
   - English: LJ (woman), **904 English voices** and **109 British voices**.
+  - Gilles now comes from its "medium" version (the old "low" version is no longer online); if you had already downloaded it, it stays in the browser and it is the one that sings (your songs sound the same).
+  - If a voice cannot be downloaded (no connection, address gone, server unavailable), a message says so.
   - In the models with several voices, pick the **singer** by number (or at random with the wand).
 - **Octave**: **Auto** sings as close as possible to the voice's natural pitch (a man's voice doesn't sing a lead at its original octave); −2 to +2 shifts from the written notes.
 - **Timbre**: to the right, a smaller, brighter voice; to the left, bigger and darker. Double-click: neutral.

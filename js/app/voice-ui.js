@@ -115,7 +115,9 @@ export async function voiceTake() {
     return last;
   } catch (err) {
     console.error(err);
-    toast(t('voice.fail', { msg: err.message }), 6000);
+    const dl = err.download;   // téléchargement de la voix raté : dire pourquoi, sans le jargon
+    toast(dl ? t(dl.status === 0 ? 'voice.dlOffline' : dl.status === 404 ? 'voice.dlGone' : 'voice.dlFail', { name: VOICE_MODELS[state.voice.model]?.credit ?? '', status: dl.status })
+      : t('voice.fail', { msg: err.message }), 9000);
     return null;
   } finally {
     busy = false;

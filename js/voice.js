@@ -13,14 +13,17 @@ import { analyzePitch, medianF0, pitchMarks, pitchTrack, psola, psolaShift } fro
 const ORT_URL = 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
 const PHONEMIZER_JS = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js';
 const PHONEMIZER = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
-const VOICES_URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
-const CACHE = 'gabberkey-voices';   // nom gardé depuis GabberKey (l'ancien nom) : les voix déjà téléchargées restent
+export const VOICES_URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+export const VOICE_CACHE = 'gabberkey-voices';   // nom gardé depuis GabberKey (l'ancien nom) : les voix déjà téléchargées restent
 
 // Voix proposées : seulement celles dont la licence permet tout usage (y compris commercial).
 // speakers : interprètes du modèle (plusieurs voix dans un seul fichier) ; names : ceux qui ont un nom.
+// legacy : anciennes adresses du même modèle, qui ne sont plus en ligne ; une copie déjà dans le cache du navigateur est
+// gardée et utilisée en priorité (les morceaux faits avec elle sonnent pareil), sinon la voix vient de `path`.
 export const VOICE_MODELS = {
   'fr-siwis': { lang: 'fr', path: 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium', mb: 63, license: 'CC BY 4.0', credit: 'SIWIS (Université d\'Édimbourg)', speakers: 1, gender: 'f' },
-  'fr-gilles': { lang: 'fr', path: 'fr/fr_FR/gilles/low/fr_FR-gilles-low', mb: 63, license: 'CC0', credit: 'Gilles', speakers: 1, gender: 'm' },
+  'fr-gilles': { lang: 'fr', path: 'fr/fr_FR/gilles/medium/fr_FR-gilles-medium', mb: 61, license: 'CC0', credit: 'Gilles', speakers: 1, gender: 'm',
+    legacy: ['fr/fr_FR/gilles/low/fr_FR-gilles-low'] },
   'fr-upmc': { lang: 'fr', path: 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium', mb: 76, license: 'CC BY-SA 4.0', credit: 'UPMC / MaryTTS', speakers: 2, names: ['Jessica', 'Pierre'], gender: 'fm' },
   'fr-mls': { lang: 'fr', path: 'fr/fr_FR/mls/medium/fr_FR-mls-medium', mb: 76, license: 'CC BY 4.0', credit: 'Multilingual LibriSpeech', speakers: 125, gender: 'x' },
   'en-ljspeech': { lang: 'en', path: 'en/en_US/ljspeech/medium/en_US-ljspeech-medium', mb: 63, license: 'domaine public / public domain', credit: 'LJ Speech', speakers: 1, gender: 'f' },
@@ -253,11 +256,14 @@ function loadOrt() {
 }
 
 // Fichier gardé dans le cache du navigateur (téléchargé une fois). onProgress(reçu, total) pendant le téléchargement.
-async function fetchCached(url, onProgress) {
+// Échec de téléchargement : err.download = { status (0 = pas de réseau), url } (message clair côté interface).
+export async function fetchCached(url, onProgress) {
   let cache = null;
-  try { cache = await caches.open(CACHE); const hit = await cache.match(url); if (hit) return hit; } catch { /* pas de cache (fichier local) */ }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  try { cache = await caches.open(VOICE_CACHE); const hit = await cache.match(url); if (hit) return hit; } catch { /* pas de cache (fichier local) */ }
+  const fail = status => Object.assign(new Error(`${status || 'réseau'} ${url}`), { download: { status, url } });
+  let res;
+  try { res = await fetch(url); } catch { throw fail(0); }
+  if (!res.ok) throw fail(res.status);
   const total = +res.headers.get('content-length') || 0;
   const reader = res.body.getReader(), parts = [];
   let got = 0;
@@ -273,18 +279,30 @@ async function fetchCached(url, onProgress) {
   return new Response(blob);
 }
 
+// Adresse (sans extension) du modèle à utiliser : une ancienne version déjà en cache (modèle et réglages), sinon l'actuelle.
+export async function voicePath(model) {
+  const m = VOICE_MODELS[model];
+  try {
+    const cache = await caches.open(VOICE_CACHE);
+    for (const old of m.legacy ?? []) {
+      if (await cache.match(`${VOICES_URL}${old}.onnx`) && await cache.match(`${VOICES_URL}${old}.onnx.json`)) return old;
+    }
+  } catch { /* pas de cache */ }
+  return m.path;
+}
+
 // La voix est-elle déjà téléchargée ?
 export async function voiceCached(model) {
-  try { return !!(await (await caches.open(CACHE)).match(`${VOICES_URL}${VOICE_MODELS[model].path}.onnx`)); } catch { return false; }
+  try { return !!(await (await caches.open(VOICE_CACHE)).match(`${VOICES_URL}${await voicePath(model)}.onnx`)); } catch { return false; }
 }
 
 async function piperSession(model, onProgress) {
   if (!sessions.has(model)) {
     const p = (async () => {
-      const m = VOICE_MODELS[model];
+      const path = await voicePath(model);
       const ort = await loadOrt();
-      const cfg = await (await fetchCached(`${VOICES_URL}${m.path}.onnx.json`)).json();
-      const bytes = new Uint8Array(await (await fetchCached(`${VOICES_URL}${m.path}.onnx`, onProgress)).arrayBuffer());
+      const cfg = await (await fetchCached(`${VOICES_URL}${path}.onnx.json`)).json();
+      const bytes = new Uint8Array(await (await fetchCached(`${VOICES_URL}${path}.onnx`, onProgress)).arrayBuffer());
       // Modèle retouché pour imposer les durées des phonèmes (sinon, le modèle tel quel : syllabe par syllabe).
       let timed = null;
       try { timed = piperTimedModel(bytes); } catch { timed = null; }

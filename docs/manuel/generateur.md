@@ -100,6 +100,8 @@ Le texte est découpé en syllabes, **une syllabe par note**. S'il y a plus de s
 - **Voix** :
   - français : Siwis (femme), Gilles (homme), Jessica et Pierre, et un modèle de **125 voix françaises** ;
   - anglais : LJ (femme), **904 voix anglaises** et **109 voix britanniques**.
+  - Gilles vient maintenant de sa version « medium » (l'ancienne version « low » n'est plus en ligne) ; si vous l'aviez déjà téléchargée, elle reste dans le navigateur et c'est elle qui chante (vos morceaux sonnent pareil).
+  - Si une voix ne peut pas être téléchargée (pas de connexion, adresse disparue, serveur indisponible), un message le dit.
   - Dans les modèles à plusieurs voix, l'**interprète** se choisit par son numéro (ou au hasard avec la baguette).
 - **Octave** : **Auto** chante au plus près de la hauteur naturelle de la voix (une voix d'homme ne chante pas un lead à l'octave d'origine) ; −2 à +2 décale par rapport aux notes écrites.
 - **Timbre** : à droite, une voix plus petite et plus claire ; à gauche, plus grande et plus sombre. Double-clic : neutre.
