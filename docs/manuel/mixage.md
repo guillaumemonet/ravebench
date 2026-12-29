@@ -30,6 +30,7 @@ Chaque voie a des effets d'insert (**+ FX**, jusqu'à 4, appliqués dans l'ordre
 - **Compresseur** : seuil, ratio et gain.
 - **Reverb** : taille et dosage.
 - **Égaliseur (3 bandes)** : grave, médium et aigu.
+- **Ampli** : un ampli de guitare, le même que celui des presets de guitare. **Gain** (de la guitare presque claire à la saturation métal), **Graves**, **Médiums**, **Aigus**, **Présence** (le mordant vers 4 kHz), **Niveau**, et le **Baffle** : *serré moderne* (grave tenu, coupure raide vers 5,5 kHz), *large* (plus ouvert et plus rond, coupure vers 4,8 kHz) ou *sans baffle* (sortie directe). La saturation est calculée à 4 fois la fréquence d'échantillonnage (pas de repliement) et le baffle coupe le grésillement au-dessus de 5 à 6 kHz ; le niveau reste à peu près le même quand on monte le gain. Il sert aussi sur une basse gabber ou un synthé.
 - **Multibande (OTT)**, **Écrêteur** et **Stéréo (graves mono)** : les mêmes que dans la chaîne master (voir plus bas), avec les mêmes réglages. Un écrêteur sur le bus ou la piste des kicks donne un kick plus fort sans toucher au reste ; une stéréo à largeur 0 % rend une piste mono.
 
 Double-clic sur un réglage pour le remettre à zéro. Sur l'APC, **Maj + bouton de piste 1 / 2 / 3 / 4** transforme les potentiomètres en volumes / panoramiques / envois delay / envois reverb du mixeur : K1 = Pads, K2 = Synthé, K3 = TR-909, K4 = Timeline, K5 = TB-303, K6 = Platines, K7 = Synthé à oscillateurs, K8 = volume général. Les réglages du mixeur sont sauvegardés et inclus dans les exports de session.

@@ -52,7 +52,9 @@ export function ampMakeup(gain) {
   }
   const mean = sum / n;
   const rmsOut = Math.sqrt(Math.max(1e-12, sum2 / n - mean * mean));
-  return Math.sqrt(ref2 / n) / rmsOut;
+  // Au plus 0,75 : la courbe sort au plus ±1, une crête pleine échelle reste sous 0 dBFS même avec les bosses du baffle
+  // (ne touche que les gains très faibles, presque sans saturation).
+  return Math.min(0.75, Math.sqrt(ref2 / n) / rmsOut);
 }
 
 // Baffles : filtres [type, fréquence, Q, gain dB].

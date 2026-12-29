@@ -30,6 +30,7 @@ Each channel has insert effects (**+ FX**, up to 4, applied in order), reverb an
 - **Compressor**: threshold, ratio and gain.
 - **Reverb**: size and mix.
 - **EQ (3 bands)**: low, mid and high.
+- **Amp**: a guitar amp, the same as in the guitar presets. **Gain** (from an almost clean guitar to metal distortion), **Bass**, **Mid**, **Treble**, **Presence** (the bite around 4 kHz), **Level**, and the **Cabinet**: *tight modern* (firm low end, steep cut around 5.5 kHz), *wide* (more open and rounder, cut around 4.8 kHz) or *no cabinet* (direct out). The distortion is computed at 4× the sample rate (no aliasing) and the cabinet cuts the fizz above 5 to 6 kHz; the level stays about the same when you raise the gain. It also works on a gabber bass or a synth.
 - **Multiband (OTT)**, **Clipper** and **Stereo (mono bass)**: the same as in the master chain (see below), with the same settings. A clipper on the kick bus or on the kick track gives a louder kick without touching the rest; a stereo at 0 % width makes a track mono.
 
 Double-click a control to reset it. On the APC, **Shift + track button 1 / 2 / 3 / 4** turns the knobs into the mixer's volumes / pans / delay sends / reverb sends: K1 = Pads, K2 = Synth, K3 = TR-909, K4 = Timeline, K5 = TB-303, K6 = Decks, K7 = Oscillator synth, K8 = master volume. The mixer settings are saved and included in session exports.

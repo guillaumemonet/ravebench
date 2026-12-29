@@ -3,6 +3,8 @@
 import { t } from './i18n.js';
 import { distCurve, SHAPES } from './drummachine.js';
 import { CLIP_PARAMS, OTT_PARAMS, STEREO_PARAMS, buildClipper, buildOtt, buildStereo } from './dynamics.js';
+import { AMP_PARAMS, buildAmp } from './amp.js';
+import { rng } from './rng.js';
 
 // Les niveaux de chaque son restent dans leur outil (volume des pads, niveaux de la 909).
 export const CHANNELS = ['pads', 'synth', 'tr', 'tl', 'acid', 'decks', 'osc', 'tr8'];   // TB-303, platines, synthé à oscillateurs : K5, K6, K7 sur les pages mixeur ; TR-808 : à l'écran
@@ -20,6 +22,7 @@ export const FX_TYPES = {
   ott: OTT_PARAMS,     // compression multibande façon OTT et écrêteur : les mêmes que sur le master (js/dynamics.js)
   clip: CLIP_PARAMS,
   stereo: STEREO_PARAMS,   // graves en mono et largeur
+  amp: AMP_PARAMS,         // ampli de guitare (js/amp.js) : gain, graves, médiums, aigus, présence, niveau, baffle
 };
 // Effets d'insert valides (anciennes sauvegardes, fichiers) : type connu, réglages dans leurs bornes.
 export function cleanInsert(fx) {
@@ -64,6 +67,8 @@ export function fxParamLabel(type, key, v, p = {}) {
   if (type === 'clip' && key !== 'soft') return `${v > 0 ? '+' : ''}${v} dB`;
   if (type === 'ott' && key === 'time') return `×${(v / 100).toFixed(2)}`;
   if (type === 'stereo' && key === 'freq') return `${v} Hz`;
+  if (type === 'amp' && key === 'cab') return t(`fx.cab.${Math.round(v)}`);
+  if (type === 'amp' && key !== 'gain' && key !== 'presence') return `${v > 0 ? '+' : ''}${v} dB`;
   if (type === 'ott' || type === 'clip' || type === 'stereo') return `${Math.round(v)}%`;
   return pct(v);
 }
@@ -82,7 +87,8 @@ export function impulse(ctx, seconds) {
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const r = rng(0x5eed + len + c);   // graine fixe : deux rendus identiques
+    for (let i = 0; i < len; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / len, 3);
   }
   return buf;
 }
@@ -139,8 +145,8 @@ export function buildInsert(ctx, fx) {
         hi.gain.setTargetAtTime(p.high, now(), 0.02);
       } };
     }
-    case 'ott': case 'clip': case 'stereo': {
-      const node = (fx.type === 'ott' ? buildOtt : fx.type === 'clip' ? buildClipper : buildStereo)(ctx);
+    case 'ott': case 'clip': case 'stereo': case 'amp': {
+      const node = (fx.type === 'ott' ? buildOtt : fx.type === 'clip' ? buildClipper : fx.type === 'amp' ? buildAmp : buildStereo)(ctx);
       input.connect(node.input);
       node.output.connect(output);
       return { input, output, update: p => node.update(p) };
