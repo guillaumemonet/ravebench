@@ -73,7 +73,8 @@ function cleanAuto(auto) {
 export const newTrack = () => cleanTrack(null);
 // Bus : des pistes regroupées pour être traitées ensemble (effets d'insert, volume, pano, muet / solo).
 // Le son d'un bus continue vers la même destination que celui de ses pistes (synthé, pads, sidechain…).
-export const BUS_COUNT = 4;
+// 8 bus (A à H) ; les projets d'avant en avaient 4 : les bus E à H s'ouvrent vides.
+export const BUS_COUNT = 8;
 export const BUS_DEFAULTS = { vol: 1, pan: 0 };
 export const newBus = () => ({ name: '', ...BUS_DEFAULTS, mute: false, solo: false, inserts: [] });
 export function cleanBus(b) {
@@ -132,7 +133,7 @@ export function defaultTlState() {
     source: 'pads',     // outil enregistré : pads, synth (blocs posés en jouant), tr (audio)
     armed: 0,           // piste qui reçoit l'enregistrement
     tracks: Array.from({ length: TL_TRACKS }, (_, i) => ({ ...newTrack(), arm: i === 0 })),
-    buses: cleanBuses(null),   // bus A à D
+    buses: cleanBuses(null),   // bus A à H
     markers: [],               // repères nommés : { id, beat, name } (js/app/markers.js)   // fx : blocs d'effet (js/trackfx.js), potentiomètres, nom, couleur, armement, instrument
   };
 }

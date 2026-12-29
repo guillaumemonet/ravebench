@@ -48,11 +48,12 @@ At the top of the mixer window. When it is **On**, every kick ducks the **synth*
 
 ### Buses
 
-[![Buses window: four buses with their insert effects, volume and tracks](../screenshots/buses-en.png)](../screenshots/buses-en.png)
+[![Buses window: buses with their insert effects, volume and tracks](../screenshots/buses-en.png)](../screenshots/buses-en.png)
 
 The **Buses** window (plugin bar, Studio group) groups tracks of the timeline so you can process them together: all the drums through one compressor, all the leads through one reverb…
 
-- **Send a track to a bus**: in the track's panel (dial button in its header), choose the **Bus** (A to D). The bus letter shows in the track header, and the bus lists its tracks.
+- **Send a track to a bus**: in the track's panel (dial button in its header), choose the **Bus** (A to H). The bus letter shows in the track header, and the bus lists its tracks.
+- **Eight buses**: A to D are always shown; E to H appear as soon as they are used (a track, a name, an effect, a setting), or all at once with **Show the other buses**. A project saved with four buses opens unchanged, with E to H empty.
 - Each bus has a **name**, up to 4 **insert effects** (EQ, compressor, distortion, filter, reverb, multiband, clipper, stereo), **pan**, **volume** and a meter; double-click a setting to reset it.
 - **M** mutes every track of the bus, **S** solos it: only its tracks are heard (with the soloed tracks).
 - A bus keeps sending each sound where its tracks sent it (synth, pads, sidechain path…): putting a track in a bus changes neither its level nor its sidechain, it only adds the bus processing.

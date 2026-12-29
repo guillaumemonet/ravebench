@@ -2,8 +2,8 @@
 // pistes du bus, volume, solo et muet du bus, effets d'insert, annuler, anciennes sauvegardes, export.
 export default async function (t, A) {
   const S = A.state, E = A.engine, TL = A.timeline;
-  t.eq(S.tl.buses.length, 4, 'quatre bus');
-  t.eq(A.mergeTlState({ tracks: [{ clips: [] }] }).buses.length, 4, 'une ancienne sauvegarde reçoit ses quatre bus');
+  t.eq(S.tl.buses.length, 8, 'huit bus');
+  t.eq(A.mergeTlState({ tracks: [{ clips: [] }] }).buses.length, 8, 'une ancienne sauvegarde reçoit ses huit bus');
   const find = n => { for (const b of A.libManifest.banks) for (const p of b.pads) if (p && p.name === n) return p; };
   const beat = find('Mainstream beat'), pad = find('Breakdown pad');
   const mk = (p, len) => ({ id: crypto.randomUUID(), start: 0, len, sampleId: 'lib:' + p.file, name: p.name, cat: p.cat, color: 1, bpm: p.bpm || 0, loop: true });
@@ -18,12 +18,12 @@ export default async function (t, A) {
   // Fenêtre Bus.
   t.$('#plugins button[data-plugin="buses"]').click();
   t.ok(A.wm.isOpen('buses'), 'la barre des plugins ouvre la fenêtre Bus');
-  t.eq(t.$$('#buses .bus-strip').length, 4, 'quatre voies de bus');
+  t.eq(t.$$('#buses .bus-strip').length, 8, 'huit voies de bus');
 
   // Piste 1 -> bus A (panneau de la piste).
   t.$$('#tl-grid .tl-head')[0].querySelector('.tl-knobs').click();
   const sel = t.$('.track-knobs .tk-bus');
-  t.ok(sel && sel.options.length === 5, 'choix du bus dans le panneau de piste');
+  t.ok(sel && sel.options.length === 9, 'choix du bus dans le panneau de piste');
   sel.value = '0'; sel.dispatchEvent(new Event('change'));
   A.closeFxEditor();
   t.eq(S.tl.tracks[0].bus, 0, 'piste envoyée vers le bus A');
@@ -94,5 +94,5 @@ export default async function (t, A) {
   chans = await A.renderSong();
   p = 0; for (const c of chans) for (let i = 0; i < c.length; i += 7) p = Math.max(p, Math.abs(c[i]));
   t.ok(p > 0.05, 'export : la piste passe par le bus', p);
-  t.ok(A.stateSnapshot().tl.buses.length === 4, 'bus enregistrés avec le projet');
+  t.ok(A.stateSnapshot().tl.buses.length === 8, 'bus enregistrés avec le projet');
 }

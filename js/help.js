@@ -256,7 +256,7 @@ export const HELP = {
         <li>Each element becomes an audio block on a free track (saved with the project), easy to mix or delete. Ctrl+Z undoes it.</li>
       </ul>`,
     buses: `
-      <p>Four buses (A to D) group tracks of the timeline so you can process them together: all the drums through one compressor, all the leads through one reverb…</p>
+      <p>Eight buses (A to H; E to H show up once used, or with <b>Show the other buses</b>) group tracks of the timeline so you can process them together: all the drums through one compressor, all the leads through one reverb…</p>
       <ul>
         <li><b>Send a track to a bus</b>: in the track's panel (dial button in its header), choose <b>Bus</b>. The bus letter then shows in the track header; the bus lists its tracks.</li>
         <li><b>Insert effects</b> (up to 4: EQ, compressor, distortion, filter, reverb, multiband, clipper, stereo, amp: a clipper on the kick bus for a louder kick), <b>pan</b> and <b>volume</b> act on the whole group; double-click a setting to reset it.</li>
@@ -585,7 +585,7 @@ export const HELP = {
         <li>Chaque élément devient un bloc audio sur une piste libre (enregistré avec le projet), facile à mixer ou à supprimer. Ctrl+Z annule.</li>
       </ul>`,
     buses: `
-      <p>Quatre bus (A à D) regroupent des pistes de la timeline pour les traiter ensemble : toutes les percussions dans un même compresseur, tous les leads dans une même reverb…</p>
+      <p>Huit bus (A à H ; E à H s'affichent dès qu'ils servent, ou avec <b>Afficher les autres bus</b>) regroupent des pistes de la timeline pour les traiter ensemble : toutes les percussions dans un même compresseur, tous les leads dans une même reverb…</p>
       <ul>
         <li><b>Envoyer une piste vers un bus</b> : dans le panneau de la piste (bouton cadran de son en-tête), choisissez le <b>Bus</b>. La lettre du bus s'affiche alors dans l'en-tête de la piste ; le bus liste ses pistes.</li>
         <li><b>Effets d'insert</b> (jusqu'à 4 : égaliseur, compresseur, distorsion, filtre, reverb, multibande, écrêteur, stéréo, ampli : un écrêteur sur le bus des kicks pour un kick plus fort), <b>panoramique</b> et <b>volume</b> agissent sur tout le groupe ; double-clic sur un réglage = valeur par défaut.</li>

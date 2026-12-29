@@ -1019,6 +1019,8 @@ header #panic:hover { filter: brightness(1.15); }
 @media (max-width: 1400px) { header { flex-wrap: wrap; row-gap: 8px; } }
 /* Bus (fenêtre Bus, en-têtes de piste) */
 .buses .bus-strip { flex: 1 1 0; min-width: 150px; }
+.buses .bus-strip[hidden] { display: none; }
+.buses-area .section-title #buses-more { margin-left: auto; }
 .bus-strip { border-top: 3px solid var(--bc); }
 .bus-letter { font-weight: 800; font-size: 18px; color: var(--bc); text-align: center; }
 .bus-name { font: inherit; font-size: 12px; text-align: center; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; min-width: 0; }

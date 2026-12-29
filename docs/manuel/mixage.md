@@ -48,11 +48,12 @@ En haut de la fenêtre de la table de mixage. Quand il est **Activé**, chaque k
 
 ### Bus
 
-[![Fenêtre Bus : quatre bus avec leurs effets d'insert, leur volume et leurs pistes](../screenshots/buses-fr.png)](../screenshots/buses-fr.png)
+[![Fenêtre Bus : les bus avec leurs effets d'insert, leur volume et leurs pistes](../screenshots/buses-fr.png)](../screenshots/buses-fr.png)
 
 La fenêtre **Bus** (barre des plugins, groupe Studio) regroupe des pistes de la timeline pour les traiter ensemble : toutes les percussions dans un même compresseur, tous les leads dans une même reverb…
 
-- **Envoyer une piste vers un bus** : dans le panneau de la piste (bouton cadran de son en-tête), choisissez le **Bus** (A à D). La lettre du bus s'affiche dans l'en-tête de la piste, et le bus liste ses pistes.
+- **Envoyer une piste vers un bus** : dans le panneau de la piste (bouton cadran de son en-tête), choisissez le **Bus** (A à H). La lettre du bus s'affiche dans l'en-tête de la piste, et le bus liste ses pistes.
+- **Huit bus** : A à D sont toujours affichés ; E à H apparaissent dès qu'ils servent (une piste, un nom, un effet, un réglage), ou tous avec **Afficher les autres bus**. Un projet enregistré avec quatre bus s'ouvre à l'identique, E à H vides.
 - Chaque bus a un **nom**, jusqu'à 4 **effets d'insert** (égaliseur, compresseur, distorsion, filtre, reverb, multibande, écrêteur, stéréo), un **panoramique**, un **volume** et un vumètre ; double-clic sur un réglage = valeur par défaut.
 - **M** coupe toutes les pistes du bus, **S** le met en solo : on n'entend plus que ses pistes (et les pistes en solo).
 - Le son d'un bus continue vers la même destination que celui de ses pistes (synthé, pads, chemin du sidechain…) : mettre une piste dans un bus ne change ni son niveau ni son sidechain, cela ajoute seulement le traitement du bus.

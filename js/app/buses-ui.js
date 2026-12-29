@@ -1,5 +1,6 @@
-// Fenêtre Bus : quatre bus (A à D) qui regroupent des pistes de la timeline pour les traiter ensemble :
+// Fenêtre Bus : huit bus (A à H) qui regroupent des pistes de la timeline pour les traiter ensemble :
 // nom, effets d'insert, panoramique, volume, muet / solo, vumètre, pistes envoyées.
+// Les bus E à H ne s'affichent que s'ils servent (pistes, nom, effets, réglages) ou quand on les déplie.
 import { t } from '../i18n.js';
 import { BUS_COUNT, BUS_DEFAULTS, MAX_INSERTS } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
@@ -9,8 +10,17 @@ import { fxOptions, renderInsertRack } from './inserts-ui.js';
 import { save } from './save.js';
 import { renderTl, trackName } from './tl.js';
 
-export const BUS_LETTERS = ['A', 'B', 'C', 'D'];
-export const BUS_COLORS = ['#ff8a3d', '#3d9bff', '#3dd68c', '#b06bff'];
+export const BUS_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+export const BUS_COLORS = ['#ff8a3d', '#3d9bff', '#3dd68c', '#b06bff', '#ff5c8a', '#e6d03d', '#3dd6d6', '#8fa1b3'];
+export const BUS_SHOWN = 4;   // bus toujours affichés ; les suivants : s'ils servent, ou dépliés
+export let busesAll = false;
+export function setBusesAll(v) { busesAll = v; renderBuses(); }
+// Un bus sert : des pistes y vont, ou il a un nom, des effets, des réglages, muet / solo.
+export const busUsed = b => {
+  const bus = state.tl.buses[b];
+  return !!bus && (state.tl.tracks.some(tr => tr.bus === b) || !!bus.name || bus.inserts.length > 0 || bus.mute || bus.solo
+    || Object.entries(BUS_DEFAULTS).some(([k, v]) => bus[k] !== v));
+};
 export const busName = b => state.tl.buses[b]?.name || t('bus.name', { l: BUS_LETTERS[b] });
 const els = [];
 const pct = v => `${Math.round(v * 100)}%`;
@@ -48,6 +58,7 @@ export function buildBuses() {
     els[b] = el;
     wrap.appendChild(el);
   }
+  $('#buses-more').addEventListener('click', () => setBusesAll(!busesAll));
   renderBuses();
   // Vumètres (seulement quand la fenêtre est ouverte).
   const meters = els.map(el => levelMeter(el.querySelector('.vu'), { vertical: true }));
@@ -76,4 +87,16 @@ export function renderBus(b) {
     { max: MAX_INSERTS, rebuild: () => timeline.rebuildBusInserts(b), update: k => timeline.updateBusInsert(b, k) });
 }
 
-export function renderBuses() { for (let b = 0; b < BUS_COUNT; b++) renderBus(b); }
+export function renderBuses() {
+  for (let b = 0; b < BUS_COUNT; b++) {
+    renderBus(b);
+    if (els[b]) els[b].hidden = b >= BUS_SHOWN && !busesAll && !busUsed(b);
+  }
+  const more = $('#buses-more');
+  if (more) {
+    const hidden = els.filter(el => el?.hidden).length;
+    more.textContent = busesAll ? t('buses.less') : t('buses.more', { n: hidden });
+    more.setAttribute('aria-pressed', String(busesAll));
+    more.hidden = !busesAll && hidden === 0;
+  }
+}
