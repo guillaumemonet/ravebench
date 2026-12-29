@@ -2,7 +2,8 @@
 // son son General MIDI ; les coups de pads sur le canal 10, notes 36 et suivantes), import d'un fichier en blocs de
 // notes (une voie et un son par bloc, sur des pistes libres, à la tête de lecture), à retoucher dans le piano roll. Le
 // son General MIDI d'une voie choisit le preset le plus proche (js/gm.js).
-import { download, stamp } from '../recorder.js';
+import { download } from '../recorder.js';
+import { exportName } from './project-name.js';
 import { t } from '../i18n.js';
 import { catColor } from '../library.js';
 import { gmPreset, presetGm } from '../gm.js';
@@ -46,7 +47,7 @@ export function timelineMidiTracks() {
 export function exportMidi() {
   const tracks = timelineMidiTracks();
   if (!tracks.length) { toast(t('midi.noNotes'), 3500); return; }
-  download(new Blob([writeMidi(tracks, state.bpm)], { type: 'audio/midi' }), `ravebench-${stamp()}.mid`);
+  download(new Blob([writeMidi(tracks, state.bpm)], { type: 'audio/midi' }), exportName('.mid'));
   toast(t('midi.exported', { n: tracks.length }), 3000);
 }
 

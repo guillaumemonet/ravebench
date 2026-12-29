@@ -6,19 +6,40 @@ Les outils pour jouer en public : platines, scènes, visualiseur et fenêtres de
 
 ## Platines
 
-[![Platines : deux decks avec disques à scratcher, égaliseur, filtre et crossfader](../screenshots/decks-fr.png)](../screenshots/decks-fr.png)
+[![Platines : un deck de chaque côté avec son disque, son pitch, ses pads et leurs modes ; au milieu la bibliothèque de musiques, la table de mixage et le crossfader](../screenshots/decks-fr.png)](../screenshots/decks-fr.png)
 
-Deux decks pour mixer et scratcher n'importe quel son : boucles de la bibliothèque, vos enregistrements, vos propres fichiers audio.
+Deux decks pour mixer et scratcher vos morceaux et n'importe quel son : boucles de la bibliothèque, vos enregistrements, vos fichiers audio. La fenêtre est disposée comme un contrôleur DJ : un deck de chaque côté (forme d'onde, disque, pitch, transport, 4 pads), et au milieu la bibliothèque de musiques, la table de mixage et le crossfader.
 
-- **Charger** : glissez un son de la bibliothèque (ou un fichier audio) sur un deck, ou cliquez sur un son de la bibliothèque puis sur **Charger**.
-- **▶ / ❚❚** lecture / pause. **Cue** : en lecture, retour au point de cue et pause ; à l'arrêt, place le point de cue. Clic sur la forme d'onde pour s'y rendre.
-- **Sync** : le deck suit le tempo global (quand le tempo du son est connu : boucles de la bibliothèque, ou deviné pour les longs fichiers), continue de le suivre quand vous changez le tempo, et démarre à la mesure suivante. Sans Sync, le curseur **Pitch** change la vitesse de ±8 %.
+- **Charger** : dans la **bibliothèque de musiques** (au milieu), choisissez un morceau puis **◀ Charger A** ou **Charger B ▶**, double-cliquez dessus (il va sur le deck qui ne joue pas) ou glissez-le sur un deck. Vous pouvez aussi glisser un son de la bibliothèque de sons, ou un fichier audio, sur un deck (ou clic droit sur un son › **Charger dans…** › **Platine A / B**).
+- **▶ / ❚❚** lecture / pause. **Cue** : en lecture, retour au point de cue et pause ; à l'arrêt, place le point de cue. Clic sur la forme d'onde pour s'y rendre. **Boucle** (en haut du deck) joue tout le son en boucle ; un morceau de la bibliothèque de musiques ne boucle pas : il s'arrête à la fin.
+- **Sync** : le deck suit le tempo global (quand le tempo du son est connu : boucles de la bibliothèque, ou deviné d'après la durée pour les autres fichiers), continue de le suivre quand vous changez le tempo, et démarre à la mesure suivante. Sans Sync, le **Pitch** (curseur vertical à côté du disque) change la vitesse de ±8 % ; double-clic pour revenir à 0.
 - **Scratch** : tenez le disque à la souris et bougez-le, en avant ou en arrière ; relâchez-le pour qu'il reparte. Comme sur une vraie platine, le disque suit la **position** de la main (pas sa vitesse), avec un peu d'inertie qui gomme les à-coups de la souris ; relâché, il garde l'élan de la main et le moteur le ramène à sa vitesse en un dixième de seconde. Le son est lu par un processeur audio dédié (interpolation sur 4 points, anti-crénelage quand ça va vite) : il joue vraiment à l'envers et suit la main.
 - **Affichage** : une forme d'onde zoomée qui défile sous la tête de lecture, 4 mesures avec la grille des temps et les mesures numérotées, basses en orange (pour caler les kicks à l'œil) ; le son entier en dessous (clic pour s'y placer) ; le plateau avec ses points stroboscopiques, le disque et son étiquette, et le bras de lecture.
 - **Transition auto** (à côté du crossfader) : mixe du deck qui joue vers l'autre, en choisissant la meilleure façon. L'arrivant part pile sur la prochaine **phrase** de celui qui joue (8 mesures, ou 4 si attendre 8 mesures serait trop long), en phase. La transition dure **16 mesures** quand le son qui arrive commence calme (une intro), **8** sinon, moins si celui qui part se termine avant. L'arrivant entre sans basses et un peu filtré, le crossfader va au milieu, les **basses s'échangent** net sur la mesure du milieu, puis le partant s'éloigne (filtre passe-haut, aigus baissés) et s'arrête ; ses réglages reviennent au neutre. On voit les potentiomètres bouger. Sans tempo connu : un fondu de 8 secondes. Toucher les platines (crossfader, potentiomètre, disque, ▶) reprend la main ; un nouveau clic sur le bouton l'arrête.
-- Pour chaque deck : **Volume**, **Basses**, **Médiums**, **Aigus** (tout à gauche = coupé) et un **Filtre** DJ (à gauche = passe-bas, à droite = passe-haut) ; un **crossfader** à puissance constante entre A et B.
-- **Hot cues** 1 à 4 (sous les boutons) : un hot cue vide se place à la position actuelle ; placé, le deck y saute et joue. Clic droit pour l'effacer. Ils apparaissent en couleur sur les deux formes d'onde et sont enregistrés avec le projet ; charger un autre son les vide.
-- **Boucle** 4 / 8 / 16 / 32 : répète ce nombre de temps (1, 2, 4 ou 8 mesures) à partir du temps en cours, sur la grille du son (son tempo doit être connu). La partie qui se répète est éclairée en vert. Un nouveau clic sort de la boucle ; un hot cue aussi.
+  Le menu sous le bouton choisit le **style** de la transition (gardé avec le projet) : **Automatique** (ce qui précède), **Fondu long** (32 mesures, basses échangées à mi-parcours, pour les longues intros), **Rapide** (4 mesures), **Filtre** (8 mesures : l'arrivant s'ouvre depuis un passe-bas fermé pendant que le partant monte au passe-haut, basses échangées aux trois quarts), **Coupure nette** (bascule d'un coup, pile sur la prochaine phrase) et **Frein** (sur la prochaine phrase, le partant ralentit jusqu'à l'arrêt pendant que l'arrivant démarre). Sans tempo connu, la coupure et le frein ont lieu tout de suite, les fondus durent quelques secondes.
+- **Table de mixage** (au milieu) : pour chaque deck, **Aigus**, **Médiums**, **Basses** (tout à gauche = coupé), un **Filtre** DJ (à gauche = passe-bas, à droite = passe-haut), le bouton **Casque** (pré-écoute) et le **fader** de volume ; entre les deux, le **casque** (mélange et volume) et la **Transition auto** ; dessous, un **crossfader** à puissance constante entre A et B.
+- Le **tempo** affiché est celui que le deck joue. Pour un morceau entier, il est deviné d'après la durée (en supposant un nombre entier de mesures) : il peut être faux si le morceau a une intro ou une fin libre, coupez alors **Sync** et réglez au **Pitch** et au jog.
+
+#### Bibliothèque de musiques
+
+La liste au milieu des platines montre les morceaux d'un dossier de votre ordinateur (sous-dossiers compris) : MP3, WAV, FLAC, OGG, M4A…
+
+- **Ouvrir un dossier…** : choisissez le dossier où sont vos morceaux, ou glissez-le sur la liste depuis l'explorateur de fichiers. Le navigateur les lit seulement : rien n'est copié, ni dans le navigateur ni dans vos fichiers de projet (seul le chemin du morceau est gardé).
+- **Visite suivante** : la liste revient. Dans **Firefox**, le navigateur ne garde pas l'accès au dossier : cliquez sur **Rouvrir le dossier** (un clic) et choisissez-le à nouveau. Dans **Chrome** et **Edge**, l'accès est gardé : un clic suffit pour l'autoriser. Un deck qui avait un morceau le retrouve dès que le dossier est rouvert.
+- **Chercher un morceau…** filtre la liste (nom ou sous-dossier). La lettre **A** ou **B** devant un morceau indique le deck où il est chargé ; sa durée s'affiche une fois qu'il a été chargé.
+- **Contrôleur DJ** : la molette **BROWSE** fait défiler cette liste, **LOAD A** / **LOAD B** chargent le morceau choisi. Sans dossier ouvert, elle parcourt la bibliothèque de sons.
+
+#### Pads et leurs modes
+
+Chaque deck a **4 pads**. Les 4 boutons au-dessus choisissent ce qu'ils font ; l'aide sous les pads rappelle le mode en cours. Le mode se choisit à l'écran ou avec les boutons de mode du contrôleur DJ : les deux restent d'accord, chaque deck a le sien.
+
+| Mode | Les pads |
+|---|---|
+| **Hot cue** | Un pad éteint mémorise l'endroit où en est le morceau ; un pad allumé y saute aussitôt et lance la lecture. Clic droit pour l'effacer. Les hot cues apparaissent en couleur sur les deux formes d'onde et sont enregistrés avec le projet ; charger un autre son les vide. |
+| **Boucle** | 1, 2, 4 ou 8 mesures, répétées à partir du temps en cours, sur la grille du son (son tempo doit être connu). La partie qui se répète est éclairée en vert. Un nouvel appui sort de la boucle ; un hot cue aussi. |
+| **Sampler** | Joue les sons d'une banque de pads par-dessus la musique : pads 1 à 4 de la banque sur le deck A, 5 à 8 sur le deck B. Un son en mode Maintien joue tant que le pad est tenu. La banque se choisit sous les pads (la 2 par défaut) ; c'est la même à l'écran et sur le contrôleur DJ, indépendante de celle de l'APC. |
+| **Effets** | Tant que le pad est tenu : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas. 4 freine le deck jusqu'à l'arrêt, comme une platine qu'on éteint. Changer de mode rend les réglages. |
+
 - Sur l'APC, **Maj + REC** deux fois ouvre la page de potentiomètres des platines (K1-K3 = volume, basses, filtre du deck A ; K4-K6 = deck B ; K7 = crossfader ; K8 = master). Les platines ont leur voie de mixage (K6 sur les pages mixeur) et peuvent être enregistrées dans la timeline (source Platines).
 
 ### Contrôleur DJ
@@ -35,12 +56,13 @@ Un contrôleur DJ USB pilote les platines. Firefox demande l'autorisation MIDI a
 | **Pitch** | Vitesse ±8 %, quand Sync est coupé (avec Sync, la vitesse suit le tempo global). |
 | **Jog wheel** | À l'arrêt, avance ou recule dans le son (le point de cue suit). En lecture, pousse ou freine un instant pour caler à l'oreille. |
 | **SCRATCH** puis jog wheel | Le jog tient le disque et scratche ; il le relâche dès qu'il s'arrête de tourner. |
-| **BROWSE**, **LOAD A / B** | Parcourt les sons de la bibliothèque, charge le son choisi sur le deck. |
+| **BROWSE**, **LOAD A / B** | Parcourt la bibliothèque de musiques (sans dossier ouvert : la bibliothèque de sons), charge le morceau choisi sur le deck. |
 | **Crossfader**, **MASTER GAIN** | Crossfader et volume général. |
 | **Bouton casque** (deck), **CUE MIX**, **CUE GAIN** | Pré-écoute du deck, mélange pré-écoute / master et volume du casque (voir **Casque** plus bas). |
+| Boutons de mode **CUE**, **LOOP**, **SAMPLER**, **EFFECT** | Le mode des pads du deck, comme les boutons au-dessus des pads à l'écran (voir **Pads et leurs modes** plus haut). |
 | **Pads**, mode **CUE** | Hot cues 1 à 4. |
-| **Pads**, mode **LOOP** | Boucles de 4, 8, 16, 32 temps. |
-| **Pads**, mode **SAMPLER** | Pads 1 à 4 (deck A) et 5 à 8 (deck B) de la banque propre au contrôleur, choisie dans la liste des appareils (clic sur l'indicateur en haut à gauche, ligne **Sampler**). Elle est indépendante de celle de l'APC et de l'écran ; la banque 2 par défaut. |
+| **Pads**, mode **LOOP** | Boucles de 1, 2, 4, 8 mesures. |
+| **Pads**, mode **SAMPLER** | Pads 1 à 4 (deck A) et 5 à 8 (deck B) de la banque du sampler des platines, choisie sous les pads ou dans la liste des appareils (clic sur l'indicateur en haut à gauche, ligne **Sampler**). Elle est indépendante de celle de l'APC ; la banque 2 par défaut. |
 | **Pads**, mode **EFFECT** | Tant qu'ils sont tenus : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas ; 4 freine le deck jusqu'à l'arrêt. |
 
 Le jeu de lumières clignote sur les temps du deck qu'on entend, avec une couleur par mesure. Les boutons du contrôleur ne jouent jamais de note.
@@ -51,11 +73,11 @@ Le jeu de lumières clignote sur les temps du deck qu'on entend, avec une couleu
 
 La pré-écoute permet d'entendre un deck au casque sans que la salle l'entende, pour préparer le morceau suivant.
 
-- **Casque** sur un deck (ou le bouton casque du contrôleur) : le deck part dans le casque, même fader fermé, avant le crossfader.
-- **Cue ↔ Master** (CUE MIX) : ce que joue le casque, des decks en pré-écoute seuls au master seul.
+- **Casque** sur la voie du deck, à la table de mixage (ou le bouton casque du contrôleur) : le deck part dans le casque, même fader fermé, avant le crossfader.
+- **Mélange**, de Cue à Master (CUE MIX) : ce que joue le casque, des decks en pré-écoute seuls au master seul.
 - **Volume du casque** (CUE GAIN).
 
-Sous le crossfader, deux menus choisissent les sorties : **Master** (le master et le métronome) et **Casque**.
+Sous les platines, **Sorties audio (master, casque)** ouvre deux menus qui choisissent les sorties : **Master** (le master et le métronome) et **Casque**.
 
 **Montage avec un contrôleur DJ** (casque branché sur le contrôleur, enceintes ou télé sur une autre carte) :
 

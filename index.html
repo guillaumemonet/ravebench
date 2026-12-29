@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-WrouKFg1/pWwn9fZHcARkoMcJ4TC34Ate+jNKyTMGx8=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-g0UDPSzo+IVStV9zLDcCUvz7O1aAGOAvHoff6jK+xPs=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Guillaume Monet">
   <title>Ravebench</title>
   <link rel="icon" type="image/png" href="img/icon.png">
-  <link rel="stylesheet" href="css/style.css?v=153">
+  <link rel="stylesheet" href="css/style.css?v=154">
 </head>
 <body>
   <div id="start" class="overlay">
@@ -22,6 +22,7 @@
 
   <header>
     <div class="brand"><img src="img/icon.png" alt="" width="22" height="22"><span><em>Rave</em>bench</span></div>
+    <input id="project-name" class="project-name" type="text" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="project.placeholder" data-i18n-title="project.title" data-i18n-aria="project.aria">
     <div id="status" class="status off"><span class="dot"></span><span id="status-text" data-i18n="status.none"></span></div>
     <canvas id="meter" width="160" height="10" data-i18n-aria="meter.aria"></canvas>
     <div id="cpu" class="cpu"><span class="cpu-name">CPU</span><span class="cpu-bars"><span class="cpu-row" data-k="audio"><b data-i18n="cpu.audio"></b><i><em></em></i><small></small></span><span class="cpu-row" data-k="ui"><b data-i18n="cpu.ui"></b><i><em></em></i><small></small></span></span></div>
@@ -354,23 +355,49 @@
       </div>
       <div class="decks">
         <div class="deck" data-deck="A"></div>
+        <div class="deck-center">
+          <div class="music">
+            <div class="music-head">
+              <b data-icon="folder" data-i18n="music.title"></b>
+              <span id="music-folder" class="hint"></span>
+              <button id="music-open" data-icon="folder" data-i18n-title="music.open.title"></button>
+              <input id="music-input" type="file" webkitdirectory multiple hidden>
+            </div>
+            <input id="music-search" type="search" data-i18n-placeholder="music.search">
+            <div id="music-list" data-i18n-title="music.list.title"></div>
+            <div class="music-foot">
+              <button id="music-load-A" data-i18n="music.loadA" data-i18n-title="music.load.title"></button>
+              <span id="music-info" class="hint"></span>
+              <button id="music-load-B" data-i18n="music.loadB" data-i18n-title="music.load.title"></button>
+            </div>
+          </div>
+          <div class="deck-mixer">
+            <div class="dj-strip" data-deck="A"></div>
+            <div class="dj-master">
+              <b data-icon="phones" data-i18n="deck.phones"></b>
+              <label data-i18n-title="deck.cueMix.title"><span data-i18n="deck.cueMix.short"></span><input id="deck-cue-mix" type="range" min="0" max="1" step="0.01"><small><span data-i18n="deck.cueMix.cue"></span><span>Master</span></small></label>
+              <label data-i18n-title="deck.cueVol"><span data-i18n="deck.cueVol.short"></span><input id="deck-cue-vol" type="range" min="0" max="1" step="0.01"></label>
+              <button id="deck-auto" data-icon="swap" data-i18n="deck.auto" data-i18n-title="deck.auto.title"></button>
+              <select id="deck-auto-preset" data-i18n-aria="deck.autoP.aria"></select>
+              <span id="deck-auto-info" class="hint"></span>
+            </div>
+            <div class="dj-strip" data-deck="B"></div>
+          </div>
+          <label class="deck-xfade"><span>A</span><input id="deck-xfade" type="range" min="0" max="1" step="0.005" data-i18n-title="deck.xfade"><span>B</span></label>
+        </div>
         <div class="deck" data-deck="B"></div>
       </div>
-      <div class="deck-mix">
-        <button id="deck-auto" data-icon="swap" data-i18n="deck.auto" data-i18n-title="deck.auto.title"></button>
-        <label class="deck-xfade"><span>A</span><input id="deck-xfade" type="range" min="0" max="1" step="0.005" data-i18n-title="deck.xfade"><span>B</span></label>
-        <span id="deck-auto-info" class="hint"></span>
-      </div>
-      <div class="deck-phones">
-        <label data-i18n-title="deck.master.sinkTitle"><b data-i18n="deck.master.out"></b><select id="deck-master-sink"></select></label>
-        <b data-icon="phones" data-i18n="deck.phones"></b>
-        <select id="deck-cue-sink" data-i18n-title="deck.phones.sinkTitle"></select>
-        <select id="deck-cue-pair" data-i18n-title="deck.phones.pairTitle"><option value="34" data-i18n="deck.phones.p34"></option><option value="12" data-i18n="deck.phones.p12"></option></select>
-        <button id="deck-cue-test" data-icon="phones" data-i18n="deck.phones.test" data-i18n-title="deck.phones.testTitle"></button>
-        <label data-i18n-title="deck.cueMix.title"><span data-i18n="deck.cueMix.cue"></span><input id="deck-cue-mix" type="range" min="0" max="1" step="0.01"><span>Master</span></label>
-        <label data-i18n-title="deck.cueVol"><span data-i18n="deck.cueVol"></span><input id="deck-cue-vol" type="range" min="0" max="1" step="0.01"></label>
-        <span id="deck-phones-info" class="hint"></span>
-      </div>
+      <details class="deck-outs">
+        <summary data-i18n="deck.outs"></summary>
+        <div class="deck-phones">
+          <label data-i18n-title="deck.master.sinkTitle"><b data-i18n="deck.master.out"></b><select id="deck-master-sink"></select></label>
+          <b data-icon="phones" data-i18n="deck.phones"></b>
+          <select id="deck-cue-sink" data-i18n-title="deck.phones.sinkTitle"></select>
+          <select id="deck-cue-pair" data-i18n-title="deck.phones.pairTitle"><option value="34" data-i18n="deck.phones.p34"></option><option value="12" data-i18n="deck.phones.p12"></option></select>
+          <button id="deck-cue-test" data-icon="phones" data-i18n="deck.phones.test" data-i18n-title="deck.phones.testTitle"></button>
+          <span id="deck-phones-info" class="hint"></span>
+        </div>
+      </details>
     </section>
 
     <section class="window patch-area" data-win="patch">
@@ -537,144 +564,146 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/app/acid-ui.js": "./js/app/acid-ui.js?v=153",
-      "./js/app/actions.js": "./js/app/actions.js?v=153",
-      "./js/app/controller.js": "./js/app/controller.js?v=153",
-      "./js/app/core.js": "./js/app/core.js?v=153",
-      "./js/app/audio-input.js": "./js/app/audio-input.js?v=153",
-      "./js/app/automation-ui.js": "./js/app/automation-ui.js?v=153",
-      "./js/app/banks-ui.js": "./js/app/banks-ui.js?v=153",
-      "./js/app/bars.js": "./js/app/bars.js?v=153",
-      "./js/app/breizh-ui.js": "./js/app/breizh-ui.js?v=153",
-      "./js/app/buildup-ui.js": "./js/app/buildup-ui.js?v=153",
-      "./js/app/start-ui.js": "./js/app/start-ui.js?v=153",
-      "./js/app/compose.js": "./js/app/compose.js?v=153",
-      "./js/app/meters.js": "./js/app/meters.js?v=153",
-      "./js/app/voice-ui.js": "./js/app/voice-ui.js?v=153",
-      "./js/app/tune-ui.js": "./js/app/tune-ui.js?v=153",
-      "./js/app/buses-ui.js": "./js/app/buses-ui.js?v=153",
-      "./js/app/clip-menu.js": "./js/app/clip-menu.js?v=153",
-      "./js/app/curve-ui.js": "./js/app/curve-ui.js?v=153",
-      "./js/app/decks-ui.js": "./js/app/decks-ui.js?v=153",
-      "./js/app/djctl.js": "./js/app/djctl.js?v=153",
-      "./js/app/devices.js": "./js/app/devices.js?v=153",
-      "./js/app/demo.js": "./js/app/demo.js?v=153",
-      "./js/app/export.js": "./js/app/export.js?v=153",
-      "./js/app/files.js": "./js/app/files.js?v=153",
-      "./js/app/freeze.js": "./js/app/freeze.js?v=153",
-      "./js/app/gen.js": "./js/app/gen.js?v=153",
-      "./js/app/inserts-ui.js": "./js/app/inserts-ui.js?v=153",
-      "./js/app/kick-ui.js": "./js/app/kick-ui.js?v=153",
-      "./js/app/knobs.js": "./js/app/knobs.js?v=153",
-      "./js/app/launcher.js": "./js/app/launcher.js?v=153",
-      "./js/app/library-ui.js": "./js/app/library-ui.js?v=153",
-      "./js/app/lib-menu.js": "./js/app/lib-menu.js?v=153",
-      "./js/app/mine.js": "./js/app/mine.js?v=153",
-      "./js/app/metro-ui.js": "./js/app/metro-ui.js?v=153",
-      "./js/app/markers.js": "./js/app/markers.js?v=153",
-      "./js/app/master-ui.js": "./js/app/master-ui.js?v=153",
-      "./js/app/midi-files.js": "./js/app/midi-files.js?v=153",
-      "./js/app/tracker-files.js": "./js/app/tracker-files.js?v=153",
-      "./js/app/midi-ui.js": "./js/app/midi-ui.js?v=153",
-      "./js/app/midi-out-ui.js": "./js/app/midi-out-ui.js?v=153",
-      "./js/app/misc.js": "./js/app/misc.js?v=153",
-      "./js/app/mixer-ui.js": "./js/app/mixer-ui.js?v=153",
-      "./js/app/osc-ui.js": "./js/app/osc-ui.js?v=153",
-      "./js/app/pads.js": "./js/app/pads.js?v=153",
-      "./js/app/patch-ui.js": "./js/app/patch-ui.js?v=153",
-      "./js/app/perf-fx.js": "./js/app/perf-fx.js?v=153",
-      "./js/app/play.js": "./js/app/play.js?v=153",
-      "./js/app/piano.js": "./js/app/piano.js?v=153",
-      "./js/app/plugins.js": "./js/app/plugins.js?v=153",
-      "./js/app/presets-bar.js": "./js/app/presets-bar.js?v=153",
-      "./js/app/roll-ui.js": "./js/app/roll-ui.js?v=153",
-      "./js/app/save.js": "./js/app/save.js?v=153",
-      "./js/app/scenes.js": "./js/app/scenes.js?v=153",
-      "./js/app/send-to.js": "./js/app/send-to.js?v=153",
-      "./js/app/sounds.js": "./js/app/sounds.js?v=153",
-      "./js/app/sidechain-ui.js": "./js/app/sidechain-ui.js?v=153",
-      "./js/app/synth-ui.js": "./js/app/synth-ui.js?v=153",
-      "./js/app/tempo.js": "./js/app/tempo.js?v=153",
-      "./js/app/tl-listen.js": "./js/app/tl-listen.js?v=153",
-      "./js/app/tl-record.js": "./js/app/tl-record.js?v=153",
-      "./js/app/tl-select.js": "./js/app/tl-select.js?v=153",
-      "./js/app/tool-presets.js": "./js/app/tool-presets.js?v=153",
-      "./js/app/tl.js": "./js/app/tl.js?v=153",
-      "./js/app/drum-ui.js": "./js/app/drum-ui.js?v=153",
-      "./js/app/seq-ui.js": "./js/app/seq-ui.js?v=153",
-      "./js/app/slicer-ui.js": "./js/app/slicer-ui.js?v=153",
-      "./js/app/trackfx-ui.js": "./js/app/trackfx-ui.js?v=153",
-      "./js/app/undo.js": "./js/app/undo.js?v=153",
-      "./js/app/warp.js": "./js/app/warp.js?v=153",
-      "./js/app/viz-ui.js": "./js/app/viz-ui.js?v=153",
-      "./js/acid.js": "./js/acid.js?v=153",
-      "./js/patterngen.js": "./js/patterngen.js?v=153",
-      "./js/apc.js": "./js/apc.js?v=153",
-      "./js/audio.js": "./js/audio.js?v=153",
-      "./js/decks.js": "./js/decks.js?v=153",
-      "./js/decode.js": "./js/decode.js?v=153",
-      "./js/cue-out.js": "./js/cue-out.js?v=153",
-      "./js/app/phones.js": "./js/app/phones.js?v=153",
-      "./js/gm.js": "./js/gm.js?v=153",
-      "./js/dynamics.js": "./js/dynamics.js?v=153",
-      "./js/chords.js": "./js/chords.js?v=153",
-      "./js/help.js": "./js/help.js?v=153",
-      "./js/history.js": "./js/history.js?v=153",
-      "./js/i18n.js": "./js/i18n.js?v=153",
-      "./js/kickdesign.js": "./js/kickdesign.js?v=153",
-      "./js/kicksynth.js": "./js/kicksynth.js?v=153",
-      "./js/kit.js": "./js/kit.js?v=153",
-      "./js/kits.js": "./js/kits.js?v=153",
-      "./js/metronome.js": "./js/metronome.js?v=153",
-      "./js/cpumeter.js": "./js/cpumeter.js?v=153",
-      "./js/curves.js": "./js/curves.js?v=153",
-      "./js/library.js": "./js/library.js?v=153",
-      "./js/lufs.js": "./js/lufs.js?v=153",
-      "./js/breizh.js": "./js/breizh.js?v=153",
-      "./js/bassline.js": "./js/bassline.js?v=153",
-      "./js/buildup.js": "./js/buildup.js?v=153",
-      "./js/songstart.js": "./js/songstart.js?v=153",
-      "./js/songplan.js": "./js/songplan.js?v=153",
-      "./js/ticker.js": "./js/ticker.js?v=153",
-      "./js/voice.js": "./js/voice.js?v=153",
-      "./js/psola.js": "./js/psola.js?v=153",
-      "./js/autotune.js": "./js/autotune.js?v=153",
-      "./js/melody.js": "./js/melody.js?v=153",
-      "./js/midi.js": "./js/midi.js?v=153",
-      "./js/midiout.js": "./js/midiout.js?v=153",
-      "./js/midiclock.js": "./js/midiclock.js?v=153",
-      "./js/smf.js": "./js/smf.js?v=153",
-      "./js/main.js": "./js/main.js?v=153",
-      "./js/mixer.js": "./js/mixer.js?v=153",
-      "./js/notes.js": "./js/notes.js?v=153",
-      "./js/sampler.js": "./js/sampler.js?v=153",
-      "./js/tracker.js": "./js/tracker.js?v=153",
-      "./js/osc.js": "./js/osc.js?v=153",
-      "./js/params.js": "./js/params.js?v=153",
-      "./js/patch.js": "./js/patch.js?v=153",
-      "./js/performer.js": "./js/performer.js?v=153",
-      "./js/pianoroll.js": "./js/pianoroll.js?v=153",
-      "./js/presets.js": "./js/presets.js?v=153",
-      "./js/project.js": "./js/project.js?v=153",
-      "./js/sidechain.js": "./js/sidechain.js?v=153",
-      "./js/recorder.js": "./js/recorder.js?v=153",
-      "./js/timeline.js": "./js/timeline.js?v=153",
-      "./js/storage.js": "./js/storage.js?v=153",
-      "./js/stretch.js": "./js/stretch.js?v=153",
-      "./js/suggest.js": "./js/suggest.js?v=153",
-      "./js/drummachine.js": "./js/drummachine.js?v=153",
-      "./js/slicer.js": "./js/slicer.js?v=153",
-      "./js/stepseq.js": "./js/stepseq.js?v=153",
-      "./js/tr808.js": "./js/tr808.js?v=153",
-      "./js/tr909.js": "./js/tr909.js?v=153",
-      "./js/trackfx.js": "./js/trackfx.js?v=153",
-      "./js/visualizer.js": "./js/visualizer.js?v=153",
-      "./js/viz3d.js": "./js/viz3d.js?v=153",
-      "./js/windows.js": "./js/windows.js?v=153",
-      "./js/zip.js": "./js/zip.js?v=153"
+      "./js/app/acid-ui.js": "./js/app/acid-ui.js?v=154",
+      "./js/app/actions.js": "./js/app/actions.js?v=154",
+      "./js/app/controller.js": "./js/app/controller.js?v=154",
+      "./js/app/core.js": "./js/app/core.js?v=154",
+      "./js/app/audio-input.js": "./js/app/audio-input.js?v=154",
+      "./js/app/automation-ui.js": "./js/app/automation-ui.js?v=154",
+      "./js/app/banks-ui.js": "./js/app/banks-ui.js?v=154",
+      "./js/app/bars.js": "./js/app/bars.js?v=154",
+      "./js/app/breizh-ui.js": "./js/app/breizh-ui.js?v=154",
+      "./js/app/buildup-ui.js": "./js/app/buildup-ui.js?v=154",
+      "./js/app/start-ui.js": "./js/app/start-ui.js?v=154",
+      "./js/app/compose.js": "./js/app/compose.js?v=154",
+      "./js/app/meters.js": "./js/app/meters.js?v=154",
+      "./js/app/voice-ui.js": "./js/app/voice-ui.js?v=154",
+      "./js/app/tune-ui.js": "./js/app/tune-ui.js?v=154",
+      "./js/app/buses-ui.js": "./js/app/buses-ui.js?v=154",
+      "./js/app/clip-menu.js": "./js/app/clip-menu.js?v=154",
+      "./js/app/curve-ui.js": "./js/app/curve-ui.js?v=154",
+      "./js/app/decks-ui.js": "./js/app/decks-ui.js?v=154",
+      "./js/app/djctl.js": "./js/app/djctl.js?v=154",
+      "./js/app/devices.js": "./js/app/devices.js?v=154",
+      "./js/app/demo.js": "./js/app/demo.js?v=154",
+      "./js/app/export.js": "./js/app/export.js?v=154",
+      "./js/app/files.js": "./js/app/files.js?v=154",
+      "./js/app/freeze.js": "./js/app/freeze.js?v=154",
+      "./js/app/gen.js": "./js/app/gen.js?v=154",
+      "./js/app/inserts-ui.js": "./js/app/inserts-ui.js?v=154",
+      "./js/app/kick-ui.js": "./js/app/kick-ui.js?v=154",
+      "./js/app/knobs.js": "./js/app/knobs.js?v=154",
+      "./js/app/launcher.js": "./js/app/launcher.js?v=154",
+      "./js/app/library-ui.js": "./js/app/library-ui.js?v=154",
+      "./js/app/lib-menu.js": "./js/app/lib-menu.js?v=154",
+      "./js/app/mine.js": "./js/app/mine.js?v=154",
+      "./js/app/metro-ui.js": "./js/app/metro-ui.js?v=154",
+      "./js/app/markers.js": "./js/app/markers.js?v=154",
+      "./js/app/master-ui.js": "./js/app/master-ui.js?v=154",
+      "./js/app/midi-files.js": "./js/app/midi-files.js?v=154",
+      "./js/app/tracker-files.js": "./js/app/tracker-files.js?v=154",
+      "./js/app/midi-ui.js": "./js/app/midi-ui.js?v=154",
+      "./js/app/midi-out-ui.js": "./js/app/midi-out-ui.js?v=154",
+      "./js/app/misc.js": "./js/app/misc.js?v=154",
+      "./js/app/mixer-ui.js": "./js/app/mixer-ui.js?v=154",
+      "./js/app/osc-ui.js": "./js/app/osc-ui.js?v=154",
+      "./js/app/pads.js": "./js/app/pads.js?v=154",
+      "./js/app/patch-ui.js": "./js/app/patch-ui.js?v=154",
+      "./js/app/perf-fx.js": "./js/app/perf-fx.js?v=154",
+      "./js/app/play.js": "./js/app/play.js?v=154",
+      "./js/app/piano.js": "./js/app/piano.js?v=154",
+      "./js/app/plugins.js": "./js/app/plugins.js?v=154",
+      "./js/app/presets-bar.js": "./js/app/presets-bar.js?v=154",
+      "./js/app/roll-ui.js": "./js/app/roll-ui.js?v=154",
+      "./js/app/save.js": "./js/app/save.js?v=154",
+      "./js/app/scenes.js": "./js/app/scenes.js?v=154",
+      "./js/app/send-to.js": "./js/app/send-to.js?v=154",
+      "./js/app/sounds.js": "./js/app/sounds.js?v=154",
+      "./js/app/sidechain-ui.js": "./js/app/sidechain-ui.js?v=154",
+      "./js/app/synth-ui.js": "./js/app/synth-ui.js?v=154",
+      "./js/app/tempo.js": "./js/app/tempo.js?v=154",
+      "./js/app/tl-listen.js": "./js/app/tl-listen.js?v=154",
+      "./js/app/tl-record.js": "./js/app/tl-record.js?v=154",
+      "./js/app/tl-select.js": "./js/app/tl-select.js?v=154",
+      "./js/app/tool-presets.js": "./js/app/tool-presets.js?v=154",
+      "./js/app/tl.js": "./js/app/tl.js?v=154",
+      "./js/app/drum-ui.js": "./js/app/drum-ui.js?v=154",
+      "./js/app/seq-ui.js": "./js/app/seq-ui.js?v=154",
+      "./js/app/slicer-ui.js": "./js/app/slicer-ui.js?v=154",
+      "./js/app/trackfx-ui.js": "./js/app/trackfx-ui.js?v=154",
+      "./js/app/undo.js": "./js/app/undo.js?v=154",
+      "./js/app/warp.js": "./js/app/warp.js?v=154",
+      "./js/app/viz-ui.js": "./js/app/viz-ui.js?v=154",
+      "./js/acid.js": "./js/acid.js?v=154",
+      "./js/patterngen.js": "./js/patterngen.js?v=154",
+      "./js/apc.js": "./js/apc.js?v=154",
+      "./js/audio.js": "./js/audio.js?v=154",
+      "./js/decks.js": "./js/decks.js?v=154",
+      "./js/decode.js": "./js/decode.js?v=154",
+      "./js/cue-out.js": "./js/cue-out.js?v=154",
+      "./js/app/music-lib.js": "./js/app/music-lib.js?v=154",
+      "./js/app/phones.js": "./js/app/phones.js?v=154",
+      "./js/app/project-name.js": "./js/app/project-name.js?v=154",
+      "./js/gm.js": "./js/gm.js?v=154",
+      "./js/dynamics.js": "./js/dynamics.js?v=154",
+      "./js/chords.js": "./js/chords.js?v=154",
+      "./js/help.js": "./js/help.js?v=154",
+      "./js/history.js": "./js/history.js?v=154",
+      "./js/i18n.js": "./js/i18n.js?v=154",
+      "./js/kickdesign.js": "./js/kickdesign.js?v=154",
+      "./js/kicksynth.js": "./js/kicksynth.js?v=154",
+      "./js/kit.js": "./js/kit.js?v=154",
+      "./js/kits.js": "./js/kits.js?v=154",
+      "./js/metronome.js": "./js/metronome.js?v=154",
+      "./js/cpumeter.js": "./js/cpumeter.js?v=154",
+      "./js/curves.js": "./js/curves.js?v=154",
+      "./js/library.js": "./js/library.js?v=154",
+      "./js/lufs.js": "./js/lufs.js?v=154",
+      "./js/breizh.js": "./js/breizh.js?v=154",
+      "./js/bassline.js": "./js/bassline.js?v=154",
+      "./js/buildup.js": "./js/buildup.js?v=154",
+      "./js/songstart.js": "./js/songstart.js?v=154",
+      "./js/songplan.js": "./js/songplan.js?v=154",
+      "./js/ticker.js": "./js/ticker.js?v=154",
+      "./js/voice.js": "./js/voice.js?v=154",
+      "./js/psola.js": "./js/psola.js?v=154",
+      "./js/autotune.js": "./js/autotune.js?v=154",
+      "./js/melody.js": "./js/melody.js?v=154",
+      "./js/midi.js": "./js/midi.js?v=154",
+      "./js/midiout.js": "./js/midiout.js?v=154",
+      "./js/midiclock.js": "./js/midiclock.js?v=154",
+      "./js/smf.js": "./js/smf.js?v=154",
+      "./js/main.js": "./js/main.js?v=154",
+      "./js/mixer.js": "./js/mixer.js?v=154",
+      "./js/notes.js": "./js/notes.js?v=154",
+      "./js/sampler.js": "./js/sampler.js?v=154",
+      "./js/tracker.js": "./js/tracker.js?v=154",
+      "./js/osc.js": "./js/osc.js?v=154",
+      "./js/params.js": "./js/params.js?v=154",
+      "./js/patch.js": "./js/patch.js?v=154",
+      "./js/performer.js": "./js/performer.js?v=154",
+      "./js/pianoroll.js": "./js/pianoroll.js?v=154",
+      "./js/presets.js": "./js/presets.js?v=154",
+      "./js/project.js": "./js/project.js?v=154",
+      "./js/sidechain.js": "./js/sidechain.js?v=154",
+      "./js/recorder.js": "./js/recorder.js?v=154",
+      "./js/timeline.js": "./js/timeline.js?v=154",
+      "./js/storage.js": "./js/storage.js?v=154",
+      "./js/stretch.js": "./js/stretch.js?v=154",
+      "./js/suggest.js": "./js/suggest.js?v=154",
+      "./js/drummachine.js": "./js/drummachine.js?v=154",
+      "./js/slicer.js": "./js/slicer.js?v=154",
+      "./js/stepseq.js": "./js/stepseq.js?v=154",
+      "./js/tr808.js": "./js/tr808.js?v=154",
+      "./js/tr909.js": "./js/tr909.js?v=154",
+      "./js/trackfx.js": "./js/trackfx.js?v=154",
+      "./js/visualizer.js": "./js/visualizer.js?v=154",
+      "./js/viz3d.js": "./js/viz3d.js?v=154",
+      "./js/windows.js": "./js/windows.js?v=154",
+      "./js/zip.js": "./js/zip.js?v=154"
     }
   }
   </script>
-  <script type="module" src="js/main.js?v=153"></script>
+  <script type="module" src="js/main.js?v=154"></script>
 </body>
 </html>

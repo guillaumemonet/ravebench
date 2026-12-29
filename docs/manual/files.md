@@ -6,6 +6,8 @@ Saving and opening projects, songs and settings; WAV and stems export; kits.
 
 ## Saving and opening
 
+**Project name**: the field at the top left, next to the logo. The name is saved with the project, and every exported file starts with it, followed by the date and time: `myproject.20261229-153012.ravebench` for the project, `myproject.song.20261229-153012.ravebench` for a song or a tool, `myproject.20261229-153012.wav` for the WAV export, `myproject.stems.….zip`, `myproject.recording.….wav` for the REC button, `myproject.….mid`. Characters not allowed in a file name are removed, spaces become dashes. Without a name, files start with `ravebench`. A project opened without a saved name takes the start of its file name.
+
 Ravebench saves everything automatically in the browser, and you can also keep your work in **`.ravebench` files** (files saved before the change of name, `.gabber`, and old `.apckit` bank files still open; to back it up, move it to another computer or share it). One icon, one meaning: 💾 / 📁 for the **project** (header), ⤓ **Export** / ⤒ **Import** for a file (song, settings of a tool, bank, preset), ★ **Keep** for your presets, **→ Library** for your sounds and curves:
 - **Save project** (header): the whole project in one file: timeline, tempo, pads and banks, every tool, mixer, patch, scenes, windows, with your own sounds and recordings inside. **Open…** loads it back (everything is replaced, then the app restarts on it).
 - **Song** (the ⤒ / ⤓ buttons of the timeline toolbar): the timeline alone (tracks, blocks, track effects, length, tempo) with the recordings it uses. Importing a song replaces the timeline (Ctrl+Z brings the previous one back).

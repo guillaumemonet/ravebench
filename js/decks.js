@@ -9,13 +9,15 @@ const RPM = 100 / 3;   // 33 ⅓ tours par minute : un tour de vinyle = 1,8 s de
 // Réglages d'un deck (positions 0..1, sauf pitch en fraction : ±0,08) ; `hot` : 4 hot cues (secondes du son, ou null) ;
 // `pfl` : pré-écoute au casque. cueMix : casque, de la pré-écoute (0) au master (1) ; cueVol : volume du casque ;
 // cueSink, cueSinkLabel, cuePair ('34' | '12') : sortie du casque ; masterSink, masterSinkLabel : sortie du master
-// ('' : celle de Windows) (voir js/app/phones.js).
+// ('' : celle de Windows) (voir js/app/phones.js). padMode : ce que font les 4 pads du deck (hot cue, boucle, sampler,
+// effets) ; samplerBank : la banque jouée par les pads en mode sampler (pads 1-4 sur A, 5-8 sur B).
 export const HOT_CUES = 4;
-const deckDefaults = () => ({ sampleId: null, name: '', bpm: 0, cue: 0, loop: true, sync: true, pitch: 0, vol: 0.8, low: 0.5, mid: 0.5, high: 0.5, filter: 0.5, pfl: false, hot: Array(HOT_CUES).fill(null) });
+export const PAD_MODES = ['hot', 'loop', 'sampler', 'fx'];
+const deckDefaults = () => ({ sampleId: null, name: '', bpm: 0, cue: 0, loop: true, sync: true, pitch: 0, vol: 0.8, low: 0.5, mid: 0.5, high: 0.5, filter: 0.5, pfl: false, padMode: 'hot', hot: Array(HOT_CUES).fill(null) });
 export const DECK_KNOBS = ['vol', 'low', 'mid', 'high', 'filter'];
 
 export function defaultDecksState() {
-  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5, cueMix: 0.5, cueVol: 0.8, cueSink: '', cueSinkLabel: '', cuePair: '34', masterSink: '', masterSinkLabel: '' };
+  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5, cueMix: 0.5, cueVol: 0.8, cueSink: '', cueSinkLabel: '', cuePair: '34', masterSink: '', masterSinkLabel: '', samplerBank: 1, autoPreset: 'auto' };
 }
 
 export function mergeDecksState(saved) {
@@ -31,12 +33,15 @@ export function mergeDecksState(saved) {
     for (const k of ['loop', 'sync', 'pfl']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (Number.isFinite(s.pitch)) d.pitch = Math.max(-0.08, Math.min(0.08, s.pitch));
     for (const k of DECK_KNOBS) if (Number.isFinite(s[k])) d[k] = Math.min(1, Math.max(0, s[k]));
+    if (PAD_MODES.includes(s.padMode)) d.padMode = s.padMode;
     if (Array.isArray(s.hot)) d.hot = d.hot.map((_, i) => (Number.isFinite(s.hot[i]) && s.hot[i] >= 0 ? s.hot[i] : null));
   }
   for (const k of ['xfade', 'cueMix', 'cueVol']) if (Number.isFinite(saved[k])) base[k] = Math.min(1, Math.max(0, saved[k]));
   for (const k of ['cueSink', 'masterSink']) if (typeof saved[k] === 'string' && saved[k].length < 300) base[k] = saved[k];
   for (const k of ['cueSinkLabel', 'masterSinkLabel']) if (typeof saved[k] === 'string') base[k] = saved[k].slice(0, 80);
   if (saved.cuePair === '12') base.cuePair = '12';
+  if (typeof saved.autoPreset === 'string' && /^[a-z]{2,12}$/.test(saved.autoPreset)) base.autoPreset = saved.autoPreset;
+  if (Number.isInteger(saved.samplerBank) && saved.samplerBank >= 0 && saved.samplerBank < 64) base.samplerBank = saved.samplerBank;
   return base;
 }
 

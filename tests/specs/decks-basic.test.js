@@ -8,7 +8,9 @@ export default async function (t, A) {
   A.wm.toggle('decks', true);
   await t.wait(200);
   t.eq(t.$$('.deck').length, 2, 'deux decks');
-  t.eq(t.$$('.deck-knobs .knob').length, 10, '5 potentiomètres par deck');
+  t.eq(t.$$('.dj-strip .deck-knobs .knob').length, 8, 'table de mixage : aigus, médiums, basses, filtre par deck');
+  t.eq(t.$$('.dj-strip .deck-vol input').length, 2, 'un fader de volume par deck');
+  t.ok(t.$('.deck-center #music-list') && t.$('#music-load-A') && t.$('#music-load-B'), 'bibliothèque de musiques au milieu, Charger A / B');
   t.ok(t.$('.deck-vinyl') && t.$('.deck-zoom') && t.$('.deck-wave'), 'platine, forme d\'onde zoomée et vue d\'ensemble');
 
   const beat = find(A, 'Mainstream beat');

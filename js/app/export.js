@@ -7,7 +7,8 @@ import { Mixer, defaultMixState } from '../mixer.js';
 import { OscSynth } from '../osc.js';
 import { Patch, defaultPatch } from '../patch.js';
 import { presetById } from '../presets.js';
-import { download, encodeWav, stamp } from '../recorder.js';
+import { download, encodeWav } from '../recorder.js';
+import { exportName } from './project-name.js';
 import { Sidechain } from '../sidechain.js';
 import { BEATS_PER_BAR, TRACK_DEFAULTS, Timeline, trackAudible } from '../timeline.js';
 import { makeZip } from '../zip.js';
@@ -143,7 +144,7 @@ export async function exportSong(stems) {
   renderExport();
   const t0 = performance.now();
   try {
-    const name = `ravebench-${stamp()}`;
+    const name = exportName('');
     if (!stems) {
       toast(t('export.rendering'), 60000);
       const chans = await renderSong();
@@ -163,7 +164,7 @@ export async function exportSong(stems) {
         const label = `${String(i + 1).padStart(2, '0')} ${t('tl.track', { n: i + 1 })} - ${first}`.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
         files.push({ name: `${label}.wav`, data: encodeWav(chans, engine.ctx.sampleRate) });
       }
-      download(makeZip(files), `${name}-stems.zip`);
+      download(makeZip(files), exportName('.zip', 'stems'));
     }
     toast(t('export.done', { s: ((performance.now() - t0) / 1000).toFixed(1) }), 4000);
   } catch (err) {
@@ -198,7 +199,7 @@ export async function toggleRecording() {
     btn.classList.remove('active');
     btn.textContent = '● REC';
     const blob = await recorder.stop();
-    download(blob, `ravebench-${stamp()}.wav`);
+    download(blob, exportName('.wav', t('file.slug.rec')));
     toast(t('rec.done'));
   }
   renderLeds();

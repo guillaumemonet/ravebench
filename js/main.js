@@ -29,6 +29,7 @@ import {
 } from './app/core.js';
 import { buildCurve } from './app/curve-ui.js';
 import { buildDecks } from './app/decks-ui.js';
+import { buildProjectName } from './app/project-name.js';
 import { FILE_TOOLS, bindFiles, bindKits, openFile, kitExportBank, kitImport, saveFile } from './app/files.js';
 import { buildFreeze } from './app/freeze.js';
 import { buildMidiOut } from './app/midi-out-ui.js';
@@ -218,6 +219,7 @@ async function start() {
   buildKickPresets();
   buildCurve();
   buildDecks();
+  buildProjectName();
   buildOsc();
   buildViz();
   buildMetro();

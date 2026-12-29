@@ -6,19 +6,40 @@ The tools for playing live: turntables, scenes, visualizer and plugin windows.
 
 ## Turntables
 
-[![Turntables: two decks with scratchable records, EQ, filter and crossfader](../screenshots/decks-en.png)](../screenshots/decks-en.png)
+[![Turntables: a deck on each side with its record, pitch, pads and their modes; in the middle the music library, the mixer and the crossfader](../screenshots/decks-en.png)](../screenshots/decks-en.png)
 
-Two decks to mix and scratch any sound: library loops, your recordings, your own audio files.
+Two decks to mix and scratch your tracks and any sound: library loops, your recordings, your audio files. The window is laid out like a DJ controller: a deck on each side (waveform, record, pitch, transport, 4 pads), and in the middle the music library, the mixer and the crossfader.
 
-- **Load**: drag a sound from the library (or an audio file) onto a deck, or click a sound in the library then **Load**.
-- **▶ / ❚❚** play / pause. **Cue**: while playing, back to the cue point and pause; when stopped, sets the cue point. Click the waveform to jump.
-- **Sync**: the deck follows the global tempo (when the sound's tempo is known: library loops, or guessed for long files), keeps following it when you change the tempo, and starts on the next bar. Without Sync, the **Pitch** slider changes the speed by ±8 %.
+- **Load**: in the **music library** (in the middle), choose a track then **◀ Load A** or **Load B ▶**, double-click it (it goes to the deck that is not playing) or drag it onto a deck. You can also drag a sound from the sound library, or an audio file, onto a deck (or right-click a sound › **Load into…** › **Deck A / B**).
+- **▶ / ❚❚** play / pause. **Cue**: while playing, back to the cue point and pause; when stopped, sets the cue point. Click the waveform to jump. **Loop** (at the top of the deck) plays the whole sound in a loop; a track from the music library does not loop: it stops at its end.
+- **Sync**: the deck follows the global tempo (when the sound's tempo is known: library loops, or guessed from the length for other files), keeps following it when you change the tempo, and starts on the next bar. Without Sync, the **Pitch** (vertical slider next to the record) changes the speed by ±8 %; double-click to go back to 0.
 - **Scratch**: hold the record with the mouse and move it, forwards or backwards; release it to let it play again. Like on a real turntable, the record follows the **position** of the hand (not its speed), with a little inertia that smooths the mouse out; when you let go, it keeps the hand's momentum and the motor brings it back to speed in a tenth of a second. The sound is read by a dedicated audio processor (4-point interpolation, anti-aliasing when it goes fast): it really plays backwards and follows the hand.
 - **Display**: a zoomed waveform that scrolls past the playhead, 4 bars with the beat grid and the bars numbered, bass in orange (to line up the kicks by eye); the whole sound underneath (click to jump); the platter with its strobe dots, the record and its label, and the tone arm.
 - **Auto transition** (next to the crossfader): mixes from the deck that plays to the other one, choosing the best way. The incoming deck starts exactly on the next **phrase** of the playing one (8 bars, or 4 if 8 would make you wait too long), phase-aligned. The transition lasts **16 bars** when the incoming sound starts calm (an intro), **8** otherwise, less if the outgoing sound ends before. The incoming deck comes in without bass and slightly filtered, the crossfader moves to the middle, the **basses swap** sharply on the middle bar, then the outgoing deck fades away (high-pass filter, treble down) and stops; its settings go back to neutral. You see the knobs move. Without a known tempo: an 8-second fade. Touching the decks (crossfader, a knob, the record, ▶) takes over; clicking the button again stops it.
-- Per deck: **Volume**, **Bass**, **Mid**, **Treble** (all the way left = cut) and a DJ **Filter** (left = low-pass, right = high-pass); a constant-power **crossfader** between A and B.
-- **Hot cues** 1-4 (under the buttons): an empty hot cue is set at the current position; once set, the deck jumps there and plays. Right-click clears it. They show in colour on both waveforms and are saved with the project; loading another sound clears them.
-- **Loop** 4 / 8 / 16 / 32: repeats that many beats (1, 2, 4 or 8 bars) from the current beat, on the sound's grid (its tempo must be known). The repeated part is lit in green. Click again to leave the loop; a hot cue also leaves it.
+  The menu under the button chooses the transition **style** (saved with the project): **Automatic** (the above), **Long blend** (32 bars, basses swapped halfway, for long intros), **Quick** (4 bars), **Filter** (8 bars: the incoming track opens from a closed low-pass while the outgoing one rises in high-pass, basses swapped at three quarters), **Clean cut** (switches in one go, exactly on the next phrase) and **Brake** (on the next phrase, the outgoing deck slows down to a stop while the incoming one starts). Without a known tempo, the cut and the brake happen at once, the blends last a few seconds.
+- **Mixer** (in the middle): for each deck, **Treble**, **Mid**, **Bass** (all the way left = cut), a DJ **Filter** (left = low-pass, right = high-pass), the **Phones** button (pre-listen) and the volume **fader**; between them, the **headphones** (mix and volume) and **Auto transition**; underneath, a constant-power **crossfader** between A and B.
+- The **tempo** shown is the one the deck plays. For a full track it is guessed from the length (assuming a whole number of bars): it can be wrong if the track has a free intro or ending; then turn **Sync** off and adjust with the **Pitch** and the jog.
+
+#### Music library
+
+The list in the middle of the turntables shows the tracks of a folder of your computer (sub-folders included): MP3, WAV, FLAC, OGG, M4A…
+
+- **Open a folder…**: choose the folder where your tracks are, or drag it onto the list from the file explorer. The browser only reads them: nothing is copied, neither into the browser nor into your project files (only the track's path is kept).
+- **Next visit**: the list comes back. In **Firefox**, the browser does not keep the access to the folder: click **Reopen the folder** (one click) and choose it again. In **Chrome** and **Edge**, the access is kept: one click allows it again. A deck that had a track gets it back as soon as the folder is reopened.
+- **Search a track…** filters the list (name or sub-folder). The letter **A** or **B** before a track shows the deck it is loaded on; its length shows once it has been loaded.
+- **DJ controller**: the **BROWSE** knob scrolls this list, **LOAD A** / **LOAD B** load the chosen track. Without an open folder, it browses the sound library.
+
+#### Pads and their modes
+
+Each deck has **4 pads**. The 4 buttons above them choose what they do; the help under the pads recalls the current mode. The mode is chosen on screen or with the DJ controller's mode buttons: both stay in step, each deck has its own.
+
+| Mode | The pads |
+|---|---|
+| **Hot cue** | An unlit pad remembers where the track is; a lit pad jumps there at once and plays. Right-click clears it. Hot cues show in colour on both waveforms and are saved with the project; loading another sound clears them. |
+| **Loop** | 1, 2, 4 or 8 bars, repeated from the current beat, on the sound's grid (its tempo must be known). The repeated part is lit in green. Press again to leave the loop; a hot cue also leaves it. |
+| **Sampler** | Plays the sounds of a pad bank over the music: pads 1-4 of the bank on deck A, 5-8 on deck B. A sound in Hold mode plays as long as the pad is held. The bank is chosen under the pads (bank 2 by default); it is the same on screen and on the DJ controller, separate from the APC's. |
+| **Effects** | While the pad is held: 1 cuts the bass, 2 high-pass filter, 3 low-pass filter. 4 brakes the deck to a stop, like a turntable switched off. Changing mode gives the settings back. |
+
 - On the APC, **Shift + REC** twice opens the turntable knob page (K1-K3 = deck A volume, bass, filter; K4-K6 = deck B; K7 = crossfader; K8 = master). The decks have their own mixer channel (K6 on the mixer pages) and can be recorded into the timeline (source Decks).
 
 ### DJ controller
@@ -35,12 +56,13 @@ A USB DJ controller drives the decks. Firefox asks for MIDI permission the first
 | **Pitch** | Speed ±8 %, when Sync is off (with Sync, the speed follows the global tempo). |
 | **Jog wheel** | Stopped: moves through the sound (the cue point follows). Playing: speeds up or slows down for a moment, to match by ear. |
 | **SCRATCH** then jog wheel | The jog holds the record and scratches; it lets go as soon as the jog stops turning. |
-| **BROWSE**, **LOAD A / B** | Moves through the library sounds, loads the chosen sound on the deck. |
+| **BROWSE**, **LOAD A / B** | Moves through the music library (without an open folder: the sound library), loads the chosen track on the deck. |
 | **Headphone button** (deck), **CUE MIX**, **CUE GAIN** | Pre-listen of the deck, cue / master mix and headphone volume (see **Headphones** below). |
 | **Crossfader**, **MASTER GAIN** | Crossfader and master volume. |
+| Mode buttons **CUE**, **LOOP**, **SAMPLER**, **EFFECT** | The deck's pad mode, like the buttons above the pads on screen (see **Pads and their modes** above). |
 | **Pads**, **CUE** mode | Hot cues 1-4. |
-| **Pads**, **LOOP** mode | Loops of 4, 8, 16, 32 beats. |
-| **Pads**, **SAMPLER** mode | Pads 1-4 (deck A) and 5-8 (deck B) of the controller's own bank, chosen in the device list (click the indicator at the top left, **Sampler** line). It is separate from the bank of the APC and of the screen; bank 2 by default. |
+| **Pads**, **LOOP** mode | Loops of 1, 2, 4, 8 bars. |
+| **Pads**, **SAMPLER** mode | Pads 1-4 (deck A) and 5-8 (deck B) of the deck sampler bank, chosen under the pads or in the device list (click the indicator at the top left, **Sampler** line). It is separate from the APC's bank; bank 2 by default. |
 | **Pads**, **EFFECT** mode | While held: 1 cuts the bass, 2 high-pass filter, 3 low-pass filter; 4 brakes the deck to a stop. |
 
 The light show flashes on the beats of the deck you hear, one colour per bar. The controller's buttons never play notes.
@@ -51,11 +73,11 @@ The light show flashes on the beats of the deck you hear, one colour per bar. Th
 
 Pre-listening lets you hear a deck in the headphones without the room hearing it, to prepare the next track.
 
-- **Phones** on a deck (or the controller's headphone button): the deck goes to the headphones, even with its fader closed, before the crossfader.
-- **Cue ↔ Master** (CUE MIX): what the headphones play, from the pre-listened decks only to the master only.
+- **Phones** on the deck's channel, in the mixer (or the controller's headphone button): the deck goes to the headphones, even with its fader closed, before the crossfader.
+- **Cue mix**, from Cue to Master (CUE MIX): what the headphones play, from the pre-listened decks only to the master only.
 - **Headphone volume** (CUE GAIN).
 
-Under the crossfader, two menus choose the outputs: **Master** (the master and the metronome) and **Headphones**.
+Under the turntables, **Audio outputs (master, headphones)** opens two menus that choose the outputs: **Master** (the master and the metronome) and **Headphones**.
 
 **Setup with a DJ controller** (headphones plugged into the controller, speakers or TV on another card):
 

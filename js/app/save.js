@@ -3,6 +3,7 @@ import { mergeAcidState } from '../acid.js';
 import { mergeMasterState } from '../audio.js';
 import { cleanCurve } from '../curves.js';
 import { mergeDecksState } from '../decks.js';
+import { cleanProjectName } from './project-name.js';
 import { soundName, t } from '../i18n.js';
 import { mergeKickState } from '../kickdesign.js';
 import { mergeMetroState } from '../metronome.js';
@@ -59,6 +60,7 @@ export async function restore() {
   state.voice = mergeVoiceState(saved?.voice);
   state.tune = mergeTuneState(saved?.tune);
   state.viz = mergeViz(saved?.viz);
+  state.projectName = cleanProjectName(saved?.projectName);
   state.banks = Array.from({ length: BANKS }, () => new Array(40).fill(null));
   if (!saved) {
     kit.forEach((s, i) => { state.banks[0][i] = newPad(soundName(s.name), s.color, `builtin:${i}`, s.buffer); });
@@ -182,6 +184,7 @@ export let saveTimer;
 // État enregistré (dans le navigateur, et dans un fichier projet).
 export function stateSnapshot() {
   return {
+    projectName: state.projectName,
     bank: state.bank,
     page: state.page,
     bpm: state.bpm,

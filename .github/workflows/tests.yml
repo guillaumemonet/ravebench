@@ -1,9 +1,12 @@
-name: Tests
+name: Tests et publication
 
+# À chaque envoi sur main : les tests, puis, s'ils passent, la publication du site sur GitHub Pages
+# (https://guillaumemonet.github.io/ravebench/). Les pull requests sont seulement testées.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   tests:
@@ -28,3 +31,32 @@ jobs:
           TEST_JOBS: 2
           TEST_TIMEOUT: 300
         run: node tests/run.js
+
+  # Le site : l'application et ce qu'elle charge (sons, démos), plus le manuel ; sans les tests ni les outils de fabrication.
+  deploy:
+    needs: tests
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichiers du site
+        run: |
+          mkdir _site
+          cp -r index.html css js img sounds demo docs LICENSE README.md README.fr.md .nojekyll _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

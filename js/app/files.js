@@ -14,7 +14,7 @@ import { mergePatch } from '../patch.js';
 import { mergePlayState } from '../performer.js';
 import { PRESETS, migratePreset, presetById } from '../presets.js';
 import { FILE_EXT, packFile, readFile } from '../project.js';
-import { download, stamp } from '../recorder.js';
+import { download } from '../recorder.js';
 import { mergeScState } from '../sidechain.js';
 import * as store from '../storage.js';
 import { mergeTlState } from '../timeline.js';
@@ -57,6 +57,7 @@ import { cleanBuses } from '../timeline.js';
 import { breizhDraft, mergeBreizh, renderBreizh, renderBreizhRoll, stopBreizhPreview } from './breizh-ui.js';
 import { renderBuildup, stopBuildupPreview } from './buildup-ui.js';
 import { loadDeck, renderDecks } from './decks-ui.js';
+import { cleanProjectName, exportName, nameFromFile } from './project-name.js';
 import { cleanDevices, renderDevices } from './devices.js';
 import { draft as genDraft, mergeGen, renderGen, renderGenRoll, stopGenPreview } from './gen.js';
 import { cleanLauncher, renderLauncher, stopAllClips } from './launcher.js';
@@ -96,14 +97,14 @@ const bankIds = banks => banks.flat().map(p => p?.sampleId).filter(Boolean);
 export async function kitExportBank(b = state.bank) {
   const pads = state.banks[b].map(padMeta);
   const blob = await packFile('bank', { name: state.bankNames[b] ?? '', bpm: state.bpm, pads }, bankIds([pads]), id => store.loadSample(id));
-  download(blob, `ravebench-${t('kit.file.bank', { n: b + 1 })}-${stamp()}${FILE_EXT}`);
+  download(blob, exportName(FILE_EXT, t('kit.file.bank', { n: b + 1 })));
   toast(t('kit.exportedBank'));
 }
 export async function kitExportAll() {
   toast(t('kit.exportingAll'));
   const banks = state.banks.map(bank => bank.map(padMeta));
   const blob = await packFile('banks', { bpm: state.bpm, names: state.bankNames, banks }, bankIds(banks), id => store.loadSample(id));
-  download(blob, `ravebench-${t('file.slug.banks')}-${stamp()}${FILE_EXT}`);
+  download(blob, exportName(FILE_EXT, t('file.slug.banks')));
   toast(t('kit.exportedAll'));
 }
 export function kitImport(b = state.bank) {
@@ -314,7 +315,7 @@ export async function saveFile(kind) {
   } else { data = TOOL_IO[kind].get(); ids = TOOL_IO[kind].samples?.() ?? []; }
   toast(t('file.saving'));
   const blob = await packFile(kind, JSON.parse(JSON.stringify(data)), ids, id => store.loadSample(id));
-  download(blob, `ravebench-${t(`file.slug.${kind}`)}-${stamp()}${FILE_EXT}`);
+  download(blob, exportName(FILE_EXT, kind === 'project' ? '' : t(`file.slug.${kind}`)));
   toast(t('file.saved', { what: t(`file.kind.${kind}`) }), 3000);
 }
 
@@ -368,6 +369,7 @@ export async function loadFile(file, demo = false) {
     setProjectLoading(true);
     clearTimeout(saveTimer);
     await store.saveMine(mySnapshot());   // vos presets et sons rejoignent ceux du projet au redémarrage
+    if (!cleanProjectName(f.data.projectName)) f.data.projectName = nameFromFile(file.name);
     await store.saveState(f.data);
     location.reload();
     return;

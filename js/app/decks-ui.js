@@ -1,12 +1,16 @@
-// Fenêtre des platines : chargement, scratch, transition automatique.
-import { DECK_IDS, DECK_KNOBS, HOT_CUES, guessBpm, secFromTurns, vinylTurns } from '../decks.js';
+// Fenêtre des platines : chargement, scratch, pads et leurs modes, transition automatique.
+import { DECK_IDS, HOT_CUES, PAD_MODES, guessBpm, secFromTurns, vinylTurns } from '../decks.js';
+import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
 import { guessCat } from '../library.js';
 import * as store from '../storage.js';
 import { everyFrame } from '../ticker.js';
-import { $, decks, engine, state, timeline, wm } from './core.js';
+import { $, BANKS, decks, engine, padKey, state, timeline, uiColor, wm } from './core.js';
+import { releasePad, triggerPad } from './actions.js';
+import { bankName } from './banks-ui.js';
 import { arcPath, renderKnobs } from './knobs.js';
-import { libSelected, renderLibrary } from './library-ui.js';
+import { renderLibrary } from './library-ui.js';
+import { MUSIC_PREFIX, buildMusic, deckAwaitsFolder, loadMusic, renderMusic } from './music-lib.js';
 import { toast } from './misc.js';
 import { save, saveSettings } from './save.js';
 import { bufferCache } from './sounds.js';
@@ -30,7 +34,8 @@ export async function loadDeck(id, item) {
   const s = state.decks[id];
   const deck = decks.decks[id];
   if (deck.playing) deck.pause();
-  Object.assign(s, { sampleId: item.sampleId, name: item.name, bpm: guessBpm(buffer.duration, item.loop ? item.bpm : 0, state.bpm), cue: 0, loop: !!item.loop || buffer.duration > 8, hot: Array(HOT_CUES).fill(null) });
+  // Un morceau entier (bibliothèque de musiques) ne boucle pas ; un son court de la bibliothèque, si.
+  Object.assign(s, { sampleId: item.sampleId, name: item.name, bpm: guessBpm(buffer.duration, item.loop ? item.bpm : 0, state.bpm), cue: 0, loop: item.song ? false : !!item.loop || buffer.duration > 8, hot: Array(HOT_CUES).fill(null) });
   deck.setBuffer(buffer);
   deck.update();
   drawDeckWave(id);
@@ -54,36 +59,160 @@ export async function loadDeckFile(id, file) {
   await loadDeck(id, { sampleId, name, loop: buffer.duration > 8, bpm: 0 });
 }
 
+// ---------- Pads des platines : 4 par deck, leur mode choisi à l'écran ou sur le contrôleur DJ ----------
+// hot : hot cues · loop : boucles de 1, 2, 4, 8 mesures · sampler : pads 1-4 (A) et 5-8 (B) de la banque du sampler ·
+// fx : effets tenus (coupe des basses, passe-haut, passe-bas) et frein.
+const fxHeld = { A: {}, B: {} };   // effets tenus : réglages à remettre au relâchement
+export const samplerBank = () => { const b = state.decks.samplerBank; return Number.isInteger(b) && b >= 0 && b < BANKS ? b : 1; };
+export const samplerPad = (id, i) => i + (id === 'B' ? 4 : 0);
+
+export function setSamplerBank(b) {
+  if (!Number.isInteger(b) || b < 0 || b >= BANKS) return;
+  state.decks.samplerBank = b;
+  renderDecks();
+  save();
+}
+
+export function setPadMode(id, mode) {
+  if (!PAD_MODES.includes(mode)) return;
+  endFx(id);
+  state.decks[id].padMode = mode;
+  renderDecks();
+  saveSettings();
+}
+
+/** Pad `i` (0-3) du deck appuyé (`on`) ou relâché, selon le mode du deck. */
+export function padPress(id, i, on) {
+  const deck = decks.decks[id];
+  const mode = state.decks[id].padMode;
+  if (mode === 'hot') { if (on) { cancelAuto(true); deck.hotCue(i); save(); } }
+  else if (mode === 'loop') { if (on) deck.setBeatLoop(deck.beatLoop === BEAT_LOOPS[i] ? 0 : BEAT_LOOPS[i]); }
+  else if (mode === 'sampler') { const p = samplerPad(id, i), b = samplerBank(); if (on) triggerPad(p, b); else releasePad(p, b); }
+  else if (mode === 'fx') deckFx(id, i, on);
+  renderDecks();
+}
+
+/** Le pad est-il allumé ? (hot cue placé, boucle en cours, son du sampler qui joue, effet tenu) */
+export function padLit(id, i) {
+  const s = state.decks[id], deck = decks.decks[id];
+  switch (s.padMode) {
+    case 'hot': return s.hot[i] !== null;
+    case 'loop': return deck.beatLoop === BEAT_LOOPS[i];
+    case 'sampler': return engine.padVoices.has(padKey(samplerBank(), samplerPad(id, i)));
+    case 'fx': return !!fxHeld[id][i];
+    default: return false;
+  }
+}
+
+// Effets, tant que le pad est tenu : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas ; 4 frein (à l'appui).
+function deckFx(id, i, on) {
+  const s = state.decks[id], held = fxHeld[id];
+  if (i === 3) { if (on) decks.decks[id].brake(); return; }
+  const key = i === 0 ? 'low' : 'filter';
+  if (on) {
+    if (held[i]) return;
+    if (!(key in held)) held[key] = s[key];
+    held[i] = true;
+    s[key] = i === 0 ? 0 : i === 1 ? 0.85 : 0.15;
+  } else {
+    if (!held[i]) return;
+    delete held[i];
+    if (key === 'filter' && (held[1] || held[2])) return;
+    if (key in held) { s[key] = held[key]; delete held[key]; }
+  }
+  decks.decks[id].updateTone();
+}
+
+function endFx(id) {
+  const s = state.decks[id], held = fxHeld[id];
+  for (const k of ['low', 'filter']) if (k in held) s[k] = held[k];
+  fxHeld[id] = {};
+  decks.decks[id].updateTone();
+}
+
+// Texte d'un pad selon le mode.
+function padLabel(id, i) {
+  const s = state.decks[id];
+  if (s.padMode === 'hot') return { text: String(i + 1), title: t('deck.pad.hot', { n: i + 1 }) };
+  if (s.padMode === 'loop') {
+    const n = BEAT_LOOPS[i] / 4;
+    return { text: n === 1 ? t('deck.pad.bar') : t('deck.pad.bars', { n }), title: n === 1 ? t('deck.pad.loop1') : t('deck.pad.loop', { n, b: BEAT_LOOPS[i] }) };
+  }
+  if (s.padMode === 'fx') return { text: t(`deck.pad.fx${i}`), title: t(`deck.pad.fx${i}.title`) };
+  const b = samplerBank(), p = samplerPad(id, i), pad = state.banks[b]?.[p];
+  return { text: pad?.name || `${p + 1}`, title: t('deck.pad.sampler', { pad: p + 1, bank: b + 1, name: pad?.name || t('deck.pad.empty') }), color: pad ? PALETTE[uiColor(pad.color)] : null, empty: !pad };
+}
+
+// Glisser sur un deck : un morceau de la bibliothèque de musiques, ou un fichier audio.
+function deckDrop(id, e) {
+  const path = e.dataTransfer.getData('application/x-ravebench-music');
+  if (path) loadMusic(id, path);
+  else loadDeckFile(id, e.dataTransfer.files[0]);
+}
+
+function makeKnob(id, k, parent, els) {
+  const s = () => state.decks[id];
+  const deck = decks.decks[id];
+  const knob = document.createElement('div');
+  knob.className = 'knob';
+  knob.innerHTML = `
+    <svg viewBox="0 0 80 80">
+      <path class="track" d="${arcPath(1)}" fill="none" stroke-width="8" stroke-linecap="round"/>
+      <path class="arc" fill="none" stroke-width="8" stroke-linecap="round"/>
+    </svg>
+    <div class="value"></div><div class="label">${t(`deck.k.${k}`)}</div>`;
+  const turn = pos => { cancelAuto(true); s()[k] = Math.min(1, Math.max(0, pos)); deck.update(); renderDecks(); if (state.page === 'decks') renderKnobs(); saveSettings(); };
+  let y = null;
+  knob.addEventListener('pointerdown', e => { y = e.clientY; try { knob.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } });
+  knob.addEventListener('pointermove', e => { if (y === null || Math.abs(y - e.clientY) < 2) return; turn(s()[k] + (y - e.clientY) * 0.005 * (e.shiftKey ? 0.25 : 1)); y = e.clientY; });
+  knob.addEventListener('pointerup', () => { y = null; });
+  knob.addEventListener('wheel', e => { e.preventDefault(); turn(s()[k] + (e.deltaY < 0 ? 0.02 : -0.02)); }, { passive: false });
+  knob.addEventListener('dblclick', () => turn(0.5));
+  parent.appendChild(knob);
+  els.knobs.push([k, knob]);
+}
+
+// Disposition calquée sur un contrôleur DJ : un deck de chaque côté (forme d'onde, platine, pitch, transport, 4 pads et
+// leurs modes), au milieu la bibliothèque de musiques (molette, LOAD A / LOAD B) et la table de mixage.
 export function buildDecks() {
   decks.busy = () => timeline.playing;
   decks.onChange = () => renderDecks();
   for (const id of DECK_IDS) {
     const el = document.querySelector(`.deck[data-deck="${id}"]`);
     el.innerHTML = `
-      <div class="deck-head"><b class="deck-id">${id}</b><span class="deck-name"></span><span class="deck-bpm hint"></span></div>
+      <div class="deck-head"><b class="deck-id">${id}</b><span class="deck-name"></span><span class="deck-bpm hint"></span>
+        <button class="deck-loop" data-icon="loop" title="${t('deck.loop.title')}">${t('deck.loop')}</button></div>
       <canvas class="deck-zoom" title="${t('deck.zoomTitle')}"></canvas>
       <canvas class="deck-wave" title="${t('deck.waveTitle')}"></canvas>
       <div class="deck-body">
+        <label class="deck-pitch" title="${t('deck.pitch.title')}"><span>${t('deck.pitch')}</span><input type="range" class="vertical" min="-0.08" max="0.08" step="0.001"><em></em></label>
         <canvas class="deck-vinyl" title="${t('deck.vinylTitle')}"></canvas>
-        <div class="deck-side">
-          <div class="deck-buttons">
-            <button class="deck-play primary"></button>
-            <button class="deck-cue" title="${t('deck.cueTitle')}">Cue</button>
-            <button class="deck-sync" data-icon="link" title="${t('deck.syncTitle')}">Sync</button>
-            <button class="deck-loop" data-icon="loop">${t('deck.loop')}</button>
-            <button class="deck-load" data-icon="folder" title="${t('deck.load.title')}">${t('deck.load')}</button>
-            <button class="deck-pfl" data-icon="phones" title="${t('deck.pfl.title')}">${t('deck.pfl')}</button>
-          </div>
-          <div class="deck-hot" title="${t('deck.hot.title')}"><span>${t('deck.hot')}</span>${Array.from({ length: HOT_CUES }, (_, i) => `<button data-hot="${i}" style="--c:${HOT_COLORS[i]}">${i + 1}</button>`).join('')}</div>
-          <div class="deck-beatloop" title="${t('deck.beatloop.title')}"><span>${t('deck.beatloop')}</span>${BEAT_LOOPS.map(n => `<button data-beats="${n}">${n}</button>`).join('')}</div>
-          <label class="deck-pitch"><span>${t('deck.pitch')}</span><input type="range" min="-0.08" max="0.08" step="0.001"><em></em></label>
-          <div class="mini-knobs deck-knobs"></div>
+      </div>
+      <div class="deck-controls">
+        <div class="deck-transport">
+          <button class="deck-sync" data-icon="link" title="${t('deck.syncTitle')}">Sync</button>
+          <button class="deck-cue" title="${t('deck.cueTitle')}">Cue</button>
+          <button class="deck-play primary"></button>
+        </div>
+        <div class="deck-padbox">
+          <div class="deck-modes">${PAD_MODES.map(m => `<button data-mode="${m}" title="${t(`deck.mode.${m}.help`)}">${t(`deck.mode.${m}`)}</button>`).join('')}</div>
+          <div class="deck-pads">${Array.from({ length: 4 }, (_, i) => `<button data-pad="${i}"><span></span></button>`).join('')}</div>
+          <div class="deck-mode-help hint"><span></span><label class="deck-sbank">${t('deck.samplerBank')} <select></select></label></div>
         </div>
       </div>`;
+    const strip = document.querySelector(`.dj-strip[data-deck="${id}"]`);
+    strip.innerHTML = `
+      <b class="deck-id">${id}</b>
+      <div class="mini-knobs deck-knobs"></div>
+      <button class="deck-pfl" data-icon="phones" title="${t('deck.pfl.title')}">${t('deck.pfl')}</button>
+      <label class="deck-vol" title="${t('deck.k.vol')}"><input type="range" class="vertical" min="0" max="1" step="0.005"><em></em></label>`;
     const els = deckEls[id] = {
-      el, name: el.querySelector('.deck-name'), bpm: el.querySelector('.deck-bpm'), wave: el.querySelector('.deck-wave'), zoom: el.querySelector('.deck-zoom'), vinyl: el.querySelector('.deck-vinyl'),
+      el, strip, name: el.querySelector('.deck-name'), bpm: el.querySelector('.deck-bpm'), wave: el.querySelector('.deck-wave'), zoom: el.querySelector('.deck-zoom'), vinyl: el.querySelector('.deck-vinyl'),
       play: el.querySelector('.deck-play'), cue: el.querySelector('.deck-cue'), sync: el.querySelector('.deck-sync'), loop: el.querySelector('.deck-loop'),
-      load: el.querySelector('.deck-load'), pfl: el.querySelector('.deck-pfl'), pitch: el.querySelector('.deck-pitch input'), pitchLabel: el.querySelector('.deck-pitch em'), knobs: [], angle: 0,
+      pfl: strip.querySelector('.deck-pfl'), vol: strip.querySelector('.deck-vol input'), volLabel: strip.querySelector('.deck-vol em'),
+      pitch: el.querySelector('.deck-pitch input'), pitchLabel: el.querySelector('.deck-pitch em'),
+      modes: [...el.querySelectorAll('.deck-modes button')], pads: [...el.querySelectorAll('.deck-pads button')],
+      help: el.querySelector('.deck-mode-help span'), sbank: el.querySelector('.deck-sbank'), knobs: [], angle: 0,
     };
     const deck = decks.decks[id];
     const s = () => state.decks[id];
@@ -92,14 +221,22 @@ export function buildDecks() {
     els.sync.addEventListener('click', () => { s().sync = !s().sync; deck.update(); renderDecks(); save(); });
     els.loop.addEventListener('click', () => { s().loop = !s().loop; deck.update(); renderDecks(); save(); });
     els.pfl.addEventListener('click', () => { s().pfl = !s().pfl; deck.updateTone(); renderDecks(); save(); });
-    els.load.addEventListener('click', () => { if (libSelected) loadDeck(id, libSelected); else toast(t('deck.pickFirst'), 3000); });
-    for (const b of el.querySelectorAll('.deck-hot button')) {
-      b.addEventListener('click', () => { cancelAuto(true); deck.hotCue(+b.dataset.hot); save(); });
-      b.addEventListener('contextmenu', e => { e.preventDefault(); deck.clearHotCue(+b.dataset.hot); save(); });
-    }
-    for (const b of el.querySelectorAll('.deck-beatloop button')) b.addEventListener('click', () => { const n = +b.dataset.beats; deck.setBeatLoop(deck.beatLoop === n ? 0 : n); });
+    for (const b of els.modes) b.addEventListener('click', () => setPadMode(id, b.dataset.mode));
+    // Pads : appui et relâchement (le sampler et les effets agissent tant que le pad est tenu).
+    els.pads.forEach((b, i) => {
+      let down = false;
+      const up = () => { if (down) { down = false; padPress(id, i, false); } };
+      b.addEventListener('pointerdown', e => { if (e.button !== 0) return; down = true; try { b.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } padPress(id, i, true); });
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('contextmenu', e => { e.preventDefault(); if (s().padMode === 'hot') { deck.clearHotCue(i); save(); } });
+    });
+    const sbank = els.sbank.querySelector('select');
+    sbank.addEventListener('change', () => setSamplerBank(+sbank.value));
     els.pitch.addEventListener('input', () => { s().pitch = +els.pitch.value; deck.update(); renderDecks(); saveSettings(); });
     els.pitch.addEventListener('dblclick', () => { s().pitch = 0; deck.update(); renderDecks(); save(); });
+    els.vol.addEventListener('input', () => { cancelAuto(true); s().vol = +els.vol.value; deck.update(); renderDecks(); if (state.page === 'decks') renderKnobs(); saveSettings(); });
+    els.vol.addEventListener('dblclick', () => { s().vol = 0.8; deck.update(); renderDecks(); save(); });
     // Forme d'onde : un clic place la lecture (ou le cue à l'arrêt).
     els.wave.addEventListener('pointerdown', e => {
       if (!deck.buffer) return;
@@ -136,33 +273,18 @@ export function buildDecks() {
     const release = () => { if (!last) return; last = null; els.held = false; deck.scratchEnd(); };
     els.vinyl.addEventListener('pointerup', release);
     els.vinyl.addEventListener('pointercancel', release);
-    // Glisser un fichier audio sur le deck.
+    // Glisser un morceau de la bibliothèque de musiques, ou un fichier audio, sur le deck.
     el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dragover'); });
     el.addEventListener('dragleave', () => el.classList.remove('dragover'));
-    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('dragover'); loadDeckFile(id, e.dataTransfer.files[0]); });
-    // Potentiomètres : volume, basses, médiums, aigus, filtre.
-    DECK_KNOBS.forEach(k => {
-      const knob = document.createElement('div');
-      knob.className = 'knob';
-      knob.innerHTML = `
-        <svg viewBox="0 0 80 80">
-          <path class="track" d="${arcPath(1)}" fill="none" stroke-width="8" stroke-linecap="round"/>
-          <path class="arc" fill="none" stroke-width="8" stroke-linecap="round"/>
-        </svg>
-        <div class="value"></div><div class="label">${t(`deck.k.${k}`)}</div>`;
-      const turn = pos => { cancelAuto(true); s()[k] = Math.min(1, Math.max(0, pos)); deck.update(); renderDecks(); if (state.page === 'decks') renderKnobs(); saveSettings(); };
-      let y = null;
-      knob.addEventListener('pointerdown', e => { y = e.clientY; try { knob.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } });
-      knob.addEventListener('pointermove', e => { if (y === null || Math.abs(y - e.clientY) < 2) return; turn(s()[k] + (y - e.clientY) * 0.005 * (e.shiftKey ? 0.25 : 1)); y = e.clientY; });
-      knob.addEventListener('pointerup', () => { y = null; });
-      knob.addEventListener('wheel', e => { e.preventDefault(); turn(s()[k] + (e.deltaY < 0 ? 0.02 : -0.02)); }, { passive: false });
-      knob.addEventListener('dblclick', () => turn(k === 'vol' ? 0.8 : 0.5));
-      el.querySelector('.deck-knobs').appendChild(knob);
-      els.knobs.push([k, knob]);
-    });
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('dragover'); deckDrop(id, e); });
+    // Table de mixage : aigus, médiums, basses, filtre (de haut en bas, comme sur une table), puis casque et fader.
+    for (const k of ['high', 'mid', 'low', 'filter']) makeKnob(id, k, strip.querySelector('.deck-knobs'), els);
   }
   const xf = $('#deck-xfade');
   $('#deck-auto').addEventListener('click', autoTransition);
+  const ap = $('#deck-auto-preset');
+  for (const k of Object.keys(AUTO_PRESETS)) ap.add(new Option(t(`deck.autoP.${k}`), k));
+  ap.addEventListener('change', () => { state.decks.autoPreset = ap.value; renderDecks(); saveSettings(); });
   xf.addEventListener('input', () => { cancelAuto(true); state.decks.xfade = +xf.value; decks.update(); if (state.page === 'decks') renderKnobs(); saveSettings(); });
   xf.addEventListener('dblclick', () => { state.decks.xfade = 0.5; decks.update(); renderDecks(); save(); });
   // Casque : CUE MIX (pré-écoute -> master) et volume.
@@ -170,16 +292,22 @@ export function buildDecks() {
     $(sel).addEventListener('input', e => { state.decks[k] = +e.target.value; decks.updateXfade(); saveSettings(); });
   }
   buildPhones();
+  buildMusic();
   // Sons déjà chargés (sauvegarde) : remis sur les decks, à l'arrêt.
   for (const id of DECK_IDS) {
     const sid = state.decks[id].sampleId;
-    if (sid) ensureBuffer(sid).then(buf => { if (buf) { decks.decks[id].setBuffer(buf); decks.decks[id].update(); drawDeckWave(id); renderDecks(); } });
+    if (sid && !sid.startsWith(MUSIC_PREFIX)) ensureBuffer(sid).then(buf => { if (buf) { decks.decks[id].setBuffer(buf); decks.decks[id].update(); drawDeckWave(id); renderDecks(); } });
   }
   renderDecks();
-  everyFrame(() => DECK_IDS.forEach(drawDeck), () => wm?.isOpen('decks'));
+  everyFrame(() => { DECK_IDS.forEach(drawDeck); renderPadsLit(); }, () => wm?.isOpen('decks'));
   // Fenêtre redimensionnée : les formes d'onde sont redessinées à la bonne largeur.
   let resizeTimer;
   new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => DECK_IDS.forEach(drawDeckWave), 120); }).observe($('.decks'));
+}
+
+// Pads allumés (un son du sampler finit tout seul) : seulement les classes qui changent.
+function renderPadsLit() {
+  for (const id of DECK_IDS) deckEls[id]?.pads.forEach((b, i) => { const on = padLit(id, i); if (b.classList.contains('lit') !== on) b.classList.toggle('lit', on); });
 }
 
 // Analyse d'un son pour l'affichage et les transitions : crêtes, basses et énergie par tranche de 1/150 s.
@@ -404,12 +532,23 @@ export function drawPlatter(id, pos) {
 }
 
 // ---- Transition automatique ----
-// Elle part du deck qui joue vers l'autre et choisit :
+// Elle part du deck qui joue vers l'autre. Le style se choisit à côté du bouton (presets ci-dessous) ; par défaut
+// (« Automatique ») elle choisit :
 // - le moment : la prochaine phrase du morceau qui joue (8 mesures si elle arrive vite, sinon 4), l'autre part pile dessus ;
 // - la longueur : 16 mesures si l'arrivant commence calme (une intro), 8 sinon, moins si le morceau qui part se termine avant ;
 // - le mix : l'arrivant entre sans basses et un peu filtré, le crossfader va au milieu, les basses s'échangent net
 //   sur une mesure à mi-parcours, puis le partant s'éloigne (filtre passe-haut, aigus) et s'arrête.
-// Sans tempo connu (synchro impossible) : fondu de 8 secondes, basses échangées en douceur.
+// Sans tempo connu (synchro impossible) : fondu de quelques secondes, basses échangées en douceur.
+// Presets : bars (null : choisi comme ci-dessus), style du mix, moment de l'échange des basses (fraction), fondu sans tempo (s).
+export const AUTO_PRESETS = {
+  auto: { bars: null, style: 'blend', swap: 0.5, free: 8 },
+  long: { bars: 32, style: 'blend', swap: 0.5, free: 16 },
+  quick: { bars: 4, style: 'blend', swap: 0.5, free: 4 },
+  filter: { bars: 8, style: 'filter', swap: 0.75, free: 8 },
+  cut: { bars: 0, style: 'cut', swap: 0, free: 0 },
+  brake: { bars: 1, style: 'brake', swap: 0.5, free: 2 },
+};
+export const autoPreset = () => (AUTO_PRESETS[state.decks.autoPreset] ? state.decks.autoPreset : 'auto');
 export let autoX = null;
 export const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 export const lerp = (a, b, u) => a + (b - a) * u;
@@ -423,21 +562,32 @@ export function introCalm(id) {
   return to - from > info.bins && mean(from, to) < 0.65 * mean(0, info.rms.length);
 }
 
-export function planTransition(from, to) {
+export function planTransition(from, to, preset = autoPreset()) {
+  const P = AUTO_PRESETS[preset] ?? AUTO_PRESETS.auto;
   const F = decks.decks[from], T = decks.decks[to], sf = state.decks[from], st = state.decks[to];
   const now = engine.ctx.currentTime;
   const synced = sf.bpm && st.bpm && sf.sync && st.sync;
-  if (!synced) return { from, to, synced: false, startAt: now + 0.1, dur: 8, bars: 0, wait: 0.1 };
+  if (!synced) return { from, to, preset, synced: false, startAt: now + 0.1, dur: Math.max(0.05, P.free), bars: 0, wait: 0.1 };
   const bd = 60 / engine.bpm;   // les deux decks suivent le tempo global
   const beats = (F.posAt(now + 0.06) * sf.bpm) / 60;   // position du partant, en temps de son morceau
   let next = Math.ceil((beats + 0.5) / 32) * 32;
   if ((next - beats) * bd > 8) next = Math.ceil((beats + 0.5) / 16) * 16;
   const wait = 0.06 + (next - beats) * bd;
-  let bars = introCalm(to) ? 16 : 8;
-  if (!sf.loop) { const left = (F.duration * sf.bpm) / 60 - next; while (bars > 4 && bars * 4 > left) bars /= 2; }
-  if (!st.loop) { const len = (T.duration * st.bpm) / 60 - (st.cue * st.bpm) / 60; while (bars > 4 && bars * 4 > len) bars /= 2; }
-  return { from, to, synced: true, startAt: now + wait, dur: bars * 4 * bd, bars, wait };
+  let bars = P.bars ?? (introCalm(to) ? 16 : 8);
+  if (P.style === 'blend' || P.style === 'filter') {
+    if (!sf.loop) { const left = (F.duration * sf.bpm) / 60 - next; while (bars > 4 && bars * 4 > left) bars /= 2; }
+    if (!st.loop) { const len = (T.duration * st.bpm) / 60 - (st.cue * st.bpm) / 60; while (bars > 4 && bars * 4 > len) bars /= 2; }
+  }
+  return { from, to, preset, synced: true, startAt: now + wait, dur: Math.max(0.05, bars * 4 * bd), bars, wait };
 }
+
+// Réglages de l'arrivant au départ, selon le style.
+const AUTO_START = {
+  blend: { low: 0, mid: 0.5, high: 0.3, filter: 0.66 },
+  filter: { low: 0, mid: 0.5, high: 0.5, filter: 0.2 },
+  cut: { low: 0.5, mid: 0.5, high: 0.5, filter: 0.5 },
+  brake: { low: 0, mid: 0.5, high: 0.5, filter: 0.5 },
+};
 
 export function autoTransition() {
   if (autoX) { cancelAuto(true); return; }
@@ -448,17 +598,28 @@ export function autoTransition() {
   const T = decks.decks[to], st = state.decks[to];
   if (!T.buffer) { toast(t('deck.autoLoad', { id: to }), 3500); return; }
   const plan = planTransition(from, to);
+  const P = AUTO_PRESETS[plan.preset];
   // L'arrivant part de son cue, ramené sur une mesure (pour tomber en phase).
   if (st.bpm) { const bar = 240 / st.bpm; st.cue = Math.round(st.cue / bar) * bar; }
   if (T.playing) T.pause();
   T.seek(st.cue);
-  Object.assign(st, { low: 0, mid: 0.5, high: 0.3, filter: 0.66 });
+  Object.assign(st, AUTO_START[P.style]);
   T.updateTone();
   T.play(plan.startAt);
-  autoX = { ...plan, x0: from === 'A' ? 0 : 1, x1: to === 'A' ? 0 : 1, swapped: false, swapAt: 0, timer: setInterval(autoStep, 25) };
+  autoX = { ...plan, style: P.style, swapU: P.swap, x0: from === 'A' ? 0 : 1, x1: to === 'A' ? 0 : 1, swapped: false, swapAt: 0, braked: false, timer: setInterval(autoStep, 25) };
+  // Coupure nette : le crossfader bascule à l'échantillon près, sur le temps.
+  if (P.style === 'cut') {
+    const F = decks.decks[from], at = plan.startAt;
+    F.xf.gain.setValueAtTime(0, at);
+    T.xf.gain.setValueAtTime(1, at);
+  }
   $('#deck-auto').classList.add('active');
   autoStep();
-  toast(plan.synced ? t('deck.autoPlan', { from, to, bars: plan.bars, wait: plan.wait.toFixed(1) }) : t('deck.autoPlanFree', { from, to }), 5000);
+  const name = t(`deck.autoP.${plan.preset}`);
+  const instant = P.style === 'cut' || P.style === 'brake';
+  toast(!plan.synced ? (instant ? t('deck.autoPlanNow', { from, to, name }) : t('deck.autoPlanFree', { from, to, name, s: plan.dur.toFixed(0) }))
+    : instant ? t('deck.autoPlanCut', { from, to, name, wait: plan.wait.toFixed(1) })
+      : t('deck.autoPlan', { from, to, name, bars: plan.bars, wait: plan.wait.toFixed(1) }), 5000);
 }
 
 export function autoStep() {
@@ -470,16 +631,30 @@ export function autoStep() {
   const F = decks.decks[x.from], T = decks.decks[x.to];
   if (u >= 1) { finishAuto(); return; }
   if (u >= 0) {
-    state.decks.xfade = u < 0.4 ? lerp(x.x0, 0.5, smooth(u / 0.4)) : u < 0.7 ? 0.5 : lerp(0.5, x.x1, smooth((u - 0.7) / 0.25));
-    st.high = lerp(0.3, 0.5, smooth(u / 0.5));
-    st.filter = lerp(0.66, 0.5, smooth(u / 0.45));
-    sf.filter = u < 0.65 ? 0.5 : lerp(0.5, 0.8, smooth((u - 0.65) / 0.35));
-    sf.high = u < 0.7 ? 0.5 : lerp(0.5, 0.3, smooth((u - 0.7) / 0.3));
-    if (!x.synced) { st.low = lerp(0, 0.5, smooth((u - 0.3) / 0.3)); sf.low = lerp(0.5, 0, smooth((u - 0.4) / 0.3)); }
+    if (x.style === 'blend') {
+      state.decks.xfade = u < 0.4 ? lerp(x.x0, 0.5, smooth(u / 0.4)) : u < 0.7 ? 0.5 : lerp(0.5, x.x1, smooth((u - 0.7) / 0.25));
+      st.high = lerp(0.3, 0.5, smooth(u / 0.5));
+      st.filter = lerp(0.66, 0.5, smooth(u / 0.45));
+      sf.filter = u < 0.65 ? 0.5 : lerp(0.5, 0.8, smooth((u - 0.65) / 0.35));
+      sf.high = u < 0.7 ? 0.5 : lerp(0.5, 0.3, smooth((u - 0.7) / 0.3));
+    } else if (x.style === 'filter') {
+      // L'arrivant s'ouvre (passe-bas qui se lève) pendant que le partant monte au passe-haut, basses échangées aux 3/4.
+      state.decks.xfade = u < 0.3 ? lerp(x.x0, 0.5, smooth(u / 0.3)) : u < 0.78 ? 0.5 : lerp(0.5, x.x1, smooth((u - 0.78) / 0.2));
+      st.filter = lerp(0.2, 0.5, smooth(u / 0.65));
+      sf.filter = u < 0.25 ? 0.5 : lerp(0.5, 0.92, smooth((u - 0.25) / 0.7));
+    } else if (x.style === 'cut') {
+      state.decks.xfade = x.x1;
+    } else if (x.style === 'brake') {
+      // Le partant freine sur le temps, l'arrivant prend la place : crossfader au milieu le temps du frein.
+      if (!x.braked) { x.braked = true; F.brake(Math.min(2, x.dur * 0.9)); }
+      state.decks.xfade = u < 0.5 ? 0.5 : lerp(0.5, x.x1, smooth((u - 0.5) / 0.4));
+      if (!x.synced) st.low = u < 0.5 ? 0 : 0.5;
+    }
+    if (!x.synced && (x.style === 'blend' || x.style === 'filter')) { st.low = lerp(0, 0.5, smooth((u - 0.3) / 0.3)); sf.low = lerp(0.5, 0, smooth((u - 0.4) / 0.3)); }
   }
-  // Échange des basses, net, sur la mesure du milieu : programmé à l'échantillon près.
-  if (x.synced && !x.swapped) {
-    const at = x.startAt + x.dur / 2;
+  // Échange des basses, net, sur une mesure : programmé à l'échantillon près.
+  if (x.synced && !x.swapped && x.swapU > 0) {
+    const at = x.startAt + x.dur * x.swapU;
     if (at - now < 0.1) {
       x.swapped = true;
       F.low.gain.setValueAtTime(-40, at);
@@ -488,7 +663,7 @@ export function autoStep() {
     }
   }
   if (x.swapAt && now >= x.swapAt) { sf.low = 0; st.low = 0.5; }
-  decks.updateXfade();
+  if (x.style !== 'cut' || u >= 0) decks.updateXfade();
   F.updateTone();
   T.updateTone();
   renderDecks();
@@ -519,6 +694,9 @@ export function cancelAuto(manual) {
   if (manual && autoX.swapAt > engine.ctx.currentTime) {   // échange des basses programmé : annulé
     for (const id of DECK_IDS) decks.decks[id].low.gain.cancelScheduledValues(engine.ctx.currentTime);
   }
+  if (manual && autoX.style === 'cut' && autoX.startAt > engine.ctx.currentTime) {   // bascule programmée : annulée
+    for (const id of DECK_IDS) decks.decks[id].xf.gain.cancelScheduledValues(engine.ctx.currentTime);
+  }
   autoX = null;
   $('#deck-auto').style.removeProperty('--p');
   $('#deck-auto').classList.remove('active');
@@ -529,12 +707,14 @@ export function cancelAuto(manual) {
 export function renderDecks() {
   onDecksRendered();
   if (!deckEls.A) return;
+  const bank = samplerBank();
   for (const id of DECK_IDS) {
     const s = state.decks[id];
     const deck = decks.decks[id];
     const els = deckEls[id];
-    els.name.textContent = s.name || t('deck.empty');
-    els.name.classList.toggle('hint', !s.name);
+    const waiting = deckAwaitsFolder(id);
+    els.name.textContent = s.name ? (waiting ? t('deck.awaitsFolder', { name: s.name }) : s.name) : t('deck.empty');
+    els.name.classList.toggle('hint', !s.name || waiting);
     const rate = deck.baseRate();
     els.bpm.textContent = s.bpm ? `${Math.round(s.bpm * rate * 10) / 10} BPM` : t('deck.bpmUnknown');
     els.play.textContent = '';
@@ -545,17 +725,39 @@ export function renderDecks() {
     els.pfl.classList.toggle('active', s.pfl);
     els.sync.disabled = !s.bpm;
     els.loop.classList.toggle('active', s.loop);
-    for (const b of els.el.querySelectorAll('.deck-hot button')) b.classList.toggle('set', s.hot[+b.dataset.hot] !== null);
-    for (const b of els.el.querySelectorAll('.deck-beatloop button')) { b.classList.toggle('active', deck.beatLoop === +b.dataset.beats); b.disabled = !s.bpm; }
+    // Pads : leur mode, leur texte, leur couleur.
+    for (const b of els.modes) b.classList.toggle('active', b.dataset.mode === s.padMode);
+    els.el.dataset.padMode = s.padMode;
+    els.pads.forEach((b, i) => {
+      const l = padLabel(id, i);
+      b.firstChild.textContent = l.text;
+      b.title = l.title;
+      b.classList.toggle('lit', padLit(id, i));
+      b.classList.toggle('empty', !!l.empty);
+      b.style.setProperty('--c', s.padMode === 'hot' ? HOT_COLORS[i] : l.color ?? '');
+      b.disabled = s.padMode === 'loop' && !s.bpm;
+    });
+    els.help.textContent = t(`deck.mode.${s.padMode}.help`);
+    els.sbank.hidden = s.padMode !== 'sampler';
+    const sel = els.sbank.querySelector('select');
+    if (sel.options.length !== BANKS) { sel.replaceChildren(); for (let b = 0; b < BANKS; b++) { const nm = bankName(b); sel.add(new Option(`${b + 1}${nm ? ` · ${nm}` : ''}`, b)); } }
+    sel.value = bank;
     els.pitch.value = s.pitch;
     els.pitch.disabled = s.sync && !!s.bpm;
     els.pitchLabel.textContent = s.sync && s.bpm ? `${rate >= 1 ? '+' : ''}${((rate - 1) * 100).toFixed(1)}%` : `${s.pitch >= 0 ? '+' : ''}${(s.pitch * 100).toFixed(1)}%`;
+    els.vol.value = s.vol;
+    els.volLabel.textContent = `${Math.round(s.vol * 100)}%`;
     for (const [k, knob] of els.knobs) {
       const p = s[k];
       knob.querySelector('.arc').setAttribute('d', p > 0.001 ? arcPath(p) : '');
-      knob.querySelector('.value').textContent = k === 'vol' ? `${Math.round(p * 100)}%` : k === 'filter' ? (Math.abs(p - 0.5) < 0.02 ? '—' : p < 0.5 ? 'LP' : 'HP') : p < 0.02 ? 'kill' : `${p > 0.5 ? '+' : ''}${Math.round((p - 0.5) * 24)}`;
+      knob.querySelector('.value').textContent = k === 'filter' ? (Math.abs(p - 0.5) < 0.02 ? '—' : p < 0.5 ? 'LP' : 'HP') : p < 0.02 ? 'kill' : `${p > 0.5 ? '+' : ''}${Math.round((p - 0.5) * 24)}`;
     }
   }
   $('#deck-xfade').value = state.decks.xfade;
+  const ap = $('#deck-auto-preset');
+  ap.value = autoPreset();
+  ap.title = t(`deck.autoP.${ap.value}.title`);
+  ap.disabled = !!autoX;
   renderPhones();
+  renderMusic();
 }

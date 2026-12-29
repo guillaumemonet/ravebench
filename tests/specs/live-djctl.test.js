@@ -70,7 +70,7 @@ export default async function (t, A) {
   send(0x84, 0x14, 0);
   const h = sA.hot[0];
   t.ok(h !== null, 'pad 1 : hot cue posé', sA.hot);
-  t.ok(t.$('.deck[data-deck="A"] .deck-hot button[data-hot="0"]').classList.contains('set'), 'hot cue affiché sur le deck');
+  t.ok(t.$('.deck[data-deck="A"] .deck-pads button[data-pad="0"]').classList.contains('lit'), 'hot cue affiché sur le pad du deck');
   await t.wait(300);
   send(0x94, 0x14, 0x7f);
   await t.wait(60);
@@ -89,6 +89,9 @@ export default async function (t, A) {
 
   // Mode boucle : pad 1 = 4 temps.
   send(0x94, 0x0b, 0x7f);
+  t.eq(sA.padMode, 'loop', 'bouton de mode du contrôleur : le mode change aussi à l\'écran');
+  t.ok(t.$('.deck[data-deck="A"] .deck-modes [data-mode="loop"]').classList.contains('active'), 'mode Boucle allumé à l\'écran');
+  t.ok(sent.some(m => m[0] === 0x94 && m[1] === 0x0b && m[2] === 0x7f) && sent.some(m => m[0] === 0x94 && m[1] === 0x00 && m[2] === 0x01), 'LED : mode boucle allumé, hot cue tamisé');
   send(0x94, 0x14, 0x7f);
   t.eq(dA.beatLoop, 4, 'mode boucle : pad 1 = boucle de 4 temps');
   await t.wait(1500);
@@ -106,7 +109,7 @@ export default async function (t, A) {
   send(0x94, 0x17, 0x7f);
   t.ok(!dA.playing, 'effet 4 : frein, le deck s\'arrête');
 
-  // Mode sampler : la banque propre au contrôleur (la 2 par défaut, puis la 5 réglée), pas celle de l'écran ni de l'APC.
+  // Mode sampler : la banque du sampler des platines (la 2 par défaut, puis la 5 réglée), pas celle de l'écran ni de l'APC.
   const played = [], playPad = E.playPad;
   E.playPad = (key, ...rest) => { played.push(key); return playPad.call(E, key, ...rest); };
   const bank0 = S.bank, sel0 = S.selected;
@@ -115,7 +118,7 @@ export default async function (t, A) {
   await t.until(() => played.length, 5000);   // son pas encore décodé : il part dès qu'il l'est
   t.eq(played.at(-1), 1 * 40 + 0, 'mode sampler : le pad 1 du deck A joue le pad 1 de la banque 2');
   send(0x84, 0x14, 0);
-  S.devices[dev] = { ...S.devices[dev], bank: 4 };
+  A.setSamplerBank(4);
   send(0x95, 0x0e, 0x7f);
   send(0x95, 0x14, 0x7f);
   await t.until(() => played.includes(4 * 40 + 4), 5000);
@@ -131,11 +134,11 @@ export default async function (t, A) {
   send(0x90, 0x1b, 0x7f);
   t.ok(S.decks.A.pfl, 'bouton casque : le deck A passe en pré-écoute');
   t.ok(sent.some(m => m[0] === 0x90 && m[1] === 0x1b && m[2] === 0x7f), 'LED du bouton casque allumée');
-  t.ok(t.$('.deck[data-deck="A"] .deck-pfl.active'), 'bouton Casque allumé à l\'écran');
+  t.ok(t.$('.dj-strip[data-deck="A"] .deck-pfl.active'), 'bouton Casque allumé à l\'écran');
   send(0x80, 0x1b, 0);
   t.ok(!S.decks.A.pfl, 'second appui (note éteinte) : pré-écoute coupée');
   t.ok(sent.some(m => m[0] === 0x80 && m[1] === 0x1b), 'LED du bouton casque éteinte');
-  t.$('.deck[data-deck="A"] .deck-pfl').click();
+  t.$('.dj-strip[data-deck="A"] .deck-pfl').click();
   t.ok(S.decks.A.pfl, 'bouton Casque à l\'écran : pré-écoute allumée');
   send(0x80, 0x1b, 0);
   t.ok(!S.decks.A.pfl, 'puis le bouton du contrôleur la coupe');

@@ -25,6 +25,7 @@ Quelques secondes, sans navigateur (`tests/check.js`) :
 - Lancer une partie des tests : `node tests/run.js pads timeline` (filtre sur le nom des fichiers).
 - Variables : `FIREFOX` (chemin de Firefox s'il n'est pas trouvé), `TEST_JOBS` (tests en parallèle, 2 par défaut), `TEST_TIMEOUT` (secondes par test, 180 par défaut), `TEST_SOUND=1` (entendre les tests : par défaut ils sont muets, le son ne sort pas sur la carte son mais les mesures le voient).
 - Les tests tournent aussi sur GitHub à chaque envoi (`.github/workflows/tests.yml`, Firefox sous Linux avec une carte son virtuelle).
+- Publication : quand les tests passent sur `main`, le job `deploy` du même workflow publie le site sur GitHub Pages (https://guillaumemonet.github.io/ravebench/) : `index.html`, `css`, `js`, `img`, `sounds`, `demo` et `docs`, sans les tests ni `tools`. Un nouveau dossier chargé par l'application doit être ajouté à la liste du job (étape « Fichiers du site »). Le job se relance à la main depuis l'onglet Actions (« Run workflow »).
 
 ## Écrire un test
 

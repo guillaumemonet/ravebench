@@ -1,6 +1,7 @@
 // Fenêtre du designer de kick : mode simple (12 potentiomètres) ou expert (clic, corps et queue réglés à part,
 // chacun écoutable seul), note de la queue, accord sur la tonalité du générateur, mélodie de kick.
 import { PALETTE } from '../apc.js';
+import { exportName } from './project-name.js';
 import { parseProgression } from '../chords.js';
 import { t } from '../i18n.js';
 import { KICK_BASE_NOTE, KICK_LAYERS, KICK_PARAMS, KICK_PRESETS, KICK_SIMPLE, kickDefaults, kickFmt, kickNoteName, kickSteps, kickTailNote, renderKick as synthKick } from '../kickdesign.js';
@@ -130,7 +131,7 @@ export function buildKick() {
   $('#kick-to-lib').addEventListener('click', kickToLibrary);
   $('#kick-wav').addEventListener('click', async () => {
     const buf = await kickRender();
-    download(new Blob([encodeWav([buf.getChannelData(0), buf.getChannelData(0)], buf.sampleRate)], { type: 'audio/wav' }), `${kickName().replace(/\s+/g, '-')}.wav`);
+    download(new Blob([encodeWav([buf.getChannelData(0), buf.getChannelData(0)], buf.sampleRate)], { type: 'audio/wav' }), exportName('.wav', kickName()));
   });
   renderKick();
   kickRender();

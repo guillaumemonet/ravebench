@@ -8,10 +8,14 @@ What you need, installation, starting the app, a first song in seconds and the i
 
 - An **Akai APC Key 25**, mk1 or mk2. It is optional: everything also works with mouse and computer keyboard.
 - **Google Chrome**, **Microsoft Edge** or **Firefox** (108 or later). Safari does not support Web MIDI.
-- **Python 3**, only to serve the page locally (Web MIDI requires `localhost` or HTTPS).
+- **Python 3**, only for the local version (Web MIDI requires `localhost` or HTTPS). The online version does not need it.
 - **WebGL** (in every recent browser) for the 3D modes and the filters of the visualizer; without it, the 2D modes still work.
 
-## Installation
+## Online
+
+Open **[https://guillaumemonet.github.io/ravebench/](https://guillaumemonet.github.io/ravebench/)**: nothing to install, the site follows the latest version of the project. Your projects, imported sounds and settings stay in your browser, separately for the online and the local version: to move a project from one to the other, save it to a file and open it in the other. Then go straight to step 3 of **Starting**.
+
+## Installation (local version)
 
 ```bash
 git clone https://github.com/guillaumemonet/ravebench.git

@@ -14,6 +14,7 @@ import { renderKeysTarget } from './osc-ui.js';
 import { buildPiano, pianoCount } from './piano.js';
 import { midiHub } from './midi-ui.js';
 import { isDjPort } from './djctl.js';
+import { samplerBank, setSamplerBank } from './decks-ui.js';
 import { save } from './save.js';
 import { tlRecordArpNote, tlRecordNote } from './tl-record.js';
 
@@ -52,14 +53,6 @@ export function deviceKeys(id) {
   if (KEY_COUNTS.includes(k)) return k;
   const m = id === APC_DEVICE ? null : String(id).match(/(?:^|\D)(25|32|37|49|61|76|88)(?!\d)/);
   return m ? +m[1] : 25;
-}
-// Banque d'un contrôleur DJ (son sampler), indépendante de celle de l'APC et de l'écran ; la 2 par défaut.
-export const deviceBank = id => { const b = state.devices?.[id]?.bank; return Number.isInteger(b) && b < BANKS ? b : 1; };
-export function setDeviceBank(id, b) {
-  if (!Number.isInteger(b) || b < 0 || b >= BANKS) return;
-  state.devices[id] = { ...state.devices[id], bank: b };
-  save();
-  renderDevices();
 }
 export function setDeviceKeys(id, n) {
   if (!KEY_COUNTS.includes(n)) return;
@@ -265,9 +258,9 @@ function fillPanel() {
       const bank = document.createElement('select');
       bank.className = 'dev-bank';
       for (let b = 0; b < BANKS; b++) { const nm = bankName(b); bank.add(new Option(`${t('bm.bank', { n: b + 1 })}${nm ? ` · ${nm}` : ''}`, b)); }
-      bank.value = deviceBank(d.id);
+      bank.value = samplerBank();
       bank.title = t('dev.djBankTitle');
-      bank.addEventListener('change', () => setDeviceBank(d.id, +bank.value));
+      bank.addEventListener('change', () => { setSamplerBank(+bank.value); renderDevices(); });
       const bl = document.createElement('label');
       bl.className = 'cm-row';
       bl.append(Object.assign(document.createElement('span'), { textContent: t('dev.djBank') }), bank);

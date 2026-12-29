@@ -6,12 +6,11 @@
 import { DECK_IDS, HOT_CUES, secFromTurns } from '../decks.js';
 import { t } from '../i18n.js';
 import { everyFrame } from '../ticker.js';
-import { releasePad, triggerPad } from './actions.js';
-import { decks, engine, padKey, state } from './core.js';
-import { BEAT_LOOPS, cancelAuto, loadDeck, onDecksRender, renderDecks } from './decks-ui.js';
+import { decks, state } from './core.js';
+import { cancelAuto, loadDeck, onDecksRender, padLit, padPress, renderDecks, setPadMode } from './decks-ui.js';
 import { renderKnobs, renderPages } from './knobs.js';
 import { libSelected, libStep } from './library-ui.js';
-import { deviceBank } from './devices.js';
+import { loadMusic, musicReady, musicStep } from './music-lib.js';
 import { toast } from './misc.js';
 import { phonesDj } from './phones.js';
 import { save, saveSettings } from './save.js';
@@ -76,7 +75,7 @@ function pressDeck(id, k) {
   else if (k === 'cue') { cancelAuto(true); deck.cue(); save(); }
   else if (k === 'sync') { s.sync = !s.sync; deck.update(); renderDecks(); save(); }
   else if (k === 'pfl') { s.pfl = !s.pfl; deck.updateTone(); renderDecks(); save(); }
-  else if (k === 'load') { if (libSelected && libSelected.kind !== 'fx') loadDeck(id, libSelected); else toast(t('deck.pickFirst'), 3000); }
+  else if (k === 'load') loadSelected(id);
   else if (k === 'scratch') { jogs[id].scratch = !jogs[id].scratch; toast(t(jogs[id].scratch ? 'dj.scratchOn' : 'dj.scratchOff', { deck: id }), 1500); renderDecks(); }
   else if (k.startsWith('hot')) { cancelAuto(true); deck.hotCue(+k.slice(3)); save(); }
 }
@@ -90,9 +89,17 @@ function setPfl(id, on) {
   save();
 }
 
+// BROWSE et LOAD : la bibliothèque de musiques des platines quand un dossier est ouvert, sinon la bibliothèque de sons.
 function browse(ticks) {
-  const item = ticks && libStep(Math.sign(ticks));
+  if (!ticks) return;
+  const item = musicReady() ? musicStep(Math.sign(ticks)) : libStep(Math.sign(ticks));
   if (item) toast(item.name, 1200);
+}
+
+function loadSelected(id) {
+  if (musicReady()) loadMusic(id);
+  else if (libSelected && libSelected.kind !== 'fx') loadDeck(id, libSelected);
+  else toast(t('deck.pickFirst'), 3000);
 }
 
 // Cibles du MIDI learn pour les platines (ajoutées à celles de js/app/midi-ui.js).
@@ -132,9 +139,9 @@ export function deckTarget(target, value) {
 // Le GAIN de chaque voie pilote le filtre du deck (passe-bas à gauche, passe-haut à droite), plus utile en mix.
 
 const PM_MODES = { 0x00: 'hot', 0x0b: 'loop', 0x0e: 'sampler', 0x18: 'fx' };
-// Mode sampler : pads 1-4 (deck A) et 5-8 (deck B) de la banque propre au contrôleur (réglée dans la liste des appareils,
-// indépendante de celle de l'APC et de l'écran).
-const samplerPad = (id, i) => i + (id === 'B' ? 4 : 0);
+// Les modes des pads sont ceux de l'écran (js/app/decks-ui.js) : le bouton de mode du contrôleur change aussi l'écran.
+// Mode sampler : pads 1-4 (deck A) et 5-8 (deck B) de la banque du sampler des platines (indépendante de celle de l'APC).
+const MODE_NOTES = Object.fromEntries(Object.entries(PM_MODES).map(([n, m]) => [m, +n]));
 const ON = 0x7f, DIM = 0x01;
 
 class PartyMix {
@@ -142,8 +149,6 @@ class PartyMix {
     this.name = name;
     this.hooks = hooks;
     this.out = null;
-    this.mode = { A: 'hot', B: 'hot' };
-    this.fxHeld = { A: {}, B: {} };   // effets tenus : réglages à remettre au relâchement
     this.leds = new Map();
     this.light = [-1, -1, -1];
   }
@@ -155,8 +160,7 @@ class PartyMix {
     this.light = [-1, -1, -1];
     if (!out) return;
     out.open?.().catch(() => {});
-    for (const ch of [0x94, 0x95]) this.send(ch, 0x00, ON);   // mode hot cue allumé (mode de départ)
-    this.refresh();
+    this.refresh();   // LED des modes des pads, des decks
   }
 
   send(st, n, v) { try { this.out?.send([st, n, v]); } catch { /* appareil débranché */ } }
@@ -183,8 +187,8 @@ class PartyMix {
         if (k) pressDeck(id, k);
       } else if (ch === 4 || ch === 5) {
         const id = DECK_IDS[ch - 4];
-        if (PM_MODES[n] && on) { this.mode[id] = PM_MODES[n]; this.endFx(id); toast(t('dj.padMode', { deck: id, mode: t(`dj.mode.${PM_MODES[n]}`) }), 1500); this.refresh(); }
-        else if (n >= 0x14 && n <= 0x17) this.pad(id, n - 0x14, on);
+        if (PM_MODES[n] && on) { setPadMode(id, PM_MODES[n]); toast(t('dj.padMode', { deck: id, mode: t(`deck.mode.${PM_MODES[n]}`) }), 1500); }
+        else if (n >= 0x14 && n <= 0x17) padPress(id, n - 0x14, on);
       } else if (ch === 15 && on) {
         if (n === 0x02) pressDeck('A', 'load');
         else if (n === 0x03) pressDeck('B', 'load');
@@ -209,42 +213,6 @@ class PartyMix {
     }
   }
 
-  // Pads : selon le mode du deck.
-  pad(id, i, on) {
-    const deck = decks.decks[id];
-    const mode = this.mode[id];
-    if (mode === 'hot') { if (on) { cancelAuto(true); deck.hotCue(i); save(); } }
-    else if (mode === 'loop') { if (on) deck.setBeatLoop(deck.beatLoop === BEAT_LOOPS[i] ? 0 : BEAT_LOOPS[i]); }
-    else if (mode === 'sampler') { const p = samplerPad(id, i); const b = deviceBank(this.name); if (on) triggerPad(p, b); else releasePad(p, b); }
-    else if (mode === 'fx') this.fx(id, i, on);
-    this.refresh();
-  }
-
-  // Effets, tant que le pad est tenu : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas ; 4 frein (à l'appui).
-  fx(id, i, on) {
-    const s = state.decks[id], held = this.fxHeld[id];
-    if (i === 3) { if (on) decks.decks[id].brake(); return; }
-    const key = i === 0 ? 'low' : 'filter';
-    if (on) {
-      if (!(key in held)) held[key] = s[key];
-      held[i] = true;
-      s[key] = i === 0 ? 0 : i === 1 ? 0.85 : 0.15;
-    } else {
-      delete held[i];
-      if (key === 'filter' && (held[1] || held[2])) return;
-      if (key in held) { s[key] = held[key]; delete held[key]; }
-    }
-    decks.decks[id].updateTone();
-    renderDecks();
-  }
-
-  endFx(id) {
-    const s = state.decks[id], held = this.fxHeld[id];
-    for (const k of ['low', 'filter']) if (k in held) s[k] = held[k];
-    this.fxHeld[id] = {};
-    decks.decks[id].updateTone();
-  }
-
   // LED : état des decks et des pads (envoyées seulement quand elles changent).
   refresh() {
     if (!this.out) return;
@@ -255,15 +223,8 @@ class PartyMix {
       this.led(0x90 + ch, 0x02, s.sync && !!s.bpm);
       this.led(0x90 + ch, 0x07, jogs[id].scratch);
       this.led(0x90 + ch, 0x1b, s.pfl, true);
-      const mode = this.mode[id];
-      for (let i = 0; i < 4; i++) {
-        let lit = false;
-        if (mode === 'hot') lit = s.hot[i] !== null;
-        else if (mode === 'loop') lit = deck.beatLoop === BEAT_LOOPS[i];
-        else if (mode === 'sampler') lit = engine.padVoices.has(padKey(deviceBank(this.name), samplerPad(id, i)));
-        else if (mode === 'fx') lit = !!this.fxHeld[id][i];
-        this.led(0x94 + ch, 0x14 + i, lit);
-      }
+      for (const [m, note] of Object.entries(MODE_NOTES)) this.led(0x94 + ch, note, s.padMode === m);
+      for (let i = 0; i < 4; i++) this.led(0x94 + ch, 0x14 + i, padLit(id, i));
     });
   }
 

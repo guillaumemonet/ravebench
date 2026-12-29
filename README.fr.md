@@ -4,7 +4,7 @@
 
 **L’établi du son : un studio de musique complet dans le navigateur, pour le studio et la scène, né dans le hardcore et ouvert à tous les styles.**
 
-*Par Guillaume Monet* · [English version](README.md) · <sub>[☕ Soutenir le projet](https://paypal.me/holythunderblade)</sub>
+**[▶ Essayer en ligne](https://guillaumemonet.github.io/ravebench/)** · *Par Guillaume Monet* · [English version](README.md) · <sub>[☕ Soutenir le projet](https://paypal.me/holythunderblade)</sub>
 
 ![Ravebench : bibliothèque de sons, timeline avec le morceau de démo, et la fenêtre des pads](docs/screenshots/overview-fr.png)
 
@@ -29,7 +29,7 @@ Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une biblio
   - **Correction de justesse** : la voix d'une prise recalée sur une tonalité (celle du Générateur) ou sur la mélodie d'un lead, de l'effet robotique à la correction naturelle (vitesse, humanisation, formants, mélange), consonnes et souffles intacts ;
   - **Designer de montée** : la montée avant un drop en un clic : riser de bruit, uplifter, roulement de caisse claire qui se resserre, roulement de kick, sub drop et impact, filtre qui monte et silence avant le drop ;
   - **Générateur de voix** : tapez un texte, une voix neuronale le chante, le scande ou le dit en robot sur les notes d'un lead ou d'une nappe, avec plusieurs voix (françaises et anglaises), chœur et harmonie ;
-  - **Platines** : deux decks avec disques à scratcher (en avant et en arrière), sync, cue, égaliseur, filtre DJ et crossfader ;
+  - **Platines** : disposées comme un contrôleur DJ, deux decks avec disques à scratcher (en avant et en arrière), sync, cue, 4 pads par deck (hot cue, boucle, sampler, effets), au milieu une bibliothèque de musiques tirée d'un dossier de l'ordinateur, égaliseur, filtre DJ et crossfader ;
   - **Basse acid façon TB-303** : séquenceur 16 pas avec accent et slide, filtre résonant à enveloppe, distorsion, saisie au clavier de l'APC, calée sur la 909 ;
   - **Synthé à oscillateurs** : 3 oscillateurs avec unisson, FM, modulation en anneau, bruit, filtre 12 / 24 dB, 2 enveloppes, LFO calé sur le tempo, poly / mono / legato, 15 presets et les vôtres ;
   - **Synthé en couches** au clavier : 46 presets en 11 familles (cordes, nappes, chœurs, supersaw, hoovers, leads, basses, stabs, claviers, Breizh, effets) avec ensemble, largeur stéréo, vibrato et 8 potentiomètres d'expression, mode accords et arpégiateur calé sur le tempo ;
@@ -51,7 +51,7 @@ Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une biblio
 |---|---|
 | **Pads du sampler et éditeur de pad**<br>[![Les 40 pads de la banque Anthem drums et l'éditeur de pad](docs/screenshots/pads-fr.png)](docs/screenshots/pads-fr.png) | **Synthé**<br>[![Fenêtre Synthé : familles, presets, potentiomètres d'expression, accords et arpégiateur](docs/screenshots/synth-fr.png)](docs/screenshots/synth-fr.png) |
 | **TR-909**<br>[![Fenêtre TR-909 : séquenceur 16 pas, et les potentiomètres avec la distorsion par instrument](docs/screenshots/tr-fr.png)](docs/screenshots/tr-fr.png) | **TB-303**<br>[![Fenêtre TB-303 : grille avec octaves, accents et slides, et ses potentiomètres](docs/screenshots/acid-fr.png)](docs/screenshots/acid-fr.png) |
-| **Designer de kick**<br>[![Designer de kick : presets, 12 potentiomètres et la forme d'onde](docs/screenshots/kick-fr.png)](docs/screenshots/kick-fr.png) | **Platines**<br>[![Platines : deux decks avec disques à scratcher, égaliseur, filtre et crossfader](docs/screenshots/decks-fr.png)](docs/screenshots/decks-fr.png) |
+| **Designer de kick**<br>[![Designer de kick : presets, 12 potentiomètres et la forme d'onde](docs/screenshots/kick-fr.png)](docs/screenshots/kick-fr.png) | **Platines**<br>[![Platines : un deck de chaque côté, la bibliothèque de musiques et la table de mixage au milieu](docs/screenshots/decks-fr.png)](docs/screenshots/decks-fr.png) |
 | **Table de mixage et chaîne master**<br>[![Table de mixage : voies, effets d'insert, sidechain et chaîne master avec la sonie en LUFS](docs/screenshots/mixer-fr.png)](docs/screenshots/mixer-fr.png) | **Câblage**<br>[![Fenêtre Câblage : les outils à gauche, les boîtes à effets au milieu, le master à droite](docs/screenshots/patch-fr.png)](docs/screenshots/patch-fr.png) |
 | **Effets de piste**<br>[![Timeline de la démo 2 avec une ligne d'effets sous chaque piste et l'onglet Effets de la bibliothèque](docs/screenshots/tlfx-fr.png)](docs/screenshots/tlfx-fr.png) | **Scènes et performance**<br>[![Fenêtre Scènes avec des scènes enregistrées, et les effets de performance](docs/screenshots/scenes-fr.png)](docs/screenshots/scenes-fr.png) |
 | **Piano roll**<br>[![Piano roll : le hook de hoover de la démo 2, avec la bande des vélocités](docs/screenshots/roll-fr.png)](docs/screenshots/roll-fr.png) | **Synthé à oscillateurs**<br>[![Synthé à oscillateurs : trois oscillateurs, filtre, enveloppes, LFO et presets](docs/screenshots/osc-fr.png)](docs/screenshots/osc-fr.png) |
@@ -60,6 +60,12 @@ Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une biblio
 | **Séquenceur pas à pas**<br>[![Séquenceur pas à pas : une ligne par son de pad, 16 pas, patterns et longueur](docs/screenshots/seq-fr.png)](docs/screenshots/seq-fr.png) | **Découpeur de breaks**<br>[![Découpeur de breaks : un break découpé sur ses coups, tranches numérotées](docs/screenshots/slicer-fr.png)](docs/screenshots/slicer-fr.png) |
 
 ## Démarrage rapide
+
+**En ligne** : ouvrez **[https://guillaumemonet.github.io/ravebench/](https://guillaumemonet.github.io/ravebench/)** dans Chrome, Edge ou Firefox, cliquez sur **Démarrer** et autorisez les appareils MIDI. Rien à installer ; le site suit la dernière version du projet.
+
+Vos projets, sons importés et réglages restent dans votre navigateur, séparément pour chaque adresse : ce que vous avez fait dans la version locale n'est pas dans la version en ligne (et inversement). Pour passer un projet de l'une à l'autre, enregistrez-le (**Enregistrer** dans l'en-tête) et ouvrez le fichier dans l'autre.
+
+**En local** (marche sans Internet) :
 
 1. Téléchargez le projet : `git clone https://github.com/guillaumemonet/ravebench.git`, ou le ZIP depuis GitHub.
 2. Lancez `start.bat` (Windows) ou `./start.sh` (macOS / Linux), puis ouvrez http://localhost:8025 dans Chrome, Edge ou Firefox.
@@ -110,7 +116,7 @@ Ravebench est développé et testé avec un **Akai APC Key 25 mk1**. Le **mk2** 
 
 Ravebench est une page web sans étape de compilation ni dépendance : des moteurs audio (`js/*.js`) et l'application, un module par domaine (`js/app/`). Organisation du code, conventions et structure du projet : [docs/dev](docs/dev/README.md).
 
-`npm test` vérifie le code (syntaxe, traductions, pages d'aide, fichiers de sons), puis lance une cinquantaine de tests dans Firefox (sans fenêtre), chacun sur un domaine de l'application : pads, instruments, timeline, effets, fichiers, platines, visualiseur, bibliothèque. Ils tournent aussi sur GitHub à chaque envoi. Il faut Node.js 18 ou plus et Firefox, rien à installer. Détails et écriture d'un test : [docs/dev/tests.md](docs/dev/tests.md).
+`npm test` vérifie le code (syntaxe, traductions, pages d'aide, fichiers de sons), puis lance une cinquantaine de tests dans Firefox (sans fenêtre), chacun sur un domaine de l'application : pads, instruments, timeline, effets, fichiers, platines, visualiseur, bibliothèque. Ils tournent aussi sur GitHub à chaque envoi ; quand ils passent sur `main`, le même workflow (`.github/workflows/tests.yml`) publie le site sur GitHub Pages ([version en ligne](https://guillaumemonet.github.io/ravebench/)). Il faut Node.js 18 ou plus et Firefox, rien à installer. Détails et écriture d'un test : [docs/dev/tests.md](docs/dev/tests.md).
 
 ## Crédits
 

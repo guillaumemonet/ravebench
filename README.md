@@ -4,7 +4,7 @@
 
 **The sound workbench: a complete music studio in your browser, for the studio and the stage, born in hardcore and open to every style.**
 
-*By Guillaume Monet* · [Version française](README.fr.md) · <sub>[☕ Support the project](https://paypal.me/holythunderblade)</sub>
+**[▶ Try it online](https://guillaumemonet.github.io/ravebench/)** · *By Guillaume Monet* · [Version française](README.fr.md) · <sub>[☕ Support the project](https://paypal.me/holythunderblade)</sub>
 
 ![Ravebench: sound library, timeline with the demo song, and the pads window](docs/screenshots/overview-en.png)
 
@@ -29,7 +29,7 @@ Ravebench is built around a **timeline**: drag sounds from a library sorted by c
   - **Pitch correction**: a vocal take put in tune on a key (the Generator one) or on the melody of a lead, from the robotic effect to natural correction (retune speed, humanize, formant, mix), consonants and breaths untouched;
   - **Build-up designer**: the build-up before a drop in one click: noise riser, uplifter, snare roll getting tighter, kick roll, sub drop and impact, rising filter and silence before the drop;
   - **Voice generator**: type a text, a neural voice sings it, raps it or says it like a robot on the notes of a lead or a pad, with several voices (French and English), choir and harmony;
-  - **Turntables**: two decks with scratchable records (forwards and backwards), sync, cue, EQ, DJ filter and crossfader;
+  - **Turntables**: laid out like a DJ controller, two decks with scratchable records (forwards and backwards), sync, cue, 4 pads per deck (hot cue, loop, sampler, effects), a music library from a folder of your computer in the middle, EQ, DJ filter and crossfader;
   - **TB-303-style acid bass line**: 16-step sequencer with accent and slide, resonant filter with envelope, distortion, step entry from the APC keyboard, in sync with the 909;
   - **Oscillator synth**: 3 oscillators with unison, FM, ring modulation, noise, 12 / 24 dB filter, 2 envelopes, tempo-synced LFO, poly / mono / legato, 15 presets and your own;
   - **Layered synth** on the keyboard: 46 presets in 11 families (strings, pads, choirs, supersaw, hoovers, leads, basses, stabs, keys, Breizh, FX) with ensemble, stereo width, vibrato and 8 expression knobs, chord mode and a tempo-synced arpeggiator;
@@ -51,7 +51,7 @@ Ravebench is built around a **timeline**: drag sounds from a library sorted by c
 |---|---|
 | **Sampler pads and pad editor**<br>[![The 40 pads of the Anthem drums bank and the pad editor](docs/screenshots/pads-en.png)](docs/screenshots/pads-en.png) | **Synth**<br>[![Synth window: families, presets, expression knobs, chords and arpeggiator](docs/screenshots/synth-en.png)](docs/screenshots/synth-en.png) |
 | **TR-909**<br>[![TR-909 window: 16-step sequencer, and the knobs with per-instrument distortion](docs/screenshots/tr-en.png)](docs/screenshots/tr-en.png) | **TB-303**<br>[![TB-303 window: grid with octaves, accents and slides, and its knobs](docs/screenshots/acid-en.png)](docs/screenshots/acid-en.png) |
-| **Kick designer**<br>[![Kick designer: presets, 12 knobs and the waveform](docs/screenshots/kick-en.png)](docs/screenshots/kick-en.png) | **Turntables**<br>[![Turntables: two decks with scratchable records, EQ, filter and crossfader](docs/screenshots/decks-en.png)](docs/screenshots/decks-en.png) |
+| **Kick designer**<br>[![Kick designer: presets, 12 knobs and the waveform](docs/screenshots/kick-en.png)](docs/screenshots/kick-en.png) | **Turntables**<br>[![Turntables: a deck on each side, the music library and the mixer in the middle](docs/screenshots/decks-en.png)](docs/screenshots/decks-en.png) |
 | **Mixer and master chain**<br>[![Mixer: channels, insert effects, sidechain and the master chain with the LUFS loudness](docs/screenshots/mixer-en.png)](docs/screenshots/mixer-en.png) | **Patch**<br>[![Patch window: tools on the left, effect boxes in the middle, the master on the right](docs/screenshots/patch-en.png)](docs/screenshots/patch-en.png) |
 | **Track effects**<br>[![Timeline of demo 2 with an effects line under each track and the Effects tab of the library](docs/screenshots/tlfx-en.png)](docs/screenshots/tlfx-en.png) | **Scenes and performance**<br>[![Scenes window with stored scenes, and the performance effects](docs/screenshots/scenes-en.png)](docs/screenshots/scenes-en.png) |
 | **Piano roll**<br>[![Piano roll: the hoover hook of demo 2, with the velocity lane](docs/screenshots/roll-en.png)](docs/screenshots/roll-en.png) | **Oscillator synth**<br>[![Oscillator synth: three oscillators, filter, envelopes, LFO and presets](docs/screenshots/osc-en.png)](docs/screenshots/osc-en.png) |
@@ -60,6 +60,12 @@ Ravebench is built around a **timeline**: drag sounds from a library sorted by c
 | **Step sequencer**<br>[![Step sequencer: one row per pad sound, 16 steps, patterns and length](docs/screenshots/seq-en.png)](docs/screenshots/seq-en.png) | **Break slicer**<br>[![Break slicer: a break cut on its hits, numbered slices](docs/screenshots/slicer-en.png)](docs/screenshots/slicer-en.png) |
 
 ## Quick start
+
+**Online**: open **[https://guillaumemonet.github.io/ravebench/](https://guillaumemonet.github.io/ravebench/)** in Chrome, Edge or Firefox, click **Start** and allow MIDI devices. Nothing to install; the site follows the latest version of the project.
+
+Your projects, imported sounds and settings stay in your browser, separately for each address: what you made in the local version is not on the online one (and the other way round). To move a project, save it (**Save** in the header) and open the file on the other one.
+
+**Locally** (works offline):
 
 1. Get the project: `git clone https://github.com/guillaumemonet/ravebench.git`, or the ZIP from GitHub.
 2. Run `start.bat` (Windows) or `./start.sh` (macOS / Linux), then open http://localhost:8025 in Chrome, Edge or Firefox.
@@ -110,7 +116,7 @@ Ravebench is developed and tested with an **Akai APC Key 25 mk1**. The **mk2** i
 
 Ravebench is a web page with no build step and no dependencies: audio engines (`js/*.js`) and the app, one module per area (`js/app/`). Code layout, conventions and project structure: [docs/dev](docs/dev/README.md) (in French).
 
-`npm test` checks the code (syntax, translations, help pages, sound files) and then runs about 50 tests in Firefox (headless), each checking one area of the app: pads, instruments, timeline, effects, files, decks, visualizer, library. They also run on GitHub on every push. Requirements: Node.js 18+ and Firefox, nothing to install. Details and how to write a test: [docs/dev/tests.md](docs/dev/tests.md) (in French).
+`npm test` checks the code (syntax, translations, help pages, sound files) and then runs about 50 tests in Firefox (headless), each checking one area of the app: pads, instruments, timeline, effects, files, decks, visualizer, library. They also run on GitHub on every push; when they pass on `main`, the site is published on GitHub Pages ([online version](https://guillaumemonet.github.io/ravebench/)) by the same workflow (`.github/workflows/tests.yml`). Requirements: Node.js 18+ and Firefox, nothing to install. Details and how to write a test: [docs/dev/tests.md](docs/dev/tests.md) (in French).
 
 ## Credits
 
