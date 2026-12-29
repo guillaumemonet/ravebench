@@ -4,7 +4,7 @@ import { PAGES, WAVES, MODES, toValue } from './params.js';
 import { kWeighting } from './lufs.js';
 import { CLIP_PARAMS, OTT_PARAMS, STEREO_PARAMS, buildClipper, buildOtt, buildStereo, loadOttWorklet } from './dynamics.js';
 import { rng } from './rng.js';
-import { stringBuffer, VARIANTS } from './guitar.js';
+import { stringBuffer, STRING_KINDS, VARIANTS } from './guitar.js';
 import { buildAmp } from './amp.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
@@ -753,7 +753,9 @@ export class Engine {
     const variant = Math.floor(rnd() * VARIANTS);
     const t = Math.max(ctx.currentTime, when ?? 0) + rnd() * (c.humanize ?? 0);
     const cents = (exact - midi) * 100 + (rnd() * 2 - 1) * (c.detuneHuman ?? 0);
-    const level = (0.45 + 0.55 * velocity) * (0.92 + rnd() * 0.16);
+    // Piano (marteau) : nuance large, du pianissimo au fortissimo ; guitare : le médiator varie moins.
+    const hammer = STRING_KINDS[c.string]?.hammer;
+    const level = (hammer ? 0.15 + 0.85 * velocity ** 1.5 : 0.45 + 0.55 * velocity) * (0.92 + rnd() * 0.16);
     const { buffer, loop } = stringBuffer(ctx, { midi, kind: c.string ?? 'rhythm', layer, variant });
     const src = ctx.createBufferSource();
     src.buffer = buffer;

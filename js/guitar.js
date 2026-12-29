@@ -21,6 +21,13 @@ export const STRING_KINDS = {
   lead:   { t60: 9, avg: 0.12, damp: 1, dur: 3.2, comp: 0.95, loop: true, pick: [0.13, 0.17, 0.21] },
   rhythm: { t60: 5, avg: 0.3, damp: 0.85, dur: 2.6, comp: 0.6, loop: true, pick: [0.11, 0.15, 0.19] },
   mute:   { t60: 0.22, avg: 0.5, damp: 0.32, dur: 0.6, comp: 0, loop: false, pick: [0.1, 0.13, 0.16] },
+  // Piano (presets de la famille Claviers) : marteau feutré (excitation sombre, pas de clic), frappé au septième de la
+  // corde, deux cordes un peu désaccordées (le battement d'un piano), tenue qui dépend de la hauteur (les graves durent).
+  piano:  { t60: f => Math.min(14, Math.max(1.2, 14 * (65 / f) ** 0.55)), avg: 0.2, damp: 0.7, dur: f => Math.min(6, Math.max(1.5, 0.6 * Math.min(14, 14 * (65 / f) ** 0.55))),
+    comp: 0, loop: false, pick: [1 / 7, 1 / 7.5, 1 / 8], unison: [-1.3, 1.1], hammer: true },
+  // Piano étouffé (feutre entre marteaux et cordes) : court et sourd.
+  pianoMuted: { t60: f => Math.min(1.5, Math.max(0.35, 1.2 * (65 / f) ** 0.3)), avg: 0.45, damp: 0.4, dur: 1.6, comp: 0, loop: false,
+    pick: [1 / 7, 1 / 7.5, 1 / 8], unison: [-1, 1], hammer: true },
 };
 export const VEL_LAYERS = [0.45, 0.72, 1];   // forces de frappe calculées (timbre de l'attaque)
 export const VARIANTS = 3;                   // prises différentes de la même note (position du médiator, bruit)
@@ -40,14 +47,32 @@ const mag = (b, a, w) => {
 };
 
 // Son d'une corde : Float32Array (mono, `sr` Hz) et la boucle de tenue { start, end } en échantillons (ou null).
-export function renderString({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0 }) {
-  const K = STRING_KINDS[kind] ?? STRING_KINDS.rhythm;
+export function renderString(opts) {
+  const K = STRING_KINDS[opts.kind] ?? STRING_KINDS.rhythm;
+  if (!K.unison) return renderOne(opts, K);
+  // Plusieurs cordes par note (piano) : chacune un peu désaccordée, avec son propre bruit, additionnées.
+  const parts = K.unison.map((c, k) => renderOne({ ...opts, freq: opts.freq * 2 ** (c / 1200), variant: opts.variant * 5 + k + 1 }, K).data);
+  const out = new Float32Array(parts[0].length);
+  for (const d of parts) for (let i = 0; i < out.length; i++) out[i] += d[i] / parts.length;
+  // Niveau ramené à la même énergie au début (pas au même pic : un marteau doux a un pic plus bas pour la même énergie) ;
+  // c'est la voix qui donne ensuite la nuance (js/audio.js).
+  let e = 0, pk = 0;
+  const n0 = Math.min(out.length, Math.round(0.2 * opts.sr));
+  for (let i = 0; i < n0; i++) { e += out[i] * out[i]; pk = Math.max(pk, Math.abs(out[i])); }
+  const g = Math.min(0.15 / (Math.sqrt(e / n0) || 1), 0.95 / (pk || 1));
+  for (let i = 0; i < out.length; i++) out[i] *= g;
+  return { data: out, loop: null };
+}
+
+function renderOne({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0 }, K) {
+  const t60 = typeof K.t60 === 'function' ? K.t60(freq) : K.t60;
+  const dur = typeof K.dur === 'function' ? K.dur(freq) : K.dur;
   const r = rng(0x9e3779b9 ^ Math.round(freq * 1000) ^ (variant * 7919) ^ Math.round(vel * 1000) * 31 ^ kind.length * 104729);
   const w = (2 * Math.PI * freq) / sr;
   const period = sr / freq;
   // Filtres de la boucle : moyenne (1 - s) + s z^-1, étouffement à un pôle y += a (x - y).
   // Les notes aiguës passent plus souvent dans le filtre : moins de perte par tour pour qu'elles tiennent aussi.
-  const s = K.loop ? K.avg * Math.min(1, 440 / freq) : K.avg, a = K.damp;
+  const s = K.loop || K.hammer ? K.avg * Math.min(1, 440 / freq) : K.avg, a = K.damp;
   const avgB = [1 - s, s], dampB = [a], dampA = [1, -(1 - a)];
   const lossDelay = -(phase(avgB, [1], w) + phase(dampB, dampA, w)) / w;
   // Passe-tout (C + z^-1) / (1 + C z^-1) : un retard fractionnaire entre 0,3 et 1,3 échantillon.
@@ -59,12 +84,12 @@ export function renderString({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (apDelay(m) > frac) lo = m; else hi = m; }
   const C = (lo + hi) / 2;
   // Perte par tour : -60 dB en t60 secondes à la fréquence de la note, filtres compris.
-  const want = Math.pow(10, -3 / (K.t60 * freq));
+  const want = Math.pow(10, -3 / (t60 * freq));
   const rho = Math.min(0.99995, want / (mag(avgB, [1], w) * mag(dampB, dampA, w)));
 
   // Excitation : bruit filtré (brillance = vélocité), creux en peigne de la position du médiator.
   const exc = new Float32Array(L);
-  const bright = 0.2 + 0.8 * vel * vel;
+  const bright = K.hammer ? 0.06 + 0.5 * vel * vel : 0.2 + 0.8 * vel * vel;   // marteau feutré : plus sombre
   let lp = 0;
   for (let i = 0; i < L; i++) { lp += bright * ((r() * 2 - 1) - lp); exc[i] = lp; }
   const pk = Math.max(1, Math.round(K.pick[variant % K.pick.length] * L));
@@ -75,7 +100,7 @@ export function renderString({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0
   for (let i = 0; i < L; i++) mean += line[i] / L;
   for (let i = 0; i < L; i++) line[i] = (line[i] - mean) / (peak || 1);
 
-  const n = Math.round(K.dur * sr);
+  const n = Math.round(dur * sr);
   const out = new Float32Array(n);
   let idx = 0, prev = 0, d1 = 0, apx = 0, apy = 0;
   for (let i = 0; i < n; i++) {
@@ -111,7 +136,7 @@ export function renderString({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0
   }
 
   // Clic du médiator : quelques millisecondes de bruit aigu, plus fort quand on attaque fort.
-  const click = Math.round(0.004 * sr);
+  const click = K.hammer ? 0 : Math.round(0.004 * sr);
   let hp = 0, hx = 0;
   for (let i = 0; i < click; i++) {
     const x = r() * 2 - 1;

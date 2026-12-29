@@ -97,6 +97,7 @@ Le texte est découpé en syllabes, **une syllabe par note**. S'il y a plus de s
   - **Scandé (MC)** : la voix garde son intonation parlée, seuls le rythme et le placement suivent les notes ; pour les annonces et les cris de MC. Elle passe dans une **chaîne de voix d'MC**, réglée d'après des voix d'MC hardcore : voix criée (elle monte vers 230 Hz), présence et brillance, attaques plus nettes, saturation, compression, puis un **écho** calé sur le tempo (croche, croche pointée ou noire, gauche / droite) qui s'efface sous la voix et remplit les silences. **Punch** règle la quantité de cri, de saturation et de compression (double-clic : valeur par défaut).
   - **Robot** : la note exacte, sans vibrato ni intonation.
   - **Vocodeur** : la voix, dite au rythme des notes, module un synthé (dents de scie) qui joue les notes ; avec **Harmonie**, tout l'accord. Le son vocodeur classique du hardcore ; les consonnes sifflantes restent audibles.
+  - **Chuchoté** : le même texte, dit au rythme des notes, mais sans hauteur : seulement le souffle (voyelles et consonnes gardées). Deux rendus de la même graine sont identiques.
 - **Voix** :
   - français : Siwis (femme), Gilles (homme), Jessica et Pierre, et un modèle de **125 voix françaises** ;
   - anglais : LJ (femme), **904 voix anglaises** et **109 voix britanniques**.

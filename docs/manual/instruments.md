@@ -86,7 +86,7 @@ An acid bass line in the style of the Roland TB-303, synthesised live: oscillato
 
 The keyboard plays a layered synth built for hardcore: every preset stacks up to 3 **layers** of oscillators (saw, square, triangle, sine or pulse, each with its own unison, octave and level), with **formants** (string body resonance, "a" / "o" choir vowels), a stereo **ensemble**, unison spread across the stereo field, and a vibrato that comes in after a moment.
 
-**53 presets in 13 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
+**56 presets in 13 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
 
 | Family | Presets |
 |---|---|
@@ -98,7 +98,7 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 | Leads | Init, Acid 303, Screech, Horn, Gabber lead, Detuned lead, Alarm lead |
 | Basses | Distorted, Reese, Sub |
 | Stabs | Rave, Belgian, Orchestra hit, Hardcore stab |
-| Keys | Rave piano, Organ |
+| Keys | Rave piano, Organ, Dark piano, Muted piano, Underwater piano |
 | Breizh | Bombarde, Bombarde section, Biniou kozh, Bagpipe, Pipe band, Drone |
 | Guitars | Lead guitar, Rhythm guitar, Palm-muted guitar |
 | Brass | Brass section, French horns, War horn |
@@ -108,6 +108,11 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 - **Lead guitar** (D3 to D6): a held note sings, the vibrato comes in after the attack, two tied notes in a block slide from one to the other; each note has its own amp, so thirds stay clean.
 - **Rhythm guitar** (D2 to D4): open power chords, firm attack, full mids, clean note ends; the notes of a track go through the same amp, like a real distorted chord.
 - **Palm-muted guitar** (D2 to D4): palm-muted playing, dry and percussive, for fast riffs and gallops.
+
+**Dark pianos** (struck strings, note by note, velocity-sensitive: louder and brighter when struck hard; low notes last longer than high ones):
+- **Dark piano**: felt hammers, two slightly detuned strings per note;
+- **Muted piano**: a felt between hammers and strings, short and dull;
+- **Underwater piano**: very dull, the pitch wavers slowly, lots of reverb.
 
 **Brass and male choir** (polyphonic, made to be held):
 - **Brass section** (trombones and trumpets) and **French horns**: the tone opens with the velocity, then during the hold (crescendo: the sound opens and swells);

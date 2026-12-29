@@ -86,7 +86,7 @@ Une ligne de basse acid façon Roland TB-303, synthétisée en direct : oscillat
 
 Le clavier joue un synthé en couches pensé pour le hardcore : chaque preset empile jusqu'à 3 **couches** d'oscillateurs (scie, carré, triangle, sinus ou impulsion, chacune avec son unisson, son octave et son niveau), avec des **formants** (résonance de caisse des cordes, voyelles « a » / « o » des chœurs), un **ensemble** stéréo, l'unisson étalé dans la stéréo, et un vibrato qui arrive après un instant.
 
-**53 presets en 13 familles** (fenêtre Synthé, ou **Maj + touche blanche** sur l'APC = preset de la famille, **Maj + do# / ré#** = famille précédente / suivante) :
+**56 presets en 13 familles** (fenêtre Synthé, ou **Maj + touche blanche** sur l'APC = preset de la famille, **Maj + do# / ré#** = famille précédente / suivante) :
 
 | Famille | Presets |
 |---|---|
@@ -98,7 +98,7 @@ Le clavier joue un synthé en couches pensé pour le hardcore : chaque preset em
 | Leads | Init, Acid 303, Screech, Horn, Lead gabber, Lead désaccordé, Lead alarme |
 | Basses | Distordue, Reese, Sub |
 | Stabs | Rave, Belge, Coup d'orchestre, Stab hardcore |
-| Claviers | Piano rave, Orgue |
+| Claviers | Piano rave, Orgue, Piano sombre, Piano étouffé, Piano sous l'eau |
 | Breizh | Bombarde, Pupitre de bombardes, Biniou kozh, Cornemuse, Bagad (pupitre), Bourdon |
 | Guitares | Guitare lead, Guitare rythmique, Guitare étouffée |
 | Cuivres | Pupitre de cuivres, Cors, Corne de guerre |
@@ -108,6 +108,11 @@ Le clavier joue un synthé en couches pensé pour le hardcore : chaque preset em
 - **Guitare lead** (ré3 à ré6) : la note tenue chante, le vibrato arrive après l'attaque, deux notes liées dans un bloc glissent de l'une à l'autre ; chaque note a son ampli, des tierces restent propres.
 - **Guitare rythmique** (ré2 à ré4) : power chords ouverts, attaque franche, médiums pleins, fin de note nette ; les notes d'une piste passent dans le même ampli, comme un vrai accord saturé.
 - **Guitare étouffée** (ré2 à ré4) : jeu étouffé de la paume, sec et percussif, pour les riffs rapides et les galops.
+
+**Pianos sombres** (cordes frappées, note par note, sensibles à la vélocité : plus fort et plus brillant quand on frappe fort ; les graves durent plus longtemps que les aigus) :
+- **Piano sombre** : marteaux feutrés, deux cordes par note légèrement désaccordées ;
+- **Piano étouffé** : un feutre entre les marteaux et les cordes, court et sourd ;
+- **Piano sous l'eau** : très sourd, la hauteur ondule lentement, beaucoup de réverbération.
 
 **Cuivres et chœur d'hommes** (polyphoniques, faits pour tenir) :
 - **Pupitre de cuivres** (trombones et trompettes) et **Cors** : le timbre s'ouvre avec la vélocité, puis pendant la tenue (crescendo : le son s'ouvre et monte) ;

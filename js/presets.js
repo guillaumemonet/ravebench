@@ -158,6 +158,18 @@ export const PRESETS = [
   { id: 'organ', family: 'keys',
     values: { cutoff: 8000, reso: 0.7, attack: 0.01, release: 0.1, width: 0.6, vibrato: 0.2, chorus: 0.5, rSend: 0.3 },
     voice: { layers: [sine(1), sine(1, { octave: 12, level: 0.7 }), sine(1, { octave: 19, level: 0.4 }), sine(1, { octave: 24, level: 0.3 })], fenv: 0, sustain: 1, vibRate: 6.5, vibDelay: 0 } },
+  // Pianos sombres : cordes frappées (js/guitar.js, jeu 'piano'), sensibles à la vélocité (attaque et brillance), sans ampli.
+  { id: 'dark_piano', family: 'keys',
+    values: { cutoff: 3800, reso: 0.7, attack: 0.001, release: 0.35, width: 0.5, chorus: 0, rSend: 0.45 },
+    voice: { model: 'string', string: 'piano', humanize: 0.002, detuneHuman: 1.5 } },
+  // Étouffé : un feutre entre les marteaux et les cordes, court et sourd.
+  { id: 'muted_piano', family: 'keys',
+    values: { cutoff: 2000, reso: 0.7, attack: 0.001, release: 0.15, width: 0.5, chorus: 0, rSend: 0.4 },
+    voice: { model: 'string', string: 'pianoMuted', humanize: 0.002, detuneHuman: 1.5 } },
+  // Sous l'eau : très étouffé, hauteur qui ondule lentement, ensemble large et beaucoup de réverbération.
+  { id: 'underwater_piano', family: 'keys',
+    values: { cutoff: 650, reso: 1.2, attack: 0.004, release: 0.8, width: 0.9, vibrato: 0.6, chorus: 0.7, rSend: 0.65 },
+    voice: { model: 'string', string: 'piano', vibRate: 0.45, vibDelay: 0, vibRange: 0.35, humanize: 0.004, detuneHuman: 4 } },
 
   // --- Breizh (sonneurs bretons ; le Breizh generator les utilise) ---
   // Un vrai sonneur n'est jamais parfaitement juste ni parfaitement stable : souffle, grain (jitter) et dérive (drift).

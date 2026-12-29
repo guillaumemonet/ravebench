@@ -98,6 +98,7 @@ The text is split into syllables, **one syllable per note**. If there are more s
   - **Rapped (MC)**: the voice keeps its spoken intonation, only the rhythm and placement follow the notes; for MC announcements and shouts. It goes through an **MC voice chain**, tuned on hardcore MC voices: shouted voice (it rises towards 230 Hz), presence and brightness, sharper attacks, saturation, compression, then an **echo** in time with the tempo (8th, dotted 8th or quarter, left / right) that fades under the voice and fills the gaps. **Punch** sets how much shout, saturation and compression (double-click: default).
   - **Robot**: the exact note, no vibrato or intonation.
   - **Vocoder**: the voice, said in the rhythm of the notes, modulates a synth (saw waves) playing the notes; with **Harmony**, the whole chord. The classic hardcore vocoder sound; hissing consonants stay audible.
+  - **Whispered**: the same text, said in the rhythm of the notes, but without pitch: breath only (vowels and consonants kept). Two renders with the same seed are identical.
 - **Voice**:
   - French: Siwis (woman), Gilles (man), Jessica and Pierre, and a model with **125 French voices**;
   - English: LJ (woman), **904 English voices** and **109 British voices**.

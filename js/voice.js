@@ -30,7 +30,7 @@ export const VOICE_MODELS = {
   'en-libritts': { lang: 'en', path: 'en/en_US/libritts_r/medium/en_US-libritts_r-medium', mb: 78, license: 'CC BY 4.0', credit: 'LibriTTS-R', speakers: 904, gender: 'x' },
   'en-vctk': { lang: 'en', path: 'en/en_GB/vctk/medium/en_GB-vctk-medium', mb: 76, license: 'CC BY 4.0', credit: 'VCTK (Université d\'Édimbourg)', speakers: 109, gender: 'x' },
 };
-export const VOICE_MODES = ['sing', 'rap', 'robot', 'vocoder'];
+export const VOICE_MODES = ['sing', 'rap', 'robot', 'vocoder', 'whisper'];
 export const VOICE_CHOIR = [1, 2, 4, 8];
 export const MAX_VOICE_PARTS = 8;
 export const MC_ECHOES = ['off', '8', '8d', '4'];   // écho de l'MC : aucun, croche, croche pointée, noire
@@ -760,6 +760,53 @@ function bandpass(sr, fc, q) {
  * Les consonnes sourdes (au-dessus de 4 kHz) sont ajoutées telles quelles, pour que le texte reste compris.
  * notes : [{ t0, t1 (s), notes: [hauteurs MIDI] }]. -> nouveau signal (même longueur)
  */
+// Chuchoté : la voix parlée devient un souffle (même texte, sans hauteur). Analyse LPC de la voix (enveloppe du conduit
+// vocal, trame par trame), puis du bruit blanc (tiré de la graine) passé dans ces mêmes filtres : les voyelles et les
+// consonnes restent, la vibration des cordes vocales disparaît.
+export function whisper(voice, sr, seed = 1) {
+  const order = 18, frame = Math.round(sr * 0.025), hop = Math.round(sr * 0.006);
+  const pre = new Float32Array(voice.length);
+  for (let i = 0; i < voice.length; i++) pre[i] = voice[i] - 0.92 * (i ? voice[i - 1] : 0);
+  const win = Float32Array.from({ length: frame }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1)));
+  const out = new Float32Array(voice.length);
+  const r = rng(seed), mem = new Float64Array(order);
+  const x = new Float64Array(frame), ac = new Float64Array(order + 1);
+  let a = new Float64Array(order + 1), gain = 0;
+  for (let h = 0; h < voice.length; h += hop) {
+    const c = h - (frame >> 1);
+    for (let i = 0; i < frame; i++) { const k = c + i; x[i] = k >= 0 && k < pre.length ? pre[k] * win[i] : 0; }
+    for (let l = 0; l <= order; l++) { let s = 0; for (let i = l; i < frame; i++) s += x[i] * x[i - l]; ac[l] = s; }
+    if (ac[0] > 1e-9) {   // Levinson-Durbin -> coefficients et énergie du résidu
+      ac[0] *= 1.0001;
+      const na = new Float64Array(order + 1); na[0] = 1;
+      let err = ac[0];
+      for (let m = 1; m <= order; m++) {
+        let acc = ac[m];
+        for (let j = 1; j < m; j++) acc += na[j] * ac[m - j];
+        const k = -acc / err;
+        const prev = na.slice();
+        for (let j = 1; j < m; j++) na[j] = prev[j] + k * prev[m - j];
+        na[m] = k;
+        err *= 1 - k * k;
+      }
+      a = na;
+      gain = Math.sqrt(Math.max(0, err) / frame / 0.375);   // 0,375 : énergie moyenne de la fenêtre de Hann
+    } else gain = 0;
+    for (let i = h; i < Math.min(voice.length, h + hop); i++) {
+      let y = (r() * 2 - 1) * 1.732 * gain;   // bruit blanc de variance gain²
+      for (let j = 1; j <= order; j++) y -= a[j] * mem[j - 1];
+      for (let j = order - 1; j > 0; j--) mem[j] = mem[j - 1];
+      mem[0] = y;
+      out[i] = y;
+    }
+  }
+  let prev = 0, pIn = 0, pOut = 0;
+  for (let i = 0; i < out.length; i++) { prev = out[i] + 0.92 * prev; out[i] = prev; pIn = Math.max(pIn, Math.abs(voice[i])); pOut = Math.max(pOut, Math.abs(prev)); }
+  const g = pOut > 0 ? (0.8 * pIn) / pOut : 0;
+  for (let i = 0; i < out.length; i++) out[i] *= g;
+  return out;
+}
+
 export function vocode(voice, sr, notes, { bands = 24 } = {}) {
   const n = voice.length, car = new Float32Array(n);
   const fade = Math.round(sr * 0.004);
@@ -861,9 +908,10 @@ export async function renderVoice(text, events, span, bpm, opts, onProgress) {
     for (const p of parts) p.shout = Math.round(shout * 2) / 2;
   }
   // Scandé et vocodeur : la voix garde sa hauteur parlée (le vocodeur joue les notes avec sa porteuse).
-  const speech = opts.mode === 'rap' || opts.mode === 'vocoder';
-  for (const p of parts) p.octave = speech ? (auto || opts.mode === 'vocoder' ? 0 : opts.octave) : oct;
-  const vMode = opts.mode === 'vocoder' ? 'rap' : opts.mode;
+  // Chuchoté : dit au rythme des notes, à la hauteur parlée (elle disparaît ensuite dans le souffle).
+  const speech = opts.mode === 'rap' || opts.mode === 'vocoder' || opts.mode === 'whisper';
+  for (const p of parts) p.octave = speech ? (auto || opts.mode !== 'rap' ? 0 : opts.octave) : oct;
+  const vMode = opts.mode === 'vocoder' || opts.mode === 'whisper' ? 'rap' : opts.mode;
   const pre = 0.25;
   const rendered = [];
   // Phrases d'un seul tenant si le modèle accepte des durées imposées ; sinon syllabe par syllabe.
@@ -881,6 +929,7 @@ export async function renderVoice(text, events, span, bpm, opts, onProgress) {
       r.data = vocode(r.data, r.sr, notes);
     });
   }
+  if (opts.mode === 'whisper') rendered.forEach((r, k) => { r.data = whisper(r.data, r.sr, (opts.seed ?? 1) * 31 + k); });
   const sr = rendered[0].sr, len = Math.max(...rendered.map(r => r.data.length));
   const left = new Float32Array(len), right = new Float32Array(len);
   const gain = 1 / Math.sqrt(parts.length);
