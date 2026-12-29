@@ -11,6 +11,7 @@ import { renderVoiceWin, stopVoicePreview } from './voice-ui.js';
 import { renderTuneWin, scheduleTuneRender, stopTunePreview } from './tune-ui.js';
 import { renderBankMgr } from './banks-ui.js';
 import { renderBuildup, stopBuildupPreview } from './buildup-ui.js';
+import { renderTextureWin, stopTexturePreview } from './texture-ui.js';
 import { renderBuses } from './buses-ui.js';
 import { drawDeckWave } from './decks-ui.js';
 import { renderGenRoll, stopGenPreview } from './gen.js';
@@ -26,12 +27,12 @@ import { renderStart } from './start-ui.js';
 // Barre des plugins rangée en groupes : instruments, outils, studio, système.
 export const PLUGIN_GROUPS = [
   ['instruments', ['pads', 'tr', 'tr8', 'seq', 'acid', 'piano', 'osc', 'decks']],
-  ['tools', ['start', 'roll', 'editor', 'slicer', 'kick', 'curve', 'gen', 'breizh', 'buildup', 'voice', 'tune']],
+  ['tools', ['start', 'roll', 'editor', 'slicer', 'kick', 'curve', 'gen', 'breizh', 'buildup', 'voice', 'texture', 'tune']],
   ['studio', ['mix', 'buses', 'banks', 'patch', 'launcher', 'scenes', 'perf', 'viz']],
   ['system', ['monitor', 'input']],
 ];
 
-export const PLUGIN_ICONS = { start: 'plus', pads: 'pads', tr: 'tr', tr8: 'tr8', seq: 'seq', slicer: 'slice', acid: 'acid', piano: 'keys', osc: 'osc', decks: 'decks', roll: 'roll', editor: 'editor', kick: 'kick', curve: 'curve', gen: 'wand', breizh: 'triskell', buildup: 'rise', banks: 'pads', voice: 'voice', tune: 'tune', buses: 'mix', launcher: 'grid', input: 'rec', mix: 'mix', patch: 'patch', scenes: 'scenes', perf: 'perf', monitor: 'monitor', viz: 'viz' };
+export const PLUGIN_ICONS = { start: 'plus', pads: 'pads', tr: 'tr', tr8: 'tr8', seq: 'seq', slicer: 'slice', acid: 'acid', piano: 'keys', osc: 'osc', decks: 'decks', roll: 'roll', editor: 'editor', kick: 'kick', curve: 'curve', gen: 'wand', breizh: 'triskell', buildup: 'rise', banks: 'pads', voice: 'voice', texture: 'bounce', tune: 'tune', buses: 'mix', launcher: 'grid', input: 'rec', mix: 'mix', patch: 'patch', scenes: 'scenes', perf: 'perf', monitor: 'monitor', viz: 'viz' };
 
 export function buildPluginBar() {
   const nav = $('#plugins');
@@ -90,6 +91,8 @@ export function onWindowToggle(id, open) {
   if (open && id === 'gen') requestAnimationFrame(() => renderGenRoll(true));
   if (open && id === 'breizh') { renderBreizh(); requestAnimationFrame(() => renderBreizhRoll(true)); }
   if (open && id === 'voice') renderVoiceWin();
+  if (open && id === 'texture') renderTextureWin();
+  if (!open && id === 'texture') stopTexturePreview();
   if (open && id === 'tune') { renderTuneWin(); scheduleTuneRender(); }
   if (open && id === 'buses') renderBuses();
   if (open && id === 'banks') renderBankMgr();

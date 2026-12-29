@@ -46,6 +46,8 @@ js/notes.js           blocs de notes (motifs, regroupement, quantification)
 js/chords.js          suites d'accords (générateur)
 js/melody.js          générateur de mélodie (lead)
 js/voice.js           générateur de voix : phonèmes, syllabes, voix neuronale (Piper, chargée à la demande)
+js/textures.js        textures organiques (boue, eau, gouttes, souffle, bois, cris, insectes) : synthèse tirée d'une graine
+js/app/texture-ui.js  fenêtre Textures organiques : écouter, générer un bloc audio à la tête de lecture
 js/psola.js           hauteur (YIN, robuste pour une voix enregistrée) et TD-PSOLA (hauteur, durée, formants)
 js/autotune.js        correction de justesse : courbe de correction (gamme ou mélodie), voix recalculée
 js/tune-worker.js     correction de justesse hors du fil de l'interface

@@ -27,6 +27,7 @@ import { defaultBreizh, mergeBreizh } from './breizh-ui.js';
 import { cleanDevices } from './devices.js';
 import { cleanBankNames } from './banks-ui.js';
 import { mergeBuildup } from '../buildup.js';
+import { mergeTexture } from '../textures.js';
 import { cleanToolPresets } from './tool-presets.js';
 import { mySnapshot, restoreMine } from './mine.js';
 import { mergeVoiceState } from './voice-ui.js';
@@ -55,6 +56,7 @@ export async function restore() {
   state.breizh = defaultBreizh();
   state.bankNames = cleanBankNames(saved?.bankNames);
   state.buildup = mergeBuildup(saved?.buildup);
+  state.texture = mergeTexture(saved?.texture);
   state.start = mergeStart(saved?.start);
   state.toolPresets = cleanToolPresets(saved?.toolPresets);
   state.voice = mergeVoiceState(saved?.voice);
@@ -231,6 +233,7 @@ export function stateSnapshot() {
     devices: state.devices,
     bankNames: state.bankNames,
     buildup: state.buildup,
+    texture: state.texture,
     start: state.start,
     toolPresets: state.toolPresets,
     launcher: state.launcher,

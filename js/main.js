@@ -39,6 +39,7 @@ import { buildBuildup } from './app/buildup-ui.js';
 import { buildStart } from './app/start-ui.js';
 import { buildToolPresets } from './app/tool-presets.js';
 import { buildVoiceWin } from './app/voice-ui.js';
+import { buildTextureWin } from './app/texture-ui.js';
 import { buildTuneWin } from './app/tune-ui.js';
 import { buildGen, presetPatch } from './app/gen.js';
 import { buildKick } from './app/kick-ui.js';
@@ -246,6 +247,7 @@ async function start() {
   buildStart();
   buildToolPresets();
   buildVoiceWin();
+  buildTextureWin();
   buildTuneWin();
   buildScenes();
   bindKits();

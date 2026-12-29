@@ -117,6 +117,14 @@ Comment ça marche : le texte est converti en phonèmes (espeak-ng) et découpé
 
 Le bloc posé est un enregistrement comme une prise audio : enregistré avec le projet, avec le nom « Voix · » et le début du texte, et rangé dans la catégorie Voix de la bibliothèque.
 
+## Textures organiques
+
+Des sons naturels **synthétisés** (rien d'enregistré), pour les intros, les breaks et les ambiances sombres. Choisissez une texture, **Écouter**, puis **Générer** : la texture devient un **bloc audio à la tête de lecture**, sur une piste libre, enregistré avec le projet.
+
+- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes.
+- **Graine** : la même graine et les mêmes réglages donnent toujours le même son (deux rendus sont identiques) ; le dé en tire une autre.
+- **Durée** (1 à 60 s), **Densité** (nombre d'évènements : bulles, gouttes, grincements, cris, insectes ; rythme du souffle), **Hauteur** (−12 à +12 demi-tons : un souffle à −7 devient monstrueux), **Distance** (en s'éloignant : moins d'aigus, moins fort, plus de salle ; les cris sont toujours un peu au loin).
+
 ## Designer de montée
 
 [![Fenêtre Designer de montée : longueur, silence avant le drop, éléments de la montée et du drop](../screenshots/buildup-fr.png)](../screenshots/buildup-fr.png)

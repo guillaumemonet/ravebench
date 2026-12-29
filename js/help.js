@@ -219,6 +219,13 @@ export const HELP = {
         <li><b>Listen</b>, then <b>Generate</b>: an audio block on a free track, saved with the project. The syllables are shown with their note under the buttons.</li>
         <li>The engine and the voice are downloaded on first use (60 to 80 MB per voice), then kept by the browser. Only voices free for any use; their licence is shown at the bottom.</li>
       </ul>`,
+    texture: `
+      <p>Synthesised natural sounds for intros, breaks and dark atmospheres. Choose a texture, <b>Listen</b>, then <b>Generate</b>: an audio block at the playhead, on a free track (saved with the project).</p>
+      <ul>
+        <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects.</li>
+        <li><b>Seed</b>: the same seed and settings always give the same sound; the dice draws another one.</li>
+        <li><b>Duration</b> (1 to 60 s), <b>Density</b> (how many events), <b>Pitch</b> (−12 to +12 semitones), <b>Distance</b> (duller, quieter and more room as it moves away).</li>
+      </ul>`,
     tune: `
       <p>Puts a recorded voice in tune: an audio block of the timeline (a take recorded with REC, an imported sound, a rendered voice).</p>
       <ul>
@@ -547,6 +554,13 @@ export const HELP = {
         <li><b>Chœur</b> : plusieurs interprètes sur la même ligne, répartis en stéréo. <b>Harmonie</b> : une voix par note de l'accord (sur un bloc de nappe).</li>
         <li><b>Écouter</b>, puis <b>Générer</b> : un bloc audio sur une piste libre, enregistré avec le projet. Les syllabes s'affichent avec leur note sous les boutons.</li>
         <li>Le moteur et la voix sont téléchargés à la première utilisation (60 à 80 Mo par voix), puis gardés par le navigateur. Seulement des voix libres pour tout usage ; leur licence est rappelée en bas.</li>
+      </ul>`,
+    texture: `
+      <p>Des sons naturels synthétisés, pour les intros, les breaks et les ambiances sombres. Choisissez une texture, <b>Écouter</b>, puis <b>Générer</b> : un bloc audio à la tête de lecture, sur une piste libre (enregistré avec le projet).</p>
+      <ul>
+        <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes.</li>
+        <li><b>Graine</b> : la même graine et les mêmes réglages donnent toujours le même son ; le dé en tire une autre.</li>
+        <li><b>Durée</b> (1 à 60 s), <b>Densité</b> (nombre d'évènements), <b>Hauteur</b> (−12 à +12 demi-tons), <b>Distance</b> (plus sourd, moins fort et plus de salle en s'éloignant).</li>
       </ul>`,
     tune: `
       <p>Corrige la justesse d'une voix enregistrée : un bloc audio de la timeline (une prise enregistrée avec REC, un son importé, une voix rendue).</p>

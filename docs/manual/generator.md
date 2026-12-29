@@ -118,6 +118,14 @@ How it works: the text is turned into phonemes (espeak-ng) and split into syllab
 
 The block is a recording like an audio take: saved with the project, named "Voice ·" with the start of the text, and filed in the Voice category of the library.
 
+## Organic textures
+
+**Synthesised** natural sounds (nothing recorded), for intros, breaks and dark atmospheres. Choose a texture, **Listen**, then **Generate**: the texture becomes an **audio block at the playhead**, on a free track, saved with the project.
+
+- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects.
+- **Seed**: the same seed and settings always give the same sound (two renders are identical); the dice draws another one.
+- **Duration** (1 to 60 s), **Density** (how many events: bubbles, drops, creaks, cries, insects; pace of the breathing), **Pitch** (−12 to +12 semitones: breathing at −7 turns monstrous), **Distance** (moving away: fewer highs, quieter, more room; cries are always a little far away).
+
 ## Build-up designer
 
 [![Build-up designer window: length, silence before the drop, build-up and drop elements](../screenshots/buildup-en.png)](../screenshots/buildup-en.png)
