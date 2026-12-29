@@ -1096,6 +1096,33 @@
    ]
   },
   {
+   "file": "war-drums/march-snare-m-a.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/snare-roll-m-a.flac",
+   "family": "Drums",
+   "type": "Fills & Rolls",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/taiko-rim-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
    "file": "anthem-drums/17.flac",
    "family": "Drums",
    "type": "Claps",
@@ -1511,6 +1538,15 @@
    ]
   },
   {
+   "file": "war-drums/cymbals-m-a.flac",
+   "family": "Drums",
+   "type": "Cymbals",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
    "file": "bank1/drum_tom_hi_hard.flac",
    "family": "Drums",
    "type": "Toms"
@@ -1735,6 +1771,73 @@
    "tags": [
     "oldschool",
     "rave"
+   ]
+  },
+  {
+   "file": "war-drums/big-drum-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/taiko-low-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/taiko-mid-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/timpani-a-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "note": "A",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/timpani-c-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "note": "C",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/timpani-d-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "note": "D",
+   "tags": [
+    "orchestral",
+    "war"
+   ]
+  },
+  {
+   "file": "war-drums/timpani-f-m-a.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "note": "F",
+   "tags": [
+    "orchestral",
+    "war"
    ]
   },
   {
@@ -7593,6 +7696,15 @@
    "tags": [
     "early",
     "hardcore"
+   ]
+  },
+  {
+   "file": "war-drums/impact-m-a.flac",
+   "family": "FX",
+   "type": "Impacts",
+   "tags": [
+    "orchestral",
+    "war"
    ]
   },
   {

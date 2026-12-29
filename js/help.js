@@ -236,7 +236,7 @@ export const HELP = {
         <li><b>List</b>: click a bank to show it (its number is lit when it is the played bank). A bank takes the name of its library bank until you give it your own.</li>
         <li><b>Drag a pad</b> onto another pad to swap them (<b>Alt</b> = copy), or onto a bank of the list to move it there (first free pad).</li>
         <li><b>Click</b> a pad to listen to it; <b>right-click</b>: listen, name, colour, open in the pad editor, empty.</li>
-        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open).</li>
+        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open); <b>Load a library bank…</b> puts all the pads of a library bank (such as <b>War drums</b>) into this bank.</li>
         <li>Everything is undone with Ctrl+Z. To put a timeline block on a pad: right-click the block › <b>Send to…</b>.</li>
       </ul>`,
     start: `
@@ -565,7 +565,7 @@ export const HELP = {
         <li><b>Liste</b> : clic sur une banque pour l'afficher (son numéro est allumé quand c'est la banque jouée). Une banque prend le nom de sa banque de la bibliothèque tant que vous ne lui en donnez pas un.</li>
         <li><b>Glisser un pad</b> sur un autre pad pour les échanger (<b>Alt</b> = copier), ou sur une banque de la liste pour l'y déplacer (premier pad libre).</li>
         <li><b>Clic</b> sur un pad pour l'écouter ; <b>clic droit</b> : écouter, nom, couleur, ouvrir dans l'éditeur de pad, vider.</li>
-        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours).</li>
+        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours) ; <b>Charger une banque de la bibliothèque…</b> met tous les pads d'une banque de la bibliothèque (comme <b>War drums</b>) dans cette banque.</li>
         <li>Tout s'annule avec Ctrl+Z. Pour mettre un bloc de la timeline sur un pad : clic droit sur le bloc › <b>Envoyer vers…</b>.</li>
       </ul>`,
     start: `

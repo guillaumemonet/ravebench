@@ -59,6 +59,7 @@ tools/serve.py        serveur web local (sans cache)
 tools/build_banks.py  construction des banques de sons
 tools/catalog.py      catalogue de la bibliothèque (famille › type, note, étiquettes) synchronisé avec les banques
 tools/gabber.py       synthèse des sons gabber
+tools/war_drums.py    synthèse des tambours de guerre (3 forces × 2 variantes par frappe, `layers` dans banks.json)
 tools/icons.py        icônes des boutons (génère le CSS)
 sounds/               banques générées + banks.json (banques) + library.json (catalogue de la bibliothèque)
 tests/                tests (run.js, harness.js, check.js, specs/)

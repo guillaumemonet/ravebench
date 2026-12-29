@@ -8450,6 +8450,292 @@
     null,
     null
    ]
+  },
+  {
+   "name": "War drums",
+   "library": true,
+   "pads": [
+    {
+     "file": "war-drums/taiko-low-m-a.flac",
+     "name": "Taiko low",
+     "color": 9,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/taiko-low-p-a.flac",
+       "war-drums/taiko-low-p-b.flac"
+      ],
+      [
+       "war-drums/taiko-low-m-a.flac",
+       "war-drums/taiko-low-m-b.flac"
+      ],
+      [
+       "war-drums/taiko-low-f-a.flac",
+       "war-drums/taiko-low-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/taiko-mid-m-a.flac",
+     "name": "Taiko mid",
+     "color": 9,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/taiko-mid-p-a.flac",
+       "war-drums/taiko-mid-p-b.flac"
+      ],
+      [
+       "war-drums/taiko-mid-m-a.flac",
+       "war-drums/taiko-mid-m-b.flac"
+      ],
+      [
+       "war-drums/taiko-mid-f-a.flac",
+       "war-drums/taiko-mid-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/taiko-rim-m-a.flac",
+     "name": "Taiko rim",
+     "color": 13,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/taiko-rim-p-a.flac",
+       "war-drums/taiko-rim-p-b.flac"
+      ],
+      [
+       "war-drums/taiko-rim-m-a.flac",
+       "war-drums/taiko-rim-m-b.flac"
+      ],
+      [
+       "war-drums/taiko-rim-f-a.flac",
+       "war-drums/taiko-rim-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/big-drum-m-a.flac",
+     "name": "Big drum",
+     "color": 9,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/big-drum-p-a.flac",
+       "war-drums/big-drum-p-b.flac"
+      ],
+      [
+       "war-drums/big-drum-m-a.flac",
+       "war-drums/big-drum-m-b.flac"
+      ],
+      [
+       "war-drums/big-drum-f-a.flac",
+       "war-drums/big-drum-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/timpani-d-m-a.flac",
+     "name": "Timpani D",
+     "color": 21,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/timpani-d-p-a.flac",
+       "war-drums/timpani-d-p-b.flac"
+      ],
+      [
+       "war-drums/timpani-d-m-a.flac",
+       "war-drums/timpani-d-m-b.flac"
+      ],
+      [
+       "war-drums/timpani-d-f-a.flac",
+       "war-drums/timpani-d-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/timpani-f-m-a.flac",
+     "name": "Timpani F",
+     "color": 21,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/timpani-f-p-a.flac",
+       "war-drums/timpani-f-p-b.flac"
+      ],
+      [
+       "war-drums/timpani-f-m-a.flac",
+       "war-drums/timpani-f-m-b.flac"
+      ],
+      [
+       "war-drums/timpani-f-f-a.flac",
+       "war-drums/timpani-f-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/timpani-a-m-a.flac",
+     "name": "Timpani A",
+     "color": 21,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/timpani-a-p-a.flac",
+       "war-drums/timpani-a-p-b.flac"
+      ],
+      [
+       "war-drums/timpani-a-m-a.flac",
+       "war-drums/timpani-a-m-b.flac"
+      ],
+      [
+       "war-drums/timpani-a-f-a.flac",
+       "war-drums/timpani-a-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/timpani-c-m-a.flac",
+     "name": "Timpani C",
+     "color": 21,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/timpani-c-p-a.flac",
+       "war-drums/timpani-c-p-b.flac"
+      ],
+      [
+       "war-drums/timpani-c-m-a.flac",
+       "war-drums/timpani-c-m-b.flac"
+      ],
+      [
+       "war-drums/timpani-c-f-a.flac",
+       "war-drums/timpani-c-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/march-snare-m-a.flac",
+     "name": "March snare",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/march-snare-p-a.flac",
+       "war-drums/march-snare-p-b.flac"
+      ],
+      [
+       "war-drums/march-snare-m-a.flac",
+       "war-drums/march-snare-m-b.flac"
+      ],
+      [
+       "war-drums/march-snare-f-a.flac",
+       "war-drums/march-snare-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/snare-roll-m-a.flac",
+     "name": "Snare roll",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/snare-roll-p-a.flac",
+       "war-drums/snare-roll-p-b.flac"
+      ],
+      [
+       "war-drums/snare-roll-m-a.flac",
+       "war-drums/snare-roll-m-b.flac"
+      ],
+      [
+       "war-drums/snare-roll-f-a.flac",
+       "war-drums/snare-roll-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/cymbals-m-a.flac",
+     "name": "Clash cymbals",
+     "color": 13,
+     "mode": 0,
+     "cat": "drums",
+     "layers": [
+      [
+       "war-drums/cymbals-p-a.flac",
+       "war-drums/cymbals-p-b.flac"
+      ],
+      [
+       "war-drums/cymbals-m-a.flac",
+       "war-drums/cymbals-m-b.flac"
+      ],
+      [
+       "war-drums/cymbals-f-a.flac",
+       "war-drums/cymbals-f-b.flac"
+      ]
+     ]
+    },
+    {
+     "file": "war-drums/impact-m-a.flac",
+     "name": "Orchestral impact",
+     "color": 53,
+     "mode": 0,
+     "cat": "fx",
+     "layers": [
+      [
+       "war-drums/impact-p-a.flac",
+       "war-drums/impact-p-b.flac"
+      ],
+      [
+       "war-drums/impact-m-a.flac",
+       "war-drums/impact-m-b.flac"
+      ],
+      [
+       "war-drums/impact-f-a.flac",
+       "war-drums/impact-f-b.flac"
+      ]
+     ]
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
   }
  ]
 }

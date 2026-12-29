@@ -153,6 +153,7 @@ export class Engine {
     this.origin = null;           // instant (ctx) du temps 1 de la mesure de référence
     this.seqs = new Set();        // séquenceurs en marche (TR-909, TB-303) : la grille des mesures est occupée
     this.rand = Math.random;      // tirages de la voix en cours de création (graine de la note quand elle en a une)
+    this.onPadLayers = () => {};  // un pad en couches dont les couches ne sont pas encore décodées (branché par l'application)
 
     const gain = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const band = (type, freq, q = 1) => {
@@ -1054,7 +1055,16 @@ export class Engine {
   padMode(pad) { return MODES[this.padValue(pad, 'mode')]; }
   syncRate(pad, mode) { return mode === 'loop' && pad.bpm ? this.bpm / pad.bpm : 1; }
 
-  // opts : { when, vel, oneShot } — le séquenceur joue les pads à un instant précis, toujours en one-shot.
+  // Son joué par un pad : celui du pad, ou pour un son en couches (pad.layers : [force][variante], voir js/app/sounds.js)
+  // la couche de la force (vélocité) et la variante `variant` (sinon, au clavier : une sur deux, d'un coup à l'autre).
+  padBuffer(index, pad, vel = 1, variant) {
+    if (pad.layersFor !== pad.sampleId || !pad.layers?.length) { this.onPadLayers(pad); return pad.buffer; }
+    const row = pad.layers[Math.min(pad.layers.length - 1, vel < 0.5 ? 0 : vel < 0.85 ? 1 : 2)];
+    if (variant === undefined) { this.padTurn ??= new Map(); variant = this.padTurn.get(index) ?? 0; this.padTurn.set(index, variant + 1); }
+    return row[variant % row.length] ?? pad.buffer;
+  }
+
+  // opts : { when, vel, oneShot, variant } — le séquenceur joue les pads à un instant précis, toujours en one-shot.
   playPad(index, pad, opts = {}) {
     if (!pad?.buffer) return;
     const mode = opts.oneShot ? 'oneshot' : this.padMode(pad);
@@ -1071,22 +1081,24 @@ export class Engine {
     this.stopPad(index, 0.005, t);
 
     const src = ctx.createBufferSource();
-    src.buffer = pad.buffer;
+    const layered = pad.layersFor === pad.sampleId && !!pad.layers;
+    src.buffer = this.padBuffer(index, pad, opts.vel ?? 1, opts.variant);
     const pitchRate = Math.pow(2, this.padValue(pad, 'pitch') / 12);
     src.playbackRate.value = pitchRate * this.syncRate(pad, mode);
     src.loop = mode === 'loop';
-    const offset = this.padValue(pad, 'start') * pad.buffer.duration;
+    const offset = this.padValue(pad, 'start') * src.buffer.duration;
     // Boucle calée au tempo : Début déplace le point de départ dans la boucle, qui garde toute sa longueur (elle reste
     // calée sur les mesures) ; boucle libre : elle reprend à partir de Début.
     const synced = src.loop && !!pad.bpm;
-    if (src.loop) { src.loopStart = synced ? 0 : offset; src.loopEnd = pad.buffer.duration; }
+    if (src.loop) { src.loopStart = synced ? 0 : offset; src.loopEnd = src.buffer.duration; }
     const startAt = q ? t : src.loop ? this.nextBar() : t;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = this.padValue(pad, 'cutoff');
     const amp = ctx.createGain();
-    amp.gain.value = this.padValue(pad, 'volume') * (opts.vel ?? 1);
+    // Son en couches : la force est déjà dans le son (plus doux, plus sombre) ; la vélocité n'en dose plus que la moitié.
+    amp.gain.value = this.padValue(pad, 'volume') * (layered ? 0.5 + 0.5 * (opts.vel ?? 1) : opts.vel ?? 1);
     const pan = ctx.createStereoPanner();
     pan.pan.value = this.padValue(pad, 'pan');
     const dSend = ctx.createGain();

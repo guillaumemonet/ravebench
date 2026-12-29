@@ -37,7 +37,7 @@ import { libManifest, setLibManifest } from './library-ui.js';
 import { mergeRoll } from './roll-ui.js';
 import { mergeScenes } from './scenes.js';
 import { tlRec } from './tl.js';
-import { loadPad, padsInUse } from './sounds.js';
+import { loadPad, padLayers, padsInUse } from './sounds.js';
 import { cleanInputState } from './audio-input.js';
 import { cleanLauncher } from './launcher.js';
 import { cleanMidiMap } from './midi-ui.js';
@@ -148,15 +148,25 @@ export function refreshLibNames() {
 // Ajoute les banques de la bibliothèque (tools/build_banks.py) qui ne sont encore nulle part.
 // Une banque va à son emplacement prévu s'il est vide, sinon dans la première banque vide.
 // Renvoie la liste des banques ajoutées : [{ name, bank }].
+// Pad d'un son d'une banque de la bibliothèque (sounds/banks.json) : nom, couleur, son, tempo, mode.
+export function libPad(s) {
+  const pad = newPad(soundName(s.name), s.color, `lib:${s.file}`, null, s.bpm || 0);
+  pad.p.mode = s.mode / (PAGES.pad.params[7].steps - 1);
+  return pad;
+}
+
 export async function importLibrary() {
   const lib = await fetch('sounds/banks.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   if (!lib) return [];
   // Catalogue : la place de chaque son dans l'arbre de la bibliothèque (famille › type), sa note, ses étiquettes.
   lib.catalog = readCatalog(await fetch('sounds/library.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
   setLibManifest(lib);   // sert aussi à la bibliothèque de sons
-  const modeDef = PAGES.pad.params[7];
+  for (const bank of lib.banks) for (const s of bank.pads) {   // sons en couches (forces, variantes)
+    if (s?.layers) padLayers.set(`lib:${s.file}`, s.layers.map(row => row.map(f => `lib:${f}`)));
+  }
   const added = [];
   lib.banks.forEach((bank, k) => {
+    if (bank.library) return;   // banque de la bibliothèque seulement : chargée à la demande (fenêtre Banques)
     const folder = `lib:${bank.pads.find(Boolean)?.file.split('/')[0]}/`;
     const present = state.banks.some(bk => bk.some(p => p?.sampleId?.startsWith(folder)));
     if (present) {
@@ -167,12 +177,7 @@ export async function importLibrary() {
     const isFree = b => b > 0 && b < BANKS && !state.banks[b].some(Boolean);
     const slot = isFree(k + 1) ? k + 1 : state.banks.findIndex((_, b) => isFree(b));
     if (slot < 0) return;   // aucune banque libre : réessayé au prochain démarrage
-    bank.pads.forEach((s, i) => {
-      if (!s) return;
-      const pad = newPad(soundName(s.name), s.color, `lib:${s.file}`, null, s.bpm || 0);
-      pad.p.mode = s.mode / (modeDef.steps - 1);
-      state.banks[slot][i] = pad;
-    });
+    bank.pads.forEach((s, i) => { if (s) state.banks[slot][i] = libPad(s); });
     if (!state.libBanks.includes(bank.name)) state.libBanks.push(bank.name);
     added.push({ name: bank.name, bank: slot + 1 });
   });

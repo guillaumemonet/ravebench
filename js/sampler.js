@@ -6,10 +6,16 @@
 const GAIN = 0.35;       // plusieurs voies de tracker qui jouent ensemble : de la marge avant la saturation
 const RELEASE = 0.015;   // une note de tracker s'arrête net
 
-/** Réglages d'une note du bloc : son et réglages du pad joué (null si le pad manque ou n'est pas encore décodé). */
-export function sampleVoice(pad) {
+/** Réglages d'une note du bloc : son et réglages du pad joué (null si le pad manque ou n'est pas encore décodé).
+ * Son en couches (pad.layers [force][variante], voir js/app/sounds.js) : la couche de la vélocité `vel`, la variante `turn`. */
+export function sampleVoice(pad, vel, turn = 0) {
   if (!pad?.buffer) return null;
-  return { buffer: pad.buffer, root: pad.smp?.root ?? 60, loop: pad.smp?.loop ?? null };
+  let buffer = pad.buffer;
+  if (vel !== undefined && pad.layersFor === pad.sampleId && pad.layers?.length) {
+    const row = pad.layers[Math.min(pad.layers.length - 1, vel < 0.5 ? 0 : vel < 0.85 ? 1 : 2)];
+    buffer = row[turn % row.length] ?? buffer;
+  }
+  return { buffer, root: pad.smp?.root ?? 60, loop: pad.smp?.loop ?? null };
 }
 
 /** Note MIDI jouée par un son à vitesse normale, pour l'instrument échantillon. pc : classe de hauteur connue (0 = do)

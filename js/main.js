@@ -65,7 +65,7 @@ import { buildDrumPresets, buildKickPresets } from './app/presets-bar.js';
 import { buildRoll } from './app/roll-ui.js';
 import { bindSaveFlush, restore, save } from './app/save.js';
 import { buildScenes } from './app/scenes.js';
-import { loadPad } from './app/sounds.js';
+import { loadPad, padLayers } from './app/sounds.js';
 import { needsWarp, warpedBuffer } from './app/warp.js';
 import { buildSidechain, clipKicks, isDuckedSound, padCat, padLoopKicks, soundKicks } from './app/sidechain-ui.js';
 import { buildPresets } from './app/synth-ui.js';
@@ -175,6 +175,7 @@ async function start() {
   engine.gridBusy = () => timeline.playing;
   timeline.getPad = (b, i) => state.banks[b]?.[i];
   timeline.loadPad = loadPad;
+  engine.onPadLayers = pad => { if (padLayers.has(pad.sampleId)) loadPad(pad); };   // couches d'un son (forces, variantes)
   timeline.padKey = padKey;
   timeline.getPatch = presetPatch;
   timeline.getOsc = clip => oscFor(clip, oscSynth);

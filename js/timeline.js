@@ -275,6 +275,22 @@ export class Timeline {
       }
       // Piste reliée à un instrument MIDI externe : ses blocs de notes partent vers lui (rien s'il est débranché ou muet).
       const ext = track.midi ? this.midiOutFor?.(track) ?? null : null;
+      // Coups de pads : la variante du son (sons en couches) alterne d'un coup au suivant du même pad sur la piste, dans
+      // l'ordre du morceau : un roulement ne répète jamais deux fois la même frappe, et le choix est le même à chaque
+      // lecture et dans chaque rendu.
+      let turns = null;
+      const turnOf = clip => {
+        if (!turns) {
+          turns = new Map();
+          const count = new Map();
+          for (const c of track.clips.filter(x => x.type === 'pad').sort((a, b) => a.start - b.start)) {
+            const k = `${c.bank}:${c.pad}`, n = count.get(k) ?? 0;
+            count.set(k, n + 1);
+            turns.set(c, n);
+          }
+        }
+        return turns.get(clip) ?? 0;
+      };
       for (const clip of track.clips) {
         if (clip.type === 'note') {
           if (track.midi && (!ext || !live)) continue;
@@ -301,7 +317,7 @@ export class Timeline {
             let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i) } : patch, ev;
             if (smp) {
               const ref = clip.smps[n.s ?? 0], pad = ref && this.getPad(ref.bank, ref.pad);
-              V = sampleVoice(pad);
+              V = sampleVoice(pad, n.vel, n.i);
               if (!V) { if (pad) this.loadPad(pad); continue; }   // pas encore décodé : prêt pour le prochain passage
               ev = { pv: n.pv, pp: n.pp, ofs: n.ofs, pan: n.pan, bd, skip: (at - at0) * bd };
             }
@@ -326,7 +342,7 @@ export class Timeline {
           if (pad?.buffer) {
             const out = this.trackIn(ti, this.engine.padOut(pad) ?? this.engine.padBus);
             jobs.push({ time: when, run: () => {
-              const v = this.engine.playPad(key, pad, { when, oneShot: true, vel: (clip.vel ?? 1) * (clip.gain ?? 1), out });
+              const v = this.engine.playPad(key, pad, { when, oneShot: true, vel: (clip.vel ?? 1) * (clip.gain ?? 1), out, variant: turnOf(clip) });
               if (v) this.padHits.add({ key, v });
             } });
             if (live && this.isKickPad(pad)) this.onKick(when, ti);

@@ -11,7 +11,7 @@ import { libManifest } from './library-ui.js';
 import { toast } from './misc.js';
 import { renderEditor, renderPad, renderPads } from './pads.js';
 import { kitExportAll } from './files.js';
-import { save } from './save.js';
+import { libPad, save } from './save.js';
 import { loadPad } from './sounds.js';
 
 const COLS = 8, ROWS = 5;
@@ -157,7 +157,7 @@ export function buildBankMgr() {
     <div class="bm-main">
       <div class="bm-head"><input class="bm-name" maxlength="32"><button class="bm-play" data-icon="play"></button>
         <button class="bm-dup" data-icon="plus"></button><button class="bm-clear" data-icon="trash"></button>
-        <button class="bm-export-all" data-icon="download"></button></div>
+        <button class="bm-export-all" data-icon="download"></button><select class="bm-lib"></select></div>
       <div class="bm-grid"></div>
       <div class="hint bm-hint"></div>
     </div>`;
@@ -171,8 +171,35 @@ export function buildBankMgr() {
   btn('.bm-clear', t('bm.clearBank'), t('bm.clearBankTitle'), () => clearMgrBank(mgrBank()));
   // Exporter / importer : les fonctions de kit de la fenêtre Pads, sur cette banque (elle devient la banque jouée).
   btn('.bm-export-all', t('kit.exportAll'), t('kit.exportAll.title'), kitExportAll);
+  const lib = box.querySelector('.bm-lib');
+  lib.title = t('bm.libTitle');
+  lib.addEventListener('focus', () => fillLibSelect(lib));
+  lib.addEventListener('change', () => { const name = lib.value; lib.value = ''; if (name) loadLibBank(mgrBank(), name); });
+  fillLibSelect(lib);
   box.querySelector('.bm-hint').textContent = t('bm.hint');
   renderBankMgr();
+}
+
+function fillLibSelect(sel) {
+  const names = libManifest?.banks.map(b => b.name) ?? [];
+  sel.innerHTML = '';
+  sel.add(new Option(t('bm.lib'), ''));
+  for (const n of names) sel.add(new Option(n, n));
+}
+
+/** Charge une banque de la bibliothèque (sounds/banks.json, par son nom) dans la banque `b` (après confirmation si elle
+ * n'est pas vide). -> true si elle est chargée */
+export function loadLibBank(b, name) {
+  const bank = libManifest?.banks.find(k => k.name === name);
+  if (!bank) return false;
+  if (state.banks[b].some(Boolean) && !confirm(t('bm.libReplace', { bank: b + 1, name }))) return false;
+  for (let i = 0; i < 40; i++) {
+    stop(b, i);
+    state.banks[b][i] = bank.pads[i] ? libPad(bank.pads[i]) : null;
+  }
+  changed(b);
+  Promise.all(state.banks[b].filter(Boolean).map(loadPad)).then(() => { if (b === state.bank) { renderPads(); renderEditor(); } });
+  return true;
 }
 
 function renderBankList() {

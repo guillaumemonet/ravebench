@@ -6,6 +6,9 @@ import { engine, kit, state } from './core.js';
 import { decodeAudio } from '../decode.js';
 
 export const bufferCache = new Map();   // sampleId -> AudioBuffer : sons décodés, partagés (pads, blocs, platines)
+// Sons en couches (banques de la bibliothèque, `layers` dans sounds/banks.json) : sampleId du son du pad -> [force][variante]
+// (sampleIds). Un pad qui joue ce son choisit sa couche selon la vélocité et alterne les variantes (Engine.padBuffer).
+export const padLayers = new Map();
 const loading = new Map();              // sampleId -> Promise<AudioBuffer|null> : décodages en cours
 
 /**
@@ -44,8 +47,15 @@ async function readSound(id) {
  * @returns {Promise<AudioBuffer|null>}
  */
 export async function loadPad(pad) {
-  if (!pad || pad.buffer) return pad?.buffer ?? null;
+  if (!pad) return null;
   const id = pad.sampleId;
+  const rows = padLayers.get(id);
+  // Couches (forces et variantes) : décodées avec le son du pad, avant lui (un pad qui a son son a aussi ses couches).
+  if (rows && pad.layersFor !== id) {
+    const bufs = await Promise.all(rows.map(r => Promise.all(r.map(loadSound))));
+    if (pad.sampleId === id && bufs.every(r => r.every(Boolean))) { pad.layers = bufs; pad.layersFor = id; }
+  }
+  if (pad.buffer) return pad.buffer;
   const buf = await loadSound(id);
   if (buf && pad.sampleId === id && !pad.buffer) pad.buffer = buf;   // le son du pad a pu changer entre-temps
   return pad.buffer;

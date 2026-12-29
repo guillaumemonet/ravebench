@@ -19,6 +19,7 @@ import { globalDef, globalValue } from './knobs.js';
 import { toast } from './misc.js';
 import { fmtDb, fmtLufs, setLastExport } from './master-ui.js';
 import { prepareWarp } from './warp.js';
+import { loadPad, padsInUse } from './sounds.js';
 import { oscFor } from './osc-ui.js';
 import { clipKicks, isDuckedSound, padCat } from './sidechain-ui.js';
 import { clipBuffer, tlRec, tlStopRec } from './tl.js';
@@ -69,6 +70,7 @@ export async function renderSong(onlyTrack = null, opts = {}) {
     return buf && { clip, buf: clip.reverse ? timeline.reversed(buf) : buf, rate: clip.bpm ? state.bpm / clip.bpm : 1 };
   }).filter(Boolean));
   await prepareKickClips(state.tl.tracks, sr);   // mélodies de kick : tous les kicks calculés avant le rendu
+  await Promise.all(padsInUse().map(loadPad));    // pads joués : décodés (couches comprises) avant le rendu
   const e = new Engine(octx);
   await e.initMaster();
   // Chaîne master du morceau ; un stem sort sans elle (ni compression, ni écrêteur, ni limiteur : c'est au mixage final d'en décider).
