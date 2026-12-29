@@ -76,6 +76,12 @@ const testPage = spec => {
   return out;
 };
 
+// Pages de test demandées par le navigateur : un Firefox qui n'a rien demandé au bout de START_TIMEOUT est relancé (sur
+// GitHub, il arrive qu'il reste bloqué au démarrage, sans jamais ouvrir la page).
+const opened = new Set();
+const START_TIMEOUT = (+process.env.TEST_START_TIMEOUT || 60) * 1000;
+const START_TRIES = 3;
+
 // Serveur : fichiers du dépôt + pages générées + réception des résultats.
 function serve(results) {
   const server = http.createServer((req, res) => {
@@ -87,7 +93,7 @@ function serve(results) {
       return;
     }
     const send = (code, type, data) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-cache' }); res.end(data); };
-    if (url.pathname === '/__test.html') return send(200, 'text/html', testPage(url.searchParams.get('spec')));
+    if (url.pathname === '/__test.html') { opened.add(url.searchParams.get('spec')); return send(200, 'text/html', testPage(url.searchParams.get('spec'))); }
     if (url.pathname === '/js/__test_main.js') return send(200, 'text/javascript', mainSource());
     const file = path.join(ROOT, decodeURIComponent(url.pathname));
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(404, 'text/plain', 'not found');
@@ -104,16 +110,28 @@ function killTree(child) {
 }
 
 async function runSpec(spec, port, waiters) {
+  const started = Date.now();
+  for (let k = 1; ; k++) {
+    const r = await launchSpec(spec, port, waiters, k < START_TRIES);
+    if (!r.noStart) return { ...r, secs: ((Date.now() - started) / 1000).toFixed(1), starts: k };
+    console.log(`    … ${spec.replace('.test.js', '')} : le navigateur n'a pas ouvert la page en ${START_TIMEOUT / 1000} s, relance (${k})`);
+  }
+}
+
+// Un essai : `watch` = abandonner si la page n'est pas demandée à temps (-> { noStart: true }).
+async function launchSpec(spec, port, waiters, watch) {
+  opened.delete(spec);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-test-'));
   fs.writeFileSync(path.join(profile, 'user.js'), [
     'user_pref("media.autoplay.default", 0);', 'user_pref("media.autoplay.blocking_policy", 0);', 'user_pref("intl.accept_languages", "fr-FR, fr");',
     'user_pref("browser.shell.checkDefaultBrowser", false);', 'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
     'user_pref("media.navigator.streams.fake", true);', 'user_pref("media.navigator.permission.disabled", true);',   // micro simulé (entrée audio)
   ].join('\n'));
-  const started = Date.now();
+  const timers = [];
   const result = new Promise(resolve => {
     waiters.set(spec, resolve);
-    setTimeout(() => resolve({ spec, ok: false, checks: [], error: `délai dépassé (${TIMEOUT / 1000} s)` }), TIMEOUT);
+    timers.push(setTimeout(() => resolve({ spec, ok: false, checks: [], error: `délai dépassé (${TIMEOUT / 1000} s)` }), TIMEOUT));
+    if (watch) timers.push(setTimeout(() => { if (!opened.has(spec)) resolve({ spec, noStart: true }); }, START_TIMEOUT));
   });
   const url = `http://127.0.0.1:${port}/__test.html?spec=${encodeURIComponent(spec)}`;
   const args = BROWSER === 'firefox' ? ['-headless', '-no-remote', '-profile', profile, '--width', '1600', '--height', '1000', url]
@@ -121,11 +139,12 @@ async function runSpec(spec, port, waiters) {
       '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--lang=fr-FR', '--window-size=1600,1000', url];
   const child = spawn(browserPath(), args, { stdio: 'ignore', detached: process.platform !== 'win32' });
   const r = await result;
+  for (const id of timers) clearTimeout(id);
   waiters.delete(spec);
   killTree(child);
   await new Promise(res => setTimeout(res, 500));
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Firefox garde parfois un fichier ouvert un instant */ }
-  return { ...r, secs: ((Date.now() - started) / 1000).toFixed(1) };
+  return r;
 }
 
 async function main() {
@@ -150,6 +169,15 @@ async function main() {
       if (r.error) console.log(`    ! ${r.error}`);
     }
   }));
+  // Tests restés sans aucune vérification jusqu'au délai (page ouverte, mais bloquée avant le test) : un second essai,
+  // seul (sans l'autre navigateur en parallèle). Un test qui échoue à une vérification n'est pas rejoué.
+  for (const r of results.filter(x => !x.ok && !x.checks.length && /délai/.test(x.error ?? ''))) {
+    const again = await runSpec(r.spec, port, waiters);
+    console.log(`${again.ok ? '✓' : '✗'} ${r.spec.replace('.test.js', '')}  (second essai : ${again.checks.length} vérif., ${again.secs} s)`);
+    for (const c of again.checks.filter(c => !c.ok)) console.log(`    ✗ ${c.msg}${c.detail ? ` — ${c.detail}` : ''}`);
+    if (again.error) console.log(`    ! ${again.error}`);
+    results[results.indexOf(r)] = again;
+  }
   server.close();
   const bad = results.filter(r => !r.ok);
   console.log(`\n${results.length - bad.length}/${results.length} test(s) réussi(s)`);
