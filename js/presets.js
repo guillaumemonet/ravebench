@@ -2,7 +2,7 @@
 // `values` = potentiomètres d'expression (voir PAGES.synth), `voice` = caractère du son :
 //   layers : couches d'oscillateurs { osc ('sawtooth', 'square', 'pulse', 'reed', 'chanter', 'bombarde', 'biniou', 'drone'…), voices (unisson),
 //            spread (centièmes à « Désaccord » = 12), octave (demi-tons), level,
-//            formant ('strings' | 'bombarde' | 'biniou' | 'pipe' | 'drone' | 'a' | 'o') }
+//            formant ('strings' | 'bombarde' | 'biniou' | 'pipe' | 'drone' | 'brass' | 'horn' | 'a' | 'o' | 'ma' | 'mo') }
 //   fenv (enveloppe du filtre), decay, sustain, sub, bend, bendTime, vibRate, vibDelay, vibRange (demi-tons au max),
 //   filterType, lfoRate / lfoDepth (LFO sur la coupure), mono, glide, octave,
 //   velSens, breath, jitter, drift, stagger, shimmer, tongue (sons acoustiques), swell (crescendo des cuivres),
@@ -10,7 +10,7 @@
 // Sur l'APC : Maj + touche blanche = preset de la famille, Maj + do# / ré# = famille précédente / suivante.
 import { t } from './i18n.js';
 
-export const FAMILIES = ['strings', 'pads', 'choirs', 'supersaw', 'hoovers', 'leads', 'basses', 'stabs', 'keys', 'breizh', 'guitars', 'fx'];
+export const FAMILIES = ['strings', 'pads', 'choirs', 'supersaw', 'hoovers', 'leads', 'basses', 'stabs', 'keys', 'breizh', 'guitars', 'brass', 'fx'];
 const MONO_FAMILIES = new Set(['hoovers', 'leads', 'basses', 'breizh', 'fx']);
 export const familyGroup = f => (MONO_FAMILIES.has(f) ? 'mono' : 'wide');
 
@@ -67,6 +67,12 @@ export const PRESETS = [
   { id: 'dark_choir', family: 'choirs',
     values: { cutoff: 2500, reso: 1, attack: 0.4, release: 1.6, width: 0.9, vibrato: 0.35, chorus: 0.6, rSend: 0.7 },
     voice: { layers: [saw(3, { spread: 10, octave: -12, formant: 'a' }), saw(2, { spread: 8, level: 0.6, formant: 'o' })], fenv: 0, decay: 0.8, sustain: 0.9, vibDelay: 0.3 } },
+  // Chœur d'hommes grave (ré2 à ré4) : voyelles « o » et « a » d'hommes, plusieurs chanteurs qui n'attaquent pas ensemble
+  // et ne sont jamais tout à fait justes (décalages tirés de la graine de la note), sans ensemble ni brillance.
+  { id: 'male_choir', family: 'choirs',
+    values: { cutoff: 2600, reso: 0.8, attack: 0.25, release: 1.2, width: 0.8, vibrato: 0.25, chorus: 0, rSend: 0.5 },
+    voice: { layers: [saw(4, { spread: 9, formant: 'mo' }), saw(3, { spread: 7, formant: 'ma', level: 0.7 }), tri(1, { octave: -12, level: 0.25 })],
+      fenv: 0, decay: 0.8, sustain: 0.95, vibRate: 5, vibDelay: 0.45, vibRange: 0.4, stagger: 0.09, drift: 6, jitter: 2, breath: 0.015 } },
 
   // --- Supersaw ---
   { id: 'supersaw_uplift', family: 'supersaw',
@@ -197,6 +203,23 @@ export const PRESETS = [
     values: { cutoff: 6000, reso: 0.7, attack: 0.001, release: 0.04, drive: 0, detune: 0, rSend: 0.05 },
     voice: { model: 'string', string: 'mute', humanize: 0.003, detuneHuman: 3,
       amp: { gain: 0.78, bass: 4, mid: 0, treble: 0, presence: 0.3, level: 2, cab: 0 } } },
+
+  // --- Cuivres (le timbre s'ouvre avec la vélocité et pendant la tenue : swell) ---
+  // Pupitre de trombones et trompettes : polyphonique, attaque qui part un peu sous la note, crescendo pendant la tenue.
+  { id: 'brass_section', family: 'brass',
+    values: { cutoff: 900, reso: 0.8, attack: 0.05, release: 0.35, width: 0.75, vibrato: 0.15, chorus: 0.2, rSend: 0.4 },
+    voice: { layers: [saw(3, { spread: 8, formant: 'brass' }), saw(2, { spread: 6, octave: -12, level: 0.6, formant: 'brass' })],
+      fenv: 0.55, decay: 0.5, sustain: 1.08, swell: 1.3, swellTime: 1.8, bend: -0.4, bendTime: 0.05, vibRate: 5.2, vibDelay: 0.7, breath: 0.03, stagger: 0.02 } },
+  // Cors : plus doux et plus sombres, attaque plus ronde.
+  { id: 'french_horns', family: 'brass',
+    values: { cutoff: 650, reso: 0.7, attack: 0.09, release: 0.5, width: 0.7, vibrato: 0.12, chorus: 0.25, rSend: 0.5 },
+    voice: { layers: [saw(3, { spread: 7, formant: 'horn' }), tri(2, { spread: 5, level: 0.6, formant: 'horn' })],
+      fenv: 0.4, decay: 0.6, sustain: 1.06, swell: 1, swellTime: 2, bend: -0.25, bendTime: 0.07, vibRate: 5, vibDelay: 0.8, breath: 0.025, stagger: 0.03 } },
+  // Corne de guerre : grave, longue, qui monte vers sa note (trois demi-tons en un peu moins d'une demi-seconde).
+  { id: 'war_horn', family: 'brass',
+    values: { cutoff: 700, reso: 1, attack: 0.25, release: 0.9, width: 0.5, vibrato: 0.1, chorus: 0, rSend: 0.55 },
+    voice: { layers: [saw(2, { spread: 6, formant: 'horn' }), sq(1, { octave: -12, level: 0.5, formant: 'horn' })], octave: -12,
+      fenv: 0.3, decay: 1, sustain: 1.1, swell: 0.9, swellTime: 2.5, bend: -3, bendTime: 0.45, vibRate: 4.5, vibDelay: 1.2, breath: 0.06, jitter: 3, drift: 3 } },
 
   // --- Effets ---
   { id: 'kick', family: 'fx',

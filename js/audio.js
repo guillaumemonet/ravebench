@@ -446,6 +446,9 @@ export class Engine {
       biniou: [[[1116, 3.3, 2.5], [4053, 15, 4], [6801, 8.2, 2.5]], 6640, -26.6, 6.5],
       pipe: [[[1128, 14.2, 4], [2698, 9.8, 4], [3489, -15, 4], [4527, 4.9, 2.7]], 8490, -10.5, 0],
       drone: [[[515, 15, 4], [1174, 15, 0.3]], 3000, 0, -11],
+      // Cuivres : pavillon des trombones et trompettes (formants vers 1,2 et 2,6 kHz), cor (plus sombre, vers 450 et 950 Hz).
+      brass: [[[520, 3, 1], [1250, 6, 1.1], [2600, 4, 1.4]], 5500, -6, -2],
+      horn: [[[450, 5, 1.2], [950, 4, 1.4], [2100, -3, 1.5]], 3200, -9, -1],
     };
     if (bodies[kind]) {
       const [peaks, shelfF, shelfG, makeup = 0] = bodies[kind];
@@ -468,7 +471,9 @@ export class Engine {
       g.gain.value = Math.pow(10, makeup / 20);
       return node.connect(shelf).connect(g);
     }
-    const vowels = { a: [[800, 1, 8], [1150, 0.6, 9], [2900, 0.25, 10]], o: [[450, 1, 8], [800, 0.5, 9], [2830, 0.15, 10]] };
+    // Voyelles ; ma / mo : voix d'hommes (formants plus bas, plus serrés : un chœur grave, sans brillance « pop »).
+    const vowels = { a: [[800, 1, 8], [1150, 0.6, 9], [2900, 0.25, 10]], o: [[450, 1, 8], [800, 0.5, 9], [2830, 0.15, 10]],
+      ma: [[650, 1, 7], [1080, 0.55, 8], [2450, 0.12, 10]], mo: [[400, 1, 7], [750, 0.45, 8], [2400, 0.08, 10]] };
     const sum = ctx.createGain();
     for (const [f, g, q] of vowels[kind] ?? vowels.a) {
       const b = ctx.createBiquadFilter();
@@ -571,12 +576,19 @@ export class Engine {
       filter.type = c.filterType;
       filter.Q.value = p.reso;
       filter.frequency.setValueAtTime(peak, t);
-      filter.frequency.setTargetAtTime(p.cutoff, t + attack, 0.12 + fenv * 0.3);
+      // Cuivres (swell) : la coupure après l'attaque suit la vélocité, puis, l'éclat de l'attaque retombé, le filtre
+      // s'ouvre et le niveau monte pendant la tenue (crescendo).
+      const base = c.swell ? p.cutoff * (0.5 + velocity) : p.cutoff;
+      filter.frequency.setTargetAtTime(base, t + attack, 0.12 + fenv * 0.3);
       const amp = ctx.createGain();
       amp.gain.setValueAtTime(0, t);
       amp.gain.linearRampToValueAtTime(level, t + attack);
       amp.gain.setTargetAtTime(level * c.sustain, t + attack, c.decay / 3);
-      if (c.swell) filter.frequency.setTargetAtTime(Math.min(18000, p.cutoff * (1 + c.swell * (0.5 + velocity))), t + attack + 0.05, c.swellTime / 3);
+      if (c.swell) {
+        const settle = t + attack + 3 * (0.12 + fenv * 0.3);
+        filter.frequency.setTargetAtTime(Math.min(18000, base * (1 + c.swell)), settle, c.swellTime / 3);
+        amp.gain.setTargetAtTime(level * c.sustain * (1 + 0.3 * c.swell), settle, c.swellTime / 3);
+      }
       const path = { filter, amp, to: key ? this.formantBus(dest, key) : dest };
       paths.set(key, path);
       return path;

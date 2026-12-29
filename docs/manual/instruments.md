@@ -86,13 +86,13 @@ An acid bass line in the style of the Roland TB-303, synthesised live: oscillato
 
 The keyboard plays a layered synth built for hardcore: every preset stacks up to 3 **layers** of oscillators (saw, square, triangle, sine or pulse, each with its own unison, octave and level), with **formants** (string body resonance, "a" / "o" choir vowels), a stereo **ensemble**, unison spread across the stereo field, and a vibrato that comes in after a moment.
 
-**49 presets in 12 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
+**53 presets in 13 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
 
 | Family | Presets |
 |---|---|
 | Strings | Epic, Dark, Staccato, Vintage, High |
 | Pads | Arena, Dark, Warm, Glass, Sweep |
-| Choirs | Rave, Ooh, Dark |
+| Choirs | Rave, Ooh, Dark, Male choir |
 | Supersaw | Uplifting, Hardstyle lead, Pad, Stab |
 | Hoovers | Hoover, Mentasm, Early hoover |
 | Leads | Init, Acid 303, Screech, Horn, Gabber lead, Detuned lead, Alarm lead |
@@ -101,6 +101,7 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 | Keys | Rave piano, Organ |
 | Breizh | Bombarde, Bombarde section, Biniou kozh, Bagpipe, Pipe band, Drone |
 | Guitars | Lead guitar, Rhythm guitar, Palm-muted guitar |
+| Brass | Brass section, French horns, War horn |
 | FX | Tuned kick, Siren, Laser, Rave siren |
 
 **Guitars**: a plucked string computed note by note (pick noise, pick position, playing strength), then an amp (drive, EQ, cabinet): the same as the **Amp** insert effect (see [Mixing](mixing.md)).
@@ -108,10 +109,15 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 - **Rhythm guitar** (D2 to D4): open power chords, firm attack, full mids, clean note ends; the notes of a track go through the same amp, like a real distorted chord.
 - **Palm-muted guitar** (D2 to D4): palm-muted playing, dry and percussive, for fast riffs and gallops.
 
+**Brass and male choir** (polyphonic, made to be held):
+- **Brass section** (trombones and trumpets) and **French horns**: the tone opens with the velocity, then during the hold (crescendo: the sound opens and swells);
+- **War horn**: low and long, it starts below its note and rises to it (a key plays an octave lower);
+- **Male choir** (D2 to D4): men's "o" and "a" vowels, several singers who do not start together and are never quite in tune, without a "pop" sheen.
+
 Velocity changes the attack and the brightness. Each note of a block has its small differences (attack, tuning, take), always the same on every playback and in the export: the same riff copied on two tracks, one left, one right, sounds like two takes.
 
 **8 expression knobs**, adapted to the family (in the Synth window and on the APC's Synth page):
-- strings, pads, choirs, supersaw, stabs, keys, guitars: Brightness, Resonance, Attack, Release, **Width**, **Vibrato**, **Ensemble**, Reverb;
+- strings, pads, choirs, supersaw, stabs, keys, guitars, brass: Brightness, Resonance, Attack, Release, **Width**, **Vibrato**, **Ensemble**, Reverb;
 - hoovers, leads, basses, FX: Brightness, Resonance, Attack, Release, Drive, **Glide**, Detune, Reverb.
 
 Double-click a knob in the Synth window to go back to the preset's value.
