@@ -40,6 +40,7 @@ export const DEFAULT_VOICE = {
   shimmer: 0,         // fluctuation lente du niveau (fraction) et du timbre : la pression du sac ou du souffle n'est jamais constante
   tongue: 0,          // coup de langue (secondes) : une note programmée s'arrête ce temps avant sa fin (notes détachées de la bombarde)
   swell: 0,           // le filtre s'ouvre pendant la tenue (fraction de la coupure ajoutée en `swellTime` s) : crescendo des cuivres
+  gain: 1,            // niveau du preset (multiplie celui de la voix : un preset très filtré, comme le chœur d'hommes, sonne aussi fort)
   swellTime: 1.5,
   model: null,        // 'string' : guitare (corde pincée, js/guitar.js) au lieu des oscillateurs
   string: 'rhythm',   // jeu de la corde : 'lead' | 'rhythm' | 'mute'
@@ -565,7 +566,7 @@ export class Engine {
     // clavier (synthIn) ne s'appliquent qu'aux notes du synthé en cours.
     const dest = patch ? this.colorBus(out ?? this.synthPost, patch.values?.drive ?? 0, patch.values?.chorus ?? 0) : out ?? this.synthIn;
     const peak = Math.min(18000, p.cutoff * (1 + fenv * 10 * (0.4 + velocity * 0.6)));
-    const level = 0.34 * (0.25 + velocity * 0.75);
+    const level = 0.34 * (0.25 + velocity * 0.75) * (c.gain ?? 1);   // gain : niveau du preset (voix très filtrées)
     // Chemins de la voix : un filtre et une enveloppe par sortie. Le corps d'un instrument (formant : filtres fixes) est
     // partagé par toutes les notes d'une même sortie (formantBus) au lieu d'être recopié dans chaque note ; il ne reste
     // propre à la note que s'il bouge (shimmer). Les couches sans corps ont leur chemin à elles.

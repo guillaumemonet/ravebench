@@ -71,8 +71,8 @@ export const PRESETS = [
   // et ne sont jamais tout à fait justes (décalages tirés de la graine de la note), sans ensemble ni brillance.
   { id: 'male_choir', family: 'choirs',
     values: { cutoff: 2600, reso: 0.8, attack: 0.25, release: 1.2, width: 0.8, vibrato: 0.25, chorus: 0, rSend: 0.5 },
-    voice: { layers: [saw(4, { spread: 9, formant: 'mo' }), saw(3, { spread: 7, formant: 'ma', level: 0.7 }), tri(1, { octave: -12, level: 0.25 })],
-      fenv: 0, decay: 0.8, sustain: 0.95, vibRate: 5, vibDelay: 0.45, vibRange: 0.4, stagger: 0.09, drift: 6, jitter: 2, breath: 0.015 } },
+    voice: { layers: [saw(3, { spread: 9, formant: 'mo', level: 2.2 }), saw(2, { spread: 7, formant: 'ma', level: 1.5 }), tri(1, { octave: -12, level: 0.5 })],
+      fenv: 0, decay: 0.8, sustain: 0.95, vibRate: 5, vibDelay: 0.45, vibRange: 0.4, stagger: 0.09, drift: 6, jitter: 2, breath: 0.015, gain: 2 } },
 
   // --- Supersaw ---
   { id: 'supersaw_uplift', family: 'supersaw',
@@ -203,7 +203,7 @@ export const PRESETS = [
   { id: 'guitar_lead', family: 'guitars',
     values: { cutoff: 9000, reso: 0.7, attack: 0.002, release: 0.18, drive: 0, glide: 0.07, detune: 0, rSend: 0.3, vibrato: 0.55 },
     voice: { model: 'string', string: 'lead', legato: true, vibRate: 5.6, vibDelay: 0.35, vibRange: 0.6, humanize: 0.003, detuneHuman: 3,
-      amp: { gain: 0.8, bass: -1, mid: 4, treble: 1, presence: 0.45, level: 0, cab: 1, per: 'voice' } } },
+      amp: { gain: 0.8, bass: -1, mid: 4, treble: 1, presence: 0.45, level: -3, cab: 1, per: 'voice' } } },
   // Accords (power chords ouverts) : ré2 à ré4, attaque franche, médiums pleins, fin nette ; toutes les notes d'une
   // piste dans la même saturation (le grain d'un vrai accord saturé).
   { id: 'guitar_rhythm', family: 'guitars',
