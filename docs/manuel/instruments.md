@@ -86,7 +86,7 @@ Une ligne de basse acid façon Roland TB-303, synthétisée en direct : oscillat
 
 Le clavier joue un synthé en couches pensé pour le hardcore : chaque preset empile jusqu'à 3 **couches** d'oscillateurs (scie, carré, triangle, sinus ou impulsion, chacune avec son unisson, son octave et son niveau), avec des **formants** (résonance de caisse des cordes, voyelles « a » / « o » des chœurs), un **ensemble** stéréo, l'unisson étalé dans la stéréo, et un vibrato qui arrive après un instant.
 
-**46 presets en 11 familles** (fenêtre Synthé, ou **Maj + touche blanche** sur l'APC = preset de la famille, **Maj + do# / ré#** = famille précédente / suivante) :
+**49 presets en 12 familles** (fenêtre Synthé, ou **Maj + touche blanche** sur l'APC = preset de la famille, **Maj + do# / ré#** = famille précédente / suivante) :
 
 | Famille | Presets |
 |---|---|
@@ -100,10 +100,18 @@ Le clavier joue un synthé en couches pensé pour le hardcore : chaque preset em
 | Stabs | Rave, Belge, Coup d'orchestre, Stab hardcore |
 | Claviers | Piano rave, Orgue |
 | Breizh | Bombarde, Pupitre de bombardes, Biniou kozh, Cornemuse, Bagad (pupitre), Bourdon |
+| Guitares | Guitare lead, Guitare rythmique, Guitare étouffée |
 | Effets | Kick accordé, Sirène, Laser, Sirène rave |
 
+**Guitares** : une corde pincée calculée note par note (bruit du médiator, position du médiator, force de frappe), puis un ampli (saturation, égaliseur, baffle) : le même que l'effet d'insert **Ampli** (voir [Mixage](mixage.md)).
+- **Guitare lead** (ré3 à ré6) : la note tenue chante, le vibrato arrive après l'attaque, deux notes liées dans un bloc glissent de l'une à l'autre ; chaque note a son ampli, des tierces restent propres.
+- **Guitare rythmique** (ré2 à ré4) : power chords ouverts, attaque franche, médiums pleins, fin de note nette ; les notes d'une piste passent dans le même ampli, comme un vrai accord saturé.
+- **Guitare étouffée** (ré2 à ré4) : jeu étouffé de la paume, sec et percussif, pour les riffs rapides et les galops.
+
+La vélocité change l'attaque et la brillance. Chaque note d'un bloc a ses petites différences (attaque, justesse, prise), toujours les mêmes à chaque lecture et dans l'export : le même riff copié sur deux pistes, une à gauche, une à droite, sonne comme deux prises.
+
 **8 potentiomètres d'expression**, adaptés à la famille (dans la fenêtre Synthé et sur la page Synthé de l'APC) :
-- cordes, nappes, chœurs, supersaw, stabs, claviers : Brillance, Résonance, Attaque, Relâche, **Largeur**, **Vibrato**, **Ensemble**, Réverb ;
+- cordes, nappes, chœurs, supersaw, stabs, claviers, guitares : Brillance, Résonance, Attaque, Relâche, **Largeur**, **Vibrato**, **Ensemble**, Réverb ;
 - hoovers, leads, basses, effets : Brillance, Résonance, Attaque, Relâche, Saturation, **Glissé**, Désaccord, Réverb.
 
 Double-clic sur un potentiomètre de la fenêtre Synthé pour revenir à la valeur du preset.

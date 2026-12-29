@@ -28,7 +28,7 @@ const NEAREST = [
   ...Array(8).fill('rave_piano'),
   'glass_pad', 'glass_pad', 'glass_pad', 'glass_pad', 'rave_piano', 'rave_piano', 'glass_pad', 'rave_piano',
   ...Array(5).fill('organ'), 'organ', 'organ', 'organ',
-  'rave_piano', 'rave_piano', 'rave_piano', 'rave_piano', 'stab', 'detuned_lead', 'detuned_lead', 'glass_pad',
+  'rave_piano', 'rave_piano', 'guitar_lead', 'guitar_rhythm', 'guitar_mute', 'guitar_rhythm', 'guitar_rhythm', 'glass_pad',
   'bass', 'bass', 'bass', 'bass', 'bass', 'bass', 'bass', 'reese',
   'high_strings', 'epic_strings', 'dark_strings', 'dark_strings', 'epic_strings', 'staccato_strings', 'glass_pad', 'orch_hit',
   'epic_strings', 'epic_strings', 'solina', 'solina', 'ooh_choir', 'ooh_choir', 'rave_choir', 'orch_hit',
@@ -50,9 +50,9 @@ const GM_OF = {
   hardcore_stab: 62, belgian: 62, supersaw_stab: 62, init: 80, detuned_lead: 81, gabber_lead: 87, screech: 84, alarm_lead: 80,
   hardstyle_lead: 86, supersaw_uplift: 81, supersaw_pad: 90, warm_pad: 89, dark_pad: 92, glass_pad: 88, sweep_pad: 95,
   thunder_pad: 93, laser: 103, rave_siren: 125, siren_fx: 125, kick: 118, cornemuse: 109, biniou: 109, bagad: 109,
-  bombarde: 68, bombardes: 68, bourdon: 109,
+  bombarde: 68, bombardes: 68, bourdon: 109, guitar_lead: 29, guitar_rhythm: 30, guitar_mute: 28,
 };
-const GM_FAMILY = { strings: 48, pads: 89, choirs: 52, supersaw: 81, hoovers: 87, leads: 81, basses: 38, stabs: 62, keys: 0, breizh: 109, fx: 103 };
+const GM_FAMILY = { strings: 48, pads: 89, choirs: 52, supersaw: 81, hoovers: 87, leads: 81, basses: 38, stabs: 62, keys: 0, breizh: 109, guitars: 30, fx: 103 };
 
 /** Preset du synthé le plus proche d'un son General MIDI (0..127). */
 export const gmPreset = program => NEAREST[program] ?? 'init';

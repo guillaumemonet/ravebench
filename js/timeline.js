@@ -12,6 +12,7 @@ import { TrackChain, cleanFx } from './trackfx.js';
 import { clipEvents, monoLine, tunedNote } from './notes.js';
 import { SampleSynth, sampleVoice } from './sampler.js';
 import { buildInsert, cleanInsert } from './mixer.js';
+import { hashSeed } from './rng.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
 export const MIN_TRACKS = 4;
@@ -287,14 +288,16 @@ export class Timeline {
           const patch = ext ? undefined : kick ? kick.values : osc ? osc.values : clip.preset && !smp ? this.getPatch(clip.preset) : undefined;
           // Preset du bloc : après la saturation et le chorus du clavier (le preset a les siens, Engine.colorBus).
           const dest = kick ? kick.synth.out : osc ? osc.synth.out : smp ? this.engine.padBus : patch ? this.engine.synthPost : this.engine.synthIn;
-          const events = osc && osc.synth.isMono(osc.values) ? monoLine(clipEvents(clip)) : clipEvents(clip);
+          const events = (osc && osc.synth.isMono(osc.values)) || (patch?.cfg?.legato && !kick && !osc) ? monoLine(clipEvents(clip)) : clipEvents(clip);
           for (const n of events) {
             const at0 = clip.start + n.t;
             if (at0 >= len || (at0 < beat - 1e-6 && at0 + n.len <= beat + 0.05)) continue;
             const at = Math.max(at0, beat), left = n.len - (at - at0);
             const when = time + (at - beat) * bd;
             if (kick && live && at0 >= beat - 1e-6) this.onKick(when, ti);   // chaque kick de la mélodie pompe le sidechain
-            let V = patch, ev;
+            // Preset du bloc : chaque note a sa graine (id du bloc, rang de la note) : ses variations (humanisation, prise
+            // de guitare, sonneurs décalés) sont les mêmes à chaque lecture et dans chaque rendu, stems compris.
+            let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i) } : patch, ev;
             if (smp) {
               const ref = clip.smps[n.s ?? 0], pad = ref && this.getPad(ref.bank, ref.pad);
               V = sampleVoice(pad);

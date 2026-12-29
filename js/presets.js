@@ -5,11 +5,12 @@
 //            formant ('strings' | 'bombarde' | 'biniou' | 'pipe' | 'drone' | 'a' | 'o') }
 //   fenv (enveloppe du filtre), decay, sustain, sub, bend, bendTime, vibRate, vibDelay, vibRange (demi-tons au max),
 //   filterType, lfoRate / lfoDepth (LFO sur la coupure), mono, glide, octave,
-//   velSens, breath, jitter, drift, stagger, shimmer, tongue (sons acoustiques, voir DEFAULT_VOICE dans js/audio.js).
+//   velSens, breath, jitter, drift, stagger, shimmer, tongue (sons acoustiques), swell (crescendo des cuivres),
+//   model 'string' + string + amp + legato + humanize + detuneHuman (guitares) : voir DEFAULT_VOICE dans js/audio.js.
 // Sur l'APC : Maj + touche blanche = preset de la famille, Maj + do# / ré# = famille précédente / suivante.
 import { t } from './i18n.js';
 
-export const FAMILIES = ['strings', 'pads', 'choirs', 'supersaw', 'hoovers', 'leads', 'basses', 'stabs', 'keys', 'breizh', 'fx'];
+export const FAMILIES = ['strings', 'pads', 'choirs', 'supersaw', 'hoovers', 'leads', 'basses', 'stabs', 'keys', 'breizh', 'guitars', 'fx'];
 const MONO_FAMILIES = new Set(['hoovers', 'leads', 'basses', 'breizh', 'fx']);
 export const familyGroup = f => (MONO_FAMILIES.has(f) ? 'mono' : 'wide');
 
@@ -177,6 +178,25 @@ export const PRESETS = [
     values: { cutoff: 3000, reso: 0.7, attack: 0.25, release: 0.15, drive: 0.1, glide: 0.02, detune: 12, width: 0.7, rSend: 0.35 },
     voice: { layers: [L('drone', 2, { spread: 0.7, formant: 'drone' }), L('drone', 1, { octave: -12, formant: 'drone', level: 2.7 })],
       fenv: 0, decay: 1, sustain: 1, velSens: 0, jitter: 1, drift: 1.5, stagger: 0.15 } },
+
+  // --- Guitares (corde pincée + ampli, js/guitar.js et js/amp.js) ---
+  // Lead : ré3 à ré6, tenue qui chante, vibrato après l'attaque, glissé entre notes liées, un ampli par note (des
+  // tierces restent propres).
+  { id: 'guitar_lead', family: 'guitars',
+    values: { cutoff: 9000, reso: 0.7, attack: 0.002, release: 0.18, drive: 0, glide: 0.07, detune: 0, rSend: 0.3, vibrato: 0.55 },
+    voice: { model: 'string', string: 'lead', legato: true, vibRate: 5.6, vibDelay: 0.35, vibRange: 0.6, humanize: 0.003, detuneHuman: 3,
+      amp: { gain: 0.8, bass: -1, mid: 4, treble: 1, presence: 0.45, level: 0, cab: 1, per: 'voice' } } },
+  // Accords (power chords ouverts) : ré2 à ré4, attaque franche, médiums pleins, fin nette ; toutes les notes d'une
+  // piste dans la même saturation (le grain d'un vrai accord saturé).
+  { id: 'guitar_rhythm', family: 'guitars',
+    values: { cutoff: 8000, reso: 0.7, attack: 0.001, release: 0.06, drive: 0, detune: 0, rSend: 0.15 },
+    voice: { model: 'string', string: 'rhythm', humanize: 0.004, detuneHuman: 4,
+      amp: { gain: 0.72, bass: 2, mid: 3, treble: 1, presence: 0.4, level: 0, cab: 0 } } },
+  // Jeu étouffé (palm mute) : ré2 à ré4, sec et percussif, pour les riffs rapides et les galops.
+  { id: 'guitar_mute', family: 'guitars',
+    values: { cutoff: 6000, reso: 0.7, attack: 0.001, release: 0.04, drive: 0, detune: 0, rSend: 0.05 },
+    voice: { model: 'string', string: 'mute', humanize: 0.003, detuneHuman: 3,
+      amp: { gain: 0.78, bass: 4, mid: 0, treble: 0, presence: 0.3, level: 2, cab: 0 } } },
 
   // --- Effets ---
   { id: 'kick', family: 'fx',

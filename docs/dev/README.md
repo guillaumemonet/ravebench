@@ -33,6 +33,9 @@ js/zip.js             archive ZIP (stems)
 js/history.js         annuler / rétablir
 js/help.js            aide de chaque fenêtre (bouton ?)
 js/presets.js         presets du synthé
+js/guitar.js          guitare : corde pincée (Karplus-Strong) calculée note par note, mise en cache
+js/amp.js             ampli de guitare (saturation suréchantillonnée, égaliseur, baffles) : presets de guitare et effet d'insert
+js/rng.js             tirages reproductibles (graine) du moteur audio
 js/performer.js       mode accords et arpégiateur
 js/pianoroll.js       piano roll
 js/osc.js             synthé à oscillateurs

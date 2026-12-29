@@ -86,7 +86,7 @@ An acid bass line in the style of the Roland TB-303, synthesised live: oscillato
 
 The keyboard plays a layered synth built for hardcore: every preset stacks up to 3 **layers** of oscillators (saw, square, triangle, sine or pulse, each with its own unison, octave and level), with **formants** (string body resonance, "a" / "o" choir vowels), a stereo **ensemble**, unison spread across the stereo field, and a vibrato that comes in after a moment.
 
-**46 presets in 11 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
+**49 presets in 12 families** (Synth window, or **Shift + white key** on the APC = preset of the family, **Shift + C# / D#** = previous / next family):
 
 | Family | Presets |
 |---|---|
@@ -100,10 +100,18 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 | Stabs | Rave, Belgian, Orchestra hit, Hardcore stab |
 | Keys | Rave piano, Organ |
 | Breizh | Bombarde, Bombarde section, Biniou kozh, Bagpipe, Pipe band, Drone |
+| Guitars | Lead guitar, Rhythm guitar, Palm-muted guitar |
 | FX | Tuned kick, Siren, Laser, Rave siren |
 
+**Guitars**: a plucked string computed note by note (pick noise, pick position, playing strength), then an amp (drive, EQ, cabinet): the same as the **Amp** insert effect (see [Mixing](mixing.md)).
+- **Lead guitar** (D3 to D6): a held note sings, the vibrato comes in after the attack, two tied notes in a block slide from one to the other; each note has its own amp, so thirds stay clean.
+- **Rhythm guitar** (D2 to D4): open power chords, firm attack, full mids, clean note ends; the notes of a track go through the same amp, like a real distorted chord.
+- **Palm-muted guitar** (D2 to D4): palm-muted playing, dry and percussive, for fast riffs and gallops.
+
+Velocity changes the attack and the brightness. Each note of a block has its small differences (attack, tuning, take), always the same on every playback and in the export: the same riff copied on two tracks, one left, one right, sounds like two takes.
+
 **8 expression knobs**, adapted to the family (in the Synth window and on the APC's Synth page):
-- strings, pads, choirs, supersaw, stabs, keys: Brightness, Resonance, Attack, Release, **Width**, **Vibrato**, **Ensemble**, Reverb;
+- strings, pads, choirs, supersaw, stabs, keys, guitars: Brightness, Resonance, Attack, Release, **Width**, **Vibrato**, **Ensemble**, Reverb;
 - hoovers, leads, basses, FX: Brightness, Resonance, Attack, Release, Drive, **Glide**, Detune, Reverb.
 
 Double-click a knob in the Synth window to go back to the preset's value.

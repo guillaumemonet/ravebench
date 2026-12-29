@@ -173,7 +173,7 @@ export const HELP = {
         <li><b>All to master</b> wires every tool straight to the master again.</li>
       </ul>`,
     piano: `
-      <p>The keyboard synth: 46 presets in 11 families, 8 expression knobs, chord mode and arpeggiator.</p>
+      <p>The keyboard synth: 49 presets in 12 families (guitars included), 8 expression knobs, chord mode and arpeggiator.</p>
       <ul>
         <li><b>Families and presets</b>: click, or on the APC <b>Shift + white key</b> = preset of the family, <b>Shift + C# / D#</b> = previous / next family.</li>
         <li><b>8 knobs</b> adapted to the family (brightness, resonance, attack, release, width, vibrato, ensemble or drive, glide, detune, reverb). Double-click = back to the preset's value.</li>
@@ -502,7 +502,7 @@ export const HELP = {
         <li><b>Tout sur le master</b> recâble chaque outil directement sur le master.</li>
       </ul>`,
     piano: `
-      <p>Le synthé du clavier : 46 presets en 11 familles, 8 potentiomètres d'expression, mode accords et arpégiateur.</p>
+      <p>Le synthé du clavier : 49 presets en 12 familles (guitares comprises), 8 potentiomètres d'expression, mode accords et arpégiateur.</p>
       <ul>
         <li><b>Familles et presets</b> : clic, ou sur l'APC <b>Maj + touche blanche</b> = preset de la famille, <b>Maj + do# / ré#</b> = famille précédente / suivante.</li>
         <li><b>8 potentiomètres</b> adaptés à la famille (brillance, résonance, attaque, relâche, largeur, vibrato, ensemble ou saturation, glissé, désaccord, réverb). Double-clic = retour à la valeur du preset.</li>

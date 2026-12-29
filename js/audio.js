@@ -3,6 +3,9 @@
 import { PAGES, WAVES, MODES, toValue } from './params.js';
 import { kWeighting } from './lufs.js';
 import { CLIP_PARAMS, OTT_PARAMS, STEREO_PARAMS, buildClipper, buildOtt, buildStereo, loadOttWorklet } from './dynamics.js';
+import { rng } from './rng.js';
+import { stringBuffer, VARIANTS } from './guitar.js';
+import { buildAmp } from './amp.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
 
@@ -36,14 +39,25 @@ export const DEFAULT_VOICE = {
   stagger: 0,         // départ décalé de chaque oscillateur (secondes) : plusieurs sonneurs qui n'attaquent pas ensemble
   shimmer: 0,         // fluctuation lente du niveau (fraction) et du timbre : la pression du sac ou du souffle n'est jamais constante
   tongue: 0,          // coup de langue (secondes) : une note programmée s'arrête ce temps avant sa fin (notes détachées de la bombarde)
+  swell: 0,           // le filtre s'ouvre pendant la tenue (fraction de la coupure ajoutée en `swellTime` s) : crescendo des cuivres
+  swellTime: 1.5,
+  model: null,        // 'string' : guitare (corde pincée, js/guitar.js) au lieu des oscillateurs
+  string: 'rhythm',   // jeu de la corde : 'lead' | 'rhythm' | 'mute'
+  amp: null,          // ampli de la guitare (réglages de js/amp.js) ; amp.per = 'voice' : un ampli par note (tierces propres),
+                      // sinon un seul pour toutes les notes d'une sortie (un power chord sature ensemble)
+  legato: false,      // notes liées d'un bloc : la suivante glisse depuis la précédente (glide)
+  humanize: 0,        // décalage d'attaque au plus (secondes), tiré de la graine de la note (double prise)
+  detuneHuman: 0,     // écart de justesse au plus (centièmes), tiré de la graine
 };
 
+// Réponse impulsionnelle tirée d'une graine fixe : deux rendus du même projet sont identiques.
 function makeImpulse(ctx, seconds) {
   const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  const r = rng(0x5eed + len);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    for (let i = 0; i < len; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / len, 3);
   }
   return buf;
 }
@@ -138,6 +152,7 @@ export class Engine {
     this.bpm = 120;
     this.origin = null;           // instant (ctx) du temps 1 de la mesure de référence
     this.seqs = new Set();        // séquenceurs en marche (TR-909, TB-303) : la grille des mesures est occupée
+    this.rand = Math.random;      // tirages de la voix en cours de création (graine de la note quand elle en a une)
 
     const gain = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const band = (type, freq, q = 1) => {
@@ -276,8 +291,9 @@ export class Engine {
     const sr = ctx.sampleRate;
     this.breathBuf = ctx.createBuffer(1, sr * 2, sr);
     const white = this.breathBuf.getChannelData(0);
-    for (let i = 0; i < white.length; i++) white[i] = Math.random() * 2 - 1;
-    const points = Array.from({ length: 100 }, () => Math.random() * 2 - 1);
+    const r = rng(0xb2ea7);   // graine fixe : le même souffle d'un rendu à l'autre
+    for (let i = 0; i < white.length; i++) white[i] = r() * 2 - 1;
+    const points = Array.from({ length: 100 }, () => r() * 2 - 1);
     this.wobbleBuf = ctx.createBuffer(1, sr * 4, sr);
     const smooth = this.wobbleBuf.getChannelData(0);
     const step = smooth.length / points.length;
@@ -377,14 +393,17 @@ export class Engine {
         break;
       case 'detune':
         for (const voice of this.liveVoices()) {
-          for (const o of voice.oscs) o.osc.detune.setTargetAtTime((o.cents ?? 0) * v / 12, t, 0.02);
+          for (const o of voice.oscs) if (!o.fixed) o.osc.detune.setTargetAtTime((o.cents ?? 0) * v / 12, t, 0.02);
         }
         break;
       case 'width':
         for (const voice of this.liveVoices()) for (const o of voice.oscs) o.pan?.pan.setTargetAtTime(o.spread * v, t, 0.02);
         break;
       case 'vibrato':
-        for (const voice of this.liveVoices()) voice.vibGain?.gain.setTargetAtTime(vibAmp(v * (this.voiceCfg.vibRange ?? 0.5) * 100, voice.vibRate), t, 0.05);
+        for (const voice of this.liveVoices()) {
+          const cents = v * (this.voiceCfg.vibRange ?? 0.5) * 100;   // guitare : en centièmes ; sinon en retard (vibAmp)
+          voice.vibGain?.gain.setTargetAtTime(voice.vibCents ? cents : vibAmp(cents, voice.vibRate), t, 0.05);
+        }
         break;
       case 'chorus':
         smooth(this.chorusWet.gain, v * 0.9);
@@ -436,7 +455,7 @@ export class Engine {
         b.frequency.value = f;
         b.gain.value = g;
         b.Q.value = q;
-        if (move && g >= 6) this.wobble(b.frequency, 0.2 + Math.random() * 0.15, f * move.depth, move.t, move.srcs);
+        if (move && g >= 6) this.wobble(b.frequency, 0.2 + this.rand() * 0.15, f * move.depth, move.t, move.srcs);
         node = node.connect(b);
       }
       const shelf = ctx.createBiquadFilter();
@@ -517,7 +536,7 @@ export class Engine {
     const g = this.ctx.createGain();
     g.gain.value = depth;
     src.connect(g).connect(param);
-    src.start(t, Math.random() * this.wobbleBuf.duration);
+    src.start(t, this.rand() * this.wobbleBuf.duration);
     srcs.push(src);
   }
 
@@ -527,6 +546,9 @@ export class Engine {
     const { ctx } = this;
     const c = patch ? { ...DEFAULT_VOICE, ...patch.cfg } : this.voiceCfg;
     const p = patch ? { ...this.values, ...patch.values } : this.values;
+    // Tirages de la note : de sa graine (blocs de la timeline : deux rendus identiques), sinon au hasard (clavier).
+    const rnd = this.rand = Number.isFinite(patch?.seed) ? rng(patch.seed) : Math.random;
+    if (c.model === 'string') return this.makeStringVoice(f, velocity, fromFreq, when, patch, out, c, p, rnd);
     const t = Math.max(ctx.currentTime, when ?? 0);
     const attack = p.attack ?? 0.005;
     const fenv = c.fenv ?? 0.4;
@@ -553,6 +575,7 @@ export class Engine {
       amp.gain.setValueAtTime(0, t);
       amp.gain.linearRampToValueAtTime(level, t + attack);
       amp.gain.setTargetAtTime(level * c.sustain, t + attack, c.decay / 3);
+      if (c.swell) filter.frequency.setTargetAtTime(Math.min(18000, p.cutoff * (1 + c.swell * (0.5 + velocity))), t + attack + 0.05, c.swellTime / 3);
       const path = { filter, amp, to: key ? this.formantBus(dest, key) : dest };
       paths.set(key, path);
       return path;
@@ -595,13 +618,13 @@ export class Engine {
         const { pan, panSpread } = panFor(spread);
         if (c.stagger) {   // un sonneur de plus : il attaque un peu après les autres, un peu plus ou moins fort
           const player = ctx.createGain();
-          const at = t + Math.random() * c.stagger;
+          const at = t + rnd() * c.stagger;
           player.gain.setValueAtTime(0, t);
           player.gain.setValueAtTime(0, at);
-          player.gain.linearRampToValueAtTime(0.75 + Math.random() * 0.25, at + 0.02);
+          player.gain.linearRampToValueAtTime(0.75 + rnd() * 0.25, at + 0.02);
           osc.connect(player).connect(pan);
         } else osc.connect(pan);
-        if (c.drift) this.wobble(osc.detune, 0.02 + Math.random() * 0.03, c.drift, t, srcs);
+        if (c.drift) this.wobble(osc.detune, 0.02 + rnd() * 0.03, c.drift, t, srcs);
         oscs.push({ osc, spread: panSpread, cents, pan, ratio: Math.pow(2, (layer.octave ?? 0) / 12) });
       }
     }
@@ -652,7 +675,7 @@ export class Engine {
     if (c.jitter) {   // grain de l'anche : la même instabilité rapide pour tous les oscillateurs
       const j = ctx.createGain();
       for (const o of oscs) j.connect(o.osc.detune);
-      this.wobble(j, 0.8 + Math.random() * 0.4, c.jitter, t, srcs);
+      this.wobble(j, 0.8 + rnd() * 0.4, c.jitter, t, srcs);
     }
     if (c.breath) {   // souffle : bouffée à l'attaque puis un fond de souffle, dans le même filtre que le son
       const noise = ctx.createBufferSource();
@@ -667,7 +690,7 @@ export class Engine {
       g.gain.linearRampToValueAtTime(c.breath * 3, t + attack + 0.01);
       g.gain.setTargetAtTime(c.breath, t + attack + 0.01, 0.06);
       noise.connect(hp).connect(g).connect(filter);
-      noise.start(t, Math.random() * this.breathBuf.duration);
+      noise.start(t, rnd() * this.breathBuf.duration);
       srcs.push(noise);
     }
 
@@ -676,7 +699,7 @@ export class Engine {
       if (c.shimmer) {   // niveau qui bouge un peu, lentement (la pression du sac, le souffle)
         tail = ctx.createGain();
         path.filter.connect(tail);
-        this.wobble(tail.gain, 0.15 + Math.random() * 0.1, c.shimmer * 0.1, t, srcs);
+        this.wobble(tail.gain, 0.15 + rnd() * 0.1, c.shimmer * 0.1, t, srcs);
       }
       if (vibGain) {   // une ligne à retard par chemin, toutes menées par le même vibrato
         const line = ctx.createDelay(vibLine.maxTime);
@@ -692,11 +715,82 @@ export class Engine {
     return { oscs, lfos, filter, amp, paths: [...paths.values()], vibGain, vibRate: c.vibRate, freq: f, patched: !!patch, release: p.release, start: t, tongue: c.tongue };
   }
 
+  // Ampli de guitare partagé par toutes les notes qui vont vers `dest` avec les mêmes réglages (un power chord passe
+  // dans la même saturation, comme sur une vraie guitare). -> nœud d'entrée
+  ampBus(dest, settings) {
+    this.ampBuses ??= new WeakMap();
+    let byKey = this.ampBuses.get(dest);
+    if (!byKey) this.ampBuses.set(dest, byKey = new Map());
+    const key = JSON.stringify(settings);
+    if (!byKey.has(key)) {
+      const amp = buildAmp(this.ctx, settings);
+      amp.output.connect(dest);
+      byKey.set(key, amp.input);
+    }
+    return byKey.get(key);
+  }
+
+  // Note de guitare (voir js/guitar.js) : la corde calculée de la note, lue à sa hauteur (`detune` pour le vibrato, le
+  // glissé, les écarts de justesse), un filtre de tonalité qui suit la vélocité, l'enveloppe, puis l'ampli.
+  makeStringVoice(f, velocity, fromFreq, when, patch, out, c, p, rnd) {
+    const { ctx } = this;
+    const exact = 69 + 12 * Math.log2(f / 440);
+    const midi = Math.round(exact);
+    const layer = velocity < 0.58 ? 0 : velocity < 0.86 ? 1 : 2;
+    const variant = Math.floor(rnd() * VARIANTS);
+    const t = Math.max(ctx.currentTime, when ?? 0) + rnd() * (c.humanize ?? 0);
+    const cents = (exact - midi) * 100 + (rnd() * 2 - 1) * (c.detuneHuman ?? 0);
+    const level = (0.45 + 0.55 * velocity) * (0.92 + rnd() * 0.16);
+    const { buffer, loop } = stringBuffer(ctx, { midi, kind: c.string ?? 'rhythm', layer, variant });
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    if (loop) { src.loop = true; src.loopStart = loop.start / buffer.sampleRate; src.loopEnd = loop.end / buffer.sampleRate; }
+    const legato = fromFreq !== undefined && fromFreq !== f;
+    src.detune.setValueAtTime(cents + (legato ? 1200 * Math.log2(fromFreq / f) : 0), t);
+    if (legato) src.detune.linearRampToValueAtTime(cents, t + Math.max(0.01, p.glide ?? c.glide ?? 0.06));
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = Math.min(18000, (p.cutoff ?? 9000) * (0.3 + 0.7 * velocity ** 1.5));
+    tone.Q.value = 0.7;
+    const env = ctx.createGain();
+    const attack = legato ? 0.015 : Math.max(0.001, p.attack ?? 0.002);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level, t + attack);
+    if ((c.sustain ?? 1) < 1) env.gain.setTargetAtTime(level * c.sustain, t + attack, (c.decay ?? 0.3) / 3);
+    src.connect(tone).connect(env);
+    const lfos = [];
+    let vibGain = null;
+    if (c.vibRate && (p.vibrato ?? 0) > 0) {   // vibrato qui arrive après l'attaque, en centièmes sur la lecture
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = c.vibRate;
+      vibGain = ctx.createGain();
+      vibGain.gain.setValueAtTime(0, t);
+      vibGain.gain.setValueAtTime(0, t + (c.vibDelay ?? 0.3));
+      vibGain.gain.linearRampToValueAtTime((p.vibrato ?? 0) * (c.vibRange ?? 0.5) * 100, t + (c.vibDelay ?? 0.3) + 0.4);
+      lfo.connect(vibGain).connect(src.detune);
+      lfos.push(lfo);
+    }
+    const dest = patch ? this.colorBus(out ?? this.synthPost, patch.values?.drive ?? 0, patch.values?.chorus ?? 0) : out ?? this.synthIn;
+    const extra = [];
+    if (!c.amp) env.connect(dest);
+    else if (c.amp.per === 'voice') {
+      const amp = buildAmp(ctx, c.amp);
+      env.connect(amp.input);
+      amp.output.connect(dest);
+      extra.push(amp.output);
+    } else env.connect(this.ampBus(dest, c.amp));
+    src.start(t);
+    for (const l of lfos) l.start(t);
+    return { oscs: [{ osc: src, fixed: true }], lfos, filter: tone, amp: env, paths: [{ filter: tone, amp: env }], extra,
+      vibGain, vibCents: true, vibRate: c.vibRate, freq: f, patched: !!patch, release: p.release, start: t, tongue: 0 };
+  }
+
   glideVoice(voice, f, when) {
     const t = Math.max(this.ctx.currentTime, when ?? 0);
     const time = Math.max(0.005, this.values.glide ?? this.voiceCfg.glide);
     for (const o of voice.oscs) {
       const param = o.osc.frequency;
+      if (!param) continue;   // corde de guitare : pas d'oscillateur
       param.cancelScheduledValues(t);
       param.setTargetAtTime(f * o.ratio, t, time / 3);
     }
@@ -715,7 +809,10 @@ export class Engine {
     for (const o of voice.oscs) o.osc.stop(end);
     for (const l of voice.lfos) l.stop(end);
     // Voix éteinte : on la débranche (le moteur n'a plus à la parcourir).
-    if (voice.oscs[0]) voice.oscs[0].osc.onended = () => { for (const { amp, filter } of voice.paths) { try { amp.disconnect(); filter.disconnect(); } catch { /* déjà fait */ } } };
+    if (voice.oscs[0]) voice.oscs[0].osc.onended = () => {
+      for (const { amp, filter } of voice.paths) { try { amp.disconnect(); filter.disconnect(); } catch { /* déjà fait */ } }
+      for (const n of voice.extra ?? []) { try { n.disconnect(); } catch { /* déjà fait */ } }
+    };
   }
 
   // Chorus : ses trois lignes à retard modulées ne sont branchées (et calculées) que quand il est monté.
@@ -740,10 +837,13 @@ export class Engine {
 
   // `when` : instant de départ (séquenceur) ; `key` : identifiant de la voix (le séquenceur
   // utilise ses propres clés pour ne pas couper les notes jouées à la main).
-  noteOn(note, velocity, when, key = note, patch, out) {
+  // `from` : note précédente d'une suite de notes liées (preset de bloc `legato` : la note glisse depuis elle).
+  noteOn(note, velocity, when, key = note, patch, out, from) {
     if (patch) {   // preset propre au bloc : toujours polyphonique
       this.noteOff(note, true, when, key);
-      this.voices.set(key, this.makeVoice(midiToFreq(note + (patch.cfg.octave ?? DEFAULT_VOICE.octave)), velocity, undefined, when, patch, out));
+      const oct = patch.cfg.octave ?? DEFAULT_VOICE.octave;
+      const fromFreq = patch.cfg.legato && Number.isFinite(from) ? midiToFreq(from + oct) : undefined;
+      this.voices.set(key, this.makeVoice(midiToFreq(note + oct), velocity, fromFreq, when, patch, out));
       return;
     }
     const f = midiToFreq(note + this.voiceCfg.octave);
