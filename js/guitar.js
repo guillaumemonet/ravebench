@@ -51,8 +51,10 @@ export function renderString(opts) {
   const K = STRING_KINDS[opts.kind] ?? STRING_KINDS.rhythm;
   if (!K.unison) return renderOne(opts, K);
   // Plusieurs cordes par note (piano) : chacune un peu désaccordée, avec son propre bruit, additionnées.
-  const parts = K.unison.map((c, k) => renderOne({ ...opts, freq: opts.freq * 2 ** (c / 1200), variant: opts.variant * 5 + k + 1 }, K).data);
-  const out = new Float32Array(parts[0].length);
+  // La durée vient de la note (pas de chaque corde désaccordée) : toutes les cordes ont la même longueur.
+  const dur = typeof K.dur === 'function' ? K.dur(opts.freq) : K.dur;
+  const parts = K.unison.map((c, k) => renderOne({ ...opts, freq: opts.freq * 2 ** (c / 1200), variant: opts.variant * 5 + k + 1, dur }, K).data);
+  const out = new Float32Array(Math.min(...parts.map(d => d.length)));
   for (const d of parts) for (let i = 0; i < out.length; i++) out[i] += d[i] / parts.length;
   // Niveau ramené à la même énergie au début (pas au même pic : un marteau doux a un pic plus bas pour la même énergie) ;
   // c'est la voix qui donne ensuite la nuance (js/audio.js).
@@ -64,9 +66,9 @@ export function renderString(opts) {
   return { data: out, loop: null };
 }
 
-function renderOne({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0 }, K) {
+function renderOne({ freq, sr, kind = 'rhythm', vel = 0.8, variant = 0, dur: forced }, K) {
   const t60 = typeof K.t60 === 'function' ? K.t60(freq) : K.t60;
-  const dur = typeof K.dur === 'function' ? K.dur(freq) : K.dur;
+  const dur = forced ?? (typeof K.dur === 'function' ? K.dur(freq) : K.dur);
   const r = rng(0x9e3779b9 ^ Math.round(freq * 1000) ^ (variant * 7919) ^ Math.round(vel * 1000) * 31 ^ kind.length * 104729);
   const w = (2 * Math.PI * freq) / sr;
   const period = sr / freq;

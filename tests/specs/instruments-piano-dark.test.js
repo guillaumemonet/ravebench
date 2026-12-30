@@ -53,4 +53,17 @@ export default async function (t, A) {
 
   const r1 = await render('underwater_piano', [{ note: 45, at: 0.02, len: 1 }, { note: 52, at: 0.3, len: 1 }], 1.5), r2 = await render('underwater_piano', [{ note: 45, at: 0.02, len: 1 }, { note: 52, at: 0.3, len: 1 }], 1.5);
   t.ok(r1.every((x, i) => x === r2[i]), 'deux rendus identiques');
+
+  // Fin de note : toutes les cordes d'une note ont la même longueur (avant, la corde désaccordée vers le haut était plus courte
+  // et la fin du son valait NaN, ce qui bloquait filtres et réverbe jusqu'à la fin du rendu).
+  const bad = [];
+  for (const kind of Object.keys(A.STRING_KINDS)) for (let midi = 24; midi <= 90; midi++) for (const vel of A.VEL_LAYERS) for (let variant = 0; variant < A.VARIANTS; variant++) {
+    const { data } = A.renderString({ freq: 440 * 2 ** ((midi - 69) / 12), sr: 22050, kind, vel, variant });
+    let ok = data.length > 0;
+    for (let i = 0; ok && i < data.length; i++) ok = Number.isFinite(data[i]);
+    if (!ok) bad.push(`${kind} ${midi} ${vel} ${variant}`);
+  }
+  t.eq(bad, [], 'toutes les cordes, notes 24 à 90, toutes forces et variantes : échantillons tous finis');
+  const held = await render('dark_piano', [{ note: 62, at: 0.02, len: 8 }, { note: 74, at: 0.02, len: 8 }], 8.5);
+  t.ok(held.every(Number.isFinite), 'piano sombre tenu 8 s (si 2 et plus) : rendu hors ligne sans NaN');
 }
