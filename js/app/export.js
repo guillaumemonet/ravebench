@@ -61,9 +61,11 @@ export const BAKED_AUTO = ['lp', 'hp', 'drive'];
 export async function renderSong(onlyTrack = null, opts = {}) {
   const bd = 60 / state.bpm;
   const solo = !!(opts.freeze || opts.bounce) && onlyTrack !== null;
-  const endBeat = solo ? trackEndBeats(state.tl.tracks[onlyTrack], opts.clips) : songEndBeats();
+  // opts.from / opts.to : un passage seulement (en temps) ; le rendu commence au temps `from`, sans traîne avant.
+  const from = Math.max(0, opts.from ?? 0);
+  const endBeat = opts.to ?? (solo ? trackEndBeats(state.tl.tracks[onlyTrack], opts.clips) : songEndBeats());
   const sr = engine.ctx.sampleRate;
-  const octx = new OfflineAudioContext(2, Math.ceil((EXPORT_LEAD + endBeat * bd + EXPORT_TAIL) * sr), sr);
+  const octx = new OfflineAudioContext(2, Math.ceil((EXPORT_LEAD + (endBeat - from) * bd + EXPORT_TAIL) * sr), sr);
   // Sons étirés / transposés : tous prêts avant le rendu.
   await prepareWarp(state.tl.tracks.flatMap(tr => tr.clips).filter(c => !c.type && c.warp).map(clip => {
     const buf = clipBuffer(clip.sampleId);
@@ -120,30 +122,33 @@ export async function renderSong(onlyTrack = null, opts = {}) {
       clips: opts.clips ? tr.clips.filter(c => opts.clips.has(c.id)) : tr.clips };
   }
   const buses = state.tl.buses.map(b => ({ ...b, solo: false, mute: false }));   // muet / solo des bus déjà dans `mute` ci-dessus
-  const tlState = { ...state.tl, tracks, buses };
+  const tlState = { ...state.tl, tracks, buses, ...(opts.to ? { bars: Math.min(state.tl.bars, Math.ceil(opts.to / BEATS_PER_BAR)) } : {}) };
   const tl = new Timeline(e, () => tlState, clipBuffer, m.input('tl'));
   Object.assign(tl, {
     getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
     onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push((time - EXPORT_LEAD) / bd); },
   });
-  if (solo) {
-    // Les autres pistes : leurs kicks seulement ; celles qui commandent une baisse (insert « duck ») de la piste jouent,
-    // muettes, pour que la baisse soit dans le son rendu.
-    const keys = new Set(tracks[onlyTrack].inserts.filter(f => f.type === 'duck' && f.p.src >= 0).map(f => f.p.src));
+  if (onlyTrack !== null) {
+    // Stem, gel, rendu en audio : les autres pistes ne jouent que leurs kicks (sidechain, mêmes instants) ; celles qui
+    // commandent une baisse (insert « duck ») de la piste ou de son bus jouent, muettes, pour que la baisse soit dans le
+    // son rendu. Le reste serait muet de toute façon : rien à calculer (un stem coûte une piste, pas tout le morceau).
+    const own = tracks[onlyTrack], bus = own.bus;
+    const ins = [...(own.inserts ?? []), ...(bus !== null && bus !== undefined ? state.tl.buses[bus]?.inserts ?? [] : [])];
+    const keys = new Set(ins.filter(f => f.type === 'duck' && f.p.src >= 0).map(f => f.p.src));
     const feeds = new Set(state.tl.tracks.map((tr, i) => (i !== onlyTrack && (keys.has(i) || (tr.bus !== null && keys.has(DUCK_BUS + tr.bus))) ? i : -1)).filter(i => i >= 0));
     tl.frozenOf = i => (i === onlyTrack || feeds.has(i) ? null : { buf: null });
-    tl.hush = i => feeds.has(i);
+    if (solo) tl.hush = i => feeds.has(i);
   }
   // Lecture linéaire du début à la fin, sans boucle ; toutes les fins de notes programmées d'un coup.
   tl.recording = true;
   tl.playing = true;
-  e.origin = EXPORT_LEAD;
-  tl.cycles = [{ time: EXPORT_LEAD, beat: 0 }];
-  tl.scheduleCycle(EXPORT_LEAD, 0);
+  e.origin = EXPORT_LEAD - from * bd;
+  tl.cycles = [{ time: EXPORT_LEAD, beat: from }];
+  tl.scheduleCycle(EXPORT_LEAD, from);
   tl.flush(Infinity);
-  pt.scheduleAll(EXPORT_LEAD, EXPORT_LEAD + endBeat * bd + EXPORT_TAIL);
-  if (state.sc.on && state.sc.source === 'beat') for (let b = 0; b < endBeat; b++) sc.duck(EXPORT_LEAD + b * bd);
+  pt.scheduleAll(EXPORT_LEAD, EXPORT_LEAD + (endBeat - from) * bd + EXPORT_TAIL);
+  if (state.sc.on && state.sc.source === 'beat') for (let b = Math.ceil(from - 1e-9); b < endBeat; b++) sc.duck(EXPORT_LEAD + (b - from) * bd);
   await new Promise(r => setTimeout(r, 30));   // réponses impulsionnelles des réverbes (créées juste après)
   const buf = await octx.startRendering();
   const skip = Math.round(EXPORT_LEAD * sr);

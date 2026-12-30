@@ -1234,3 +1234,19 @@ header #panic:hover { filter: brightness(1.15); }
 .peq-stages { display: flex; gap: 2px; }
 .peq-stages button { flex: 1; padding: 1px 0; font-size: 10px; min-width: 0; }
 .peq-ctl { display: flex; flex-direction: column; gap: 2px; }
+
+/* Fenêtre Masquage */
+.mask-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mask-bar input[type=number] { width: 4.5em; }
+.mask-grid { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.mask-grid th, .mask-grid td { padding: 3px 6px; border-bottom: 1px solid var(--line, #333); text-align: center; }
+.mask-grid thead th { font-weight: 600; vertical-align: bottom; }
+.mask-grid thead th small { display: block; opacity: .6; font-weight: 400; }
+.mask-grid thead th em { display: block; font-style: normal; font-size: .85em; }
+.mask-grid tbody th { text-align: left; font-weight: 400; white-space: nowrap; }
+.mask-grid tbody th i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 6px; }
+.mask-grid .mask-warm { background: rgba(255, 170, 40, .28); }
+.mask-grid .mask-hot { background: rgba(255, 70, 50, .38); }
+.mask-grid .mask-top { font-weight: 700; }
+.mask-grid .mask-low, .mask-grid .mask-idle td, .mask-grid .mask-idle th { opacity: .45; }
+.mask-sum { margin: 8px 0 0; padding-left: 18px; }

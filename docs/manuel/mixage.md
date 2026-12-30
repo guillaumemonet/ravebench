@@ -95,6 +95,15 @@ Sous les voies du mixeur, la **chaîne master** traite tout ce qui sort, dans ce
 - **Cible pour du hardcore** : environ **−8 à −6 LUFS intégrés**, crête au plafond. Montez le gain d'entrée du limiteur jusqu'à la zone, en surveillant la réduction de gain : au-delà de 6 à 8 dB de réduction permanente, le son s'écrase. Pour aller plus loin proprement, activez l'écrêteur (gain d'entrée de 3 à 6 dB) et laissez le limiteur ne rattraper que quelques dB ; ajoutez un peu de multibande (dosage de 20 à 40 %) pour la densité.
 - Chaque bouton **Actif / Coupé** contourne son étage ; double-clic sur un réglage = valeur par défaut. La chaîne est enregistrée avec le projet et dans le fichier de réglages du mixeur, et l'**export WAV** passe par elle.
 
+### Masquage
+
+Fenêtre **Masquage** (barre des plugins, groupe Studio) : là où le mixage est fouillis. Sur un passage, elle mesure le niveau de chaque piste dans 6 bandes : **sub** (30–90 Hz), **grave** (90–250), **bas-médium** (250–600), **médium** (600–2000), **présence** (2000–6000) et **aigu** (6000–16000 Hz).
+
+- Choisissez le passage : **De la mesure … à …** (par défaut, 8 mesures depuis la tête de lecture), ou un passage entre deux repères. Cliquez sur **Analyser** : chaque piste qui joue sur le passage est rendue hors temps réel, comme son stem (son volume, ses effets, ses bus, le sidechain), l'une après l'autre ; la fenêtre affiche l'avancement et **Arrêter** interrompt l'analyse. Une mesure avant le passage est rendue aussi (traînes, notes tenues) sans être mesurée.
+- Dans le tableau, une case est **colorée** quand plusieurs pistes sont à moins de **6 dB** de la plus forte dans cette bande : orange pour 2 ou 3 pistes, rouge pour 4 ou plus ; la plus forte est en gras. Ces pistes se masquent : aucune ne ressort. Creusez l'une d'elles à cet endroit (**égaliseur paramétrique**), faites-la s'effacer quand l'autre joue (**baisse par une autre piste**, sur une bande), ou changez son registre.
+- Une piste sous −50 dB dans toutes les bandes est grisée ; un niveau sous −48 dB ne compte pas dans les groupes. Le calcul est celui d'un analyseur classique : son en mono, trames de 8192 échantillons (une sur deux), fenêtre de Hann, puissance moyenne par bande.
+- L'analyse ne joue rien et ne change rien au projet.
+
 ## Câblage
 
 La fenêtre **Câblage** relie librement les outils et des **boîtes à effets**, comme un rack de matériel. Par défaut, chaque outil va directement au master : rien ne change tant que vous n'y touchez pas.

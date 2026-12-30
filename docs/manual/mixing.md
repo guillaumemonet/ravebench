@@ -95,6 +95,15 @@ Below the mixer channels, the **master chain** processes everything that goes ou
 - **Target for hardcore**: about **−8 to −6 LUFS integrated**, peak at the ceiling. Raise the limiter input gain until you reach the zone, keeping an eye on the gain reduction: beyond 6 to 8 dB of constant reduction, the sound gets squashed. To go further cleanly, turn on the clipper (drive 3 to 6 dB) and let the limiter catch only a few dB; add some multiband (Depth 20 to 40 %) for density.
 - Each **On / Off** button bypasses its stage; double-click a setting to reset it. The chain is saved with the project and in the mixer settings file, and the **WAV export** goes through it.
 
+### Masking
+
+The **Masking** window (plugin bar, Studio group): where the mix gets cluttered. For a passage, it measures the level of each track in 6 bands: **sub** (30–90 Hz), **low** (90–250), **low mid** (250–600), **mid** (600–2000), **presence** (2000–6000) and **high** (6000–16000 Hz).
+
+- Choose the passage: **From bar … to …** (by default, 8 bars from the playhead), or a passage between two markers. Click **Analyse**: each track playing in the passage is rendered offline, like its stem (its volume, effects, buses, the sidechain), one after the other; the window shows the progress and **Stop** ends the analysis. One bar before the passage is rendered too (tails, held notes) without being measured.
+- In the table, a cell is **coloured** when several tracks are within **6 dB** of the loudest in that band: orange for 2 or 3 tracks, red for 4 or more; the loudest is in bold. These tracks mask each other: none stands out. Cut one of them there (**parametric EQ**), make it step back when the other plays (**ducking by another track**, on one band), or move it to another register.
+- A track below −50 dB in every band is greyed; a level below −48 dB does not count in the groups. The measure is a classic analyser's: mono sound, frames of 8192 samples (one in two), Hann window, average power per band.
+- The analysis plays nothing and changes nothing in the project.
+
 ## Patch
 
 The **Patch** window wires the tools and **effect boxes** freely, like a rack of hardware. By default every tool goes straight to the master: nothing changes until you touch it.

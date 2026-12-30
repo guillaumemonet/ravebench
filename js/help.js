@@ -262,6 +262,14 @@ export const HELP = {
         <li><b>On the drop</b>: sub drop (sine falling from 90 to 30 Hz) and impact.</li>
         <li>Each element becomes an audio block on a free track (saved with the project), easy to mix or delete. Ctrl+Z undoes it.</li>
       </ul>`,
+    mask: `
+      <p>Where the mix gets cluttered: for a passage, the level of each track in 6 frequency bands (sub 30–90 Hz, low 90–250, low mid 250–600, mid 600–2000, presence 2000–6000, high 6000–16000 Hz).</p>
+      <ul>
+        <li>Choose the passage (<b>From bar … to …</b>, or a passage between two markers) and click <b>Analyse</b>. Each track playing there is rendered offline like its stem, one after the other (the window shows the progress; <b>Stop</b> ends it).</li>
+        <li>A cell is coloured when several tracks are within <b>6 dB</b> of the loudest in that band (orange: 2 or 3 tracks, red: 4 or more); the loudest is in bold. They mask each other: lower one of them there (parametric EQ, ducking by another track) or move it elsewhere.</li>
+        <li>Tracks below −50 dB in every band are greyed; levels below −48 dB do not count.</li>
+        <li>Nothing is played or changed: the analysis only reads.</li>
+      </ul>`,
     buses: `
       <p>Eight buses (A to H; E to H show up once used, or with <b>Show the other buses</b>) group tracks of the timeline so you can process them together: all the drums through one compressor, all the leads through one reverb…</p>
       <ul>
@@ -597,6 +605,14 @@ export const HELP = {
         <li><b>Montée</b> : riser de bruit, uplifter (scies qui montent de 12 à 36 demi-tons), roulement de caisse claire qui se resserre jusqu'aux triples croches (crescendo, montée de hauteur), roulement de kick avec le kick du designer, filtre qui monte sur les pistes qui jouent.</li>
         <li><b>Sur le drop</b> : sub drop (sinus qui tombe de 90 à 30 Hz) et impact.</li>
         <li>Chaque élément devient un bloc audio sur une piste libre (enregistré avec le projet), facile à mixer ou à supprimer. Ctrl+Z annule.</li>
+      </ul>`,
+    mask: `
+      <p>Là où le mixage est fouillis : sur un passage, le niveau de chaque piste dans 6 bandes de fréquences (sub 30–90 Hz, grave 90–250, bas-médium 250–600, médium 600–2000, présence 2000–6000, aigu 6000–16000 Hz).</p>
+      <ul>
+        <li>Choisissez le passage (<b>De la mesure … à …</b>, ou un passage entre deux repères) et cliquez sur <b>Analyser</b>. Chaque piste qui y joue est rendue hors temps réel comme son stem, l'une après l'autre (la fenêtre affiche l'avancement ; <b>Arrêter</b> l'interrompt).</li>
+        <li>Une case est colorée quand plusieurs pistes sont à moins de <b>6 dB</b> de la plus forte dans cette bande (orange : 2 ou 3 pistes, rouge : 4 ou plus) ; la plus forte est en gras. Elles se masquent : baissez l'une d'elles à cet endroit (égaliseur paramétrique, baisse par une autre piste) ou déplacez-la ailleurs.</li>
+        <li>Les pistes sous −50 dB dans toutes les bandes sont grisées ; un niveau sous −48 dB ne compte pas.</li>
+        <li>Rien n'est joué ni modifié : l'analyse ne fait que lire.</li>
       </ul>`,
     buses: `
       <p>Huit bus (A à H ; E à H s'affichent dès qu'ils servent, ou avec <b>Afficher les autres bus</b>) regroupent des pistes de la timeline pour les traiter ensemble : toutes les percussions dans un même compresseur, tous les leads dans une même reverb…</p>

@@ -14,7 +14,7 @@ export default async function (t, A) {
 
   t.$$('#tl-grid .tl-head')[0].querySelector('.tl-knobs').click();
   const labels = t.$$('.track-knobs .track-knob-row .knob .label').map(e => e.textContent);
-  t.eq(labels.length, 7, 'sept potentiomètres de piste');
+  t.eq(labels.length, 8, 'huit potentiomètres de piste (sidechain compris)');
   t.ok(labels.some(l => /saturation|drive/i.test(l)), 'dont la saturation', labels);
   A.closeFxEditor();
 

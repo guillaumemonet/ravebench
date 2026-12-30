@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-PRmvumNpR0U/qr17ipSn1jtZtTnr/Z6CBy6ipvKZiR0=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-5VmjY0YhnA2MSK3eNdKETbxhfOXFfPAYbtyc389sEOM=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Guillaume Monet">
   <title>Ravebench</title>
@@ -555,6 +555,21 @@
       </div>
     </section>
 
+    <section class="window mask-area" data-win="mask">
+      <div class="section-title">
+        <h2 data-i18n="mask.title"></h2>
+        <span class="hint" data-i18n="mask.hint"></span>
+      </div>
+      <div class="mask-bar">
+        <label><span data-i18n="mask.from"></span> <input id="mask-from" type="number" min="1" step="1"></label>
+        <label><span data-i18n="mask.to"></span> <input id="mask-to" type="number" min="1" step="1"></label>
+        <select id="mask-marker" hidden></select>
+        <button id="mask-run" data-icon="viz" data-i18n="mask.run"></button>
+        <span id="mask-status" class="hint"></span>
+      </div>
+      <div id="mask-table"></div>
+    </section>
+
     <section class="window monitor" data-win="monitor">
       <div class="section-title">
         <h2 data-i18n="monitor.title"></h2>
@@ -608,6 +623,7 @@
       "./js/app/mine.js": "./js/app/mine.js?v=165",
       "./js/app/metro-ui.js": "./js/app/metro-ui.js?v=165",
       "./js/app/markers.js": "./js/app/markers.js?v=165",
+      "./js/app/masking-ui.js": "./js/app/masking-ui.js?v=165",
       "./js/app/master-ui.js": "./js/app/master-ui.js?v=165",
       "./js/app/midi-files.js": "./js/app/midi-files.js?v=165",
       "./js/app/tracker-files.js": "./js/app/tracker-files.js?v=165",
@@ -706,6 +722,7 @@
       "./js/suggest.js": "./js/suggest.js?v=165",
       "./js/drummachine.js": "./js/drummachine.js?v=165",
       "./js/slicer.js": "./js/slicer.js?v=165",
+      "./js/masking.js": "./js/masking.js?v=165",
       "./js/stepseq.js": "./js/stepseq.js?v=165",
       "./js/tr808.js": "./js/tr808.js?v=165",
       "./js/tr909.js": "./js/tr909.js?v=165",
