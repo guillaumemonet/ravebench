@@ -190,9 +190,10 @@ async function main() {
       if (r.error) console.log(`    ! ${r.error}`);
     }
   }));
-  // Tests restés sans aucune vérification jusqu'au délai (page ouverte, mais bloquée avant le test) : un second essai,
-  // seul (sans l'autre navigateur en parallèle). Un test qui échoue à une vérification n'est pas rejoué.
-  for (const r of results.filter(x => !x.ok && !x.checks.length && /délai/.test(x.error ?? ''))) {
+  // Tests restés sans aucune vérification (délai dépassé, ou page figée : ouverte mais bloquée avant le test, ce qui arrive
+  // sur GitHub au démarrage de l'application) : un second essai, seul (sans l'autre navigateur en parallèle). Un test qui
+  // échoue à une vérification n'est pas rejoué.
+  for (const r of results.filter(x => !x.ok && !x.checks.length && /délai|figée/.test(x.error ?? ''))) {
     const again = await runSpec(r.spec, port, waiters);
     console.log(`${again.ok ? '✓' : '✗'} ${r.spec.replace('.test.js', '')}  (second essai : ${again.checks.length} vérif., ${again.secs} s)`);
     for (const c of again.checks.filter(c => !c.ok)) console.log(`    ✗ ${c.msg}${c.detail ? ` — ${c.detail}` : ''}`);
