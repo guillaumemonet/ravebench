@@ -1250,3 +1250,5 @@ header #panic:hover { filter: brightness(1.15); }
 .mask-grid .mask-top { font-weight: 700; }
 .mask-grid .mask-low, .mask-grid .mask-idle td, .mask-grid .mask-idle th { opacity: .45; }
 .mask-sum { margin: 8px 0 0; padding-left: 18px; }
+.mm-duck { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mm-duck button { font-size: .85em; }

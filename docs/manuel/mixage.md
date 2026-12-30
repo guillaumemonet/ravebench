@@ -36,6 +36,8 @@ Chaque voie a des effets d'insert (**+ FX**, jusqu'à 4, appliqués dans l'ordre
 
 Double-clic sur un réglage pour le remettre à zéro. Sur l'APC, **Maj + bouton de piste 1 / 2 / 3 / 4** transforme les potentiomètres en volumes / panoramiques / envois delay / envois reverb du mixeur : K1 = Pads, K2 = Synthé, K3 = TR-909, K4 = Timeline, K5 = TB-303, K6 = Platines, K7 = Synthé à oscillateurs, K8 = volume général. Les réglages du mixeur sont sauvegardés et inclus dans les exports de session.
 
+**Retours qui s'effacent pendant le jeu** : sous les potentiomètres des effets globaux, **Le delay s'efface pendant le jeu** et **La reverb s'efface pendant le jeu**. Le retour de l'effet baisse de 10 dB tant que ce qui lui est envoyé joue, et revient en 0,4 s environ dans les silences : les échos et la queue de reverb remplissent les trous sans brouiller les notes (le delay et la reverb restent présents sans noyer un lead rapide). Désactivés par défaut ; enregistrés avec le projet et rendus dans l'export. Dans un stem, le retour s'efface sur ce que la piste envoie elle-même (dans le mix, sur la somme de tous les envois).
+
 ### Sidechain
 
 En haut de la fenêtre de la table de mixage. Quand il est **Activé**, chaque kick fait baisser le **synthé** et le **synthé à oscillateurs** (clavier, blocs de notes et d'accords), la **TB-303** et les **sons mélodiques** (pads et blocs de la timeline des catégories Basses, Leads, Stabs / claviers, Nappes / cordes et Voix), qui remontent ensuite en douceur : le morceau respire avec le kick. Les kicks et la batterie ne sont jamais baissés.

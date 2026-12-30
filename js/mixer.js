@@ -28,7 +28,7 @@ export const DUCK_PARAMS = {
   band: [0, 1, 1, 0], lo: [20, 20000, 1, 200], hi: [20, 20000, 1, 2000],
 };
 export const DUCK_BUS = 64;   // source = DUCK_BUS + n : le bus n
-const DUCK_WORKLET = 'js/duck-worklet.js?v=1';
+const DUCK_WORKLET = 'js/duck-worklet.js?v=2';
 const duckModules = new WeakMap(), duckReady = new WeakSet();
 export function loadDuckWorklet(ctx) {
   if (!duckModules.has(ctx)) duckModules.set(ctx, ctx.audioWorklet.addModule(DUCK_WORKLET).then(() => { duckReady.add(ctx); }));
@@ -122,12 +122,14 @@ const cutoffHz = pos => 40 * Math.pow(500, pos);   // 40 Hz .. 20 kHz
 export function defaultMixState() {
   return {
     channels: Object.fromEntries(CHANNELS.map(id => [id, { vol: UNITY, pan: 0.5, delay: 0, reverb: 0, mute: false, solo: false, fx: [] }])),
+    sendDuck: { dly: false, rev: false },   // retours delay / reverb qui s'effacent pendant le jeu (Engine.setSendDuck)
   };
 }
 
 export function mergeMixState(saved) {
   const base = defaultMixState();
   for (const id of CHANNELS) Object.assign(base.channels[id], saved?.channels?.[id]);
+  base.sendDuck = { dly: !!saved?.sendDuck?.dly, rev: !!saved?.sendDuck?.rev };
   return base;
 }
 
@@ -420,6 +422,7 @@ export class Mixer {
     const chans = this.st.channels;
     const solo = CHANNELS.some(id => chans[id].solo);
     for (const id of CHANNELS) this.strips[id].apply(chans[id], chans[id].mute || (solo && !chans[id].solo));
+    this.engine.setSendDuck?.(this.st.sendDuck);
   }
 
   rebuild(id) { this.strips[id].rebuild(this.st.channels[id].fx); }

@@ -1,10 +1,11 @@
 // Baisse commandée par une autre piste (insert « duck »), dans le fil audio : entrée 0 = le son de la piste, entrée 1 = le
-// son de la piste ou du bus source. Le niveau de crête de la source est suivi (attaque, relâche) ; de -40 dBFS à -20 dBFS,
-// la baisse passe de 0 à la profondeur (pleine baisse dès que la source joue franchement). Avec une bande, seule la plage
+// son de la piste ou du bus source. Le niveau de crête de la source est suivi de près (relâche de 20 ms) ; de -40 dBFS à
+// -20 dBFS, la baisse visée passe de 0 à la profondeur (pleine baisse dès que la source joue franchement). La baisse
+// (en dB) rejoint la baisse visée avec l'attaque quand elle se creuse, avec la relâche quand elle remonte. Avec une bande, seule la plage
 // [de, à] du son est baissée : son = son + bande × (gain − 1) (bande : passe-haut puis passe-bas du 2e ordre).
 // Réglages : paramètres audio (automatisables). Même calcul en direct et à l'export (aucun hasard, aucune horloge).
 
-const FLOOR = -40, SPAN = 20;
+const FLOOR = -40, SPAN = 20, PEAK_REL = 0.02;
 
 function coefs(type, f, sr) {
   const w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, cs = Math.cos(w), al = Math.sin(w) / (2 * Math.SQRT1_2), a0 = 1 + al;
@@ -27,6 +28,7 @@ class DuckProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.env = 0;
+    this.gr = 0;                                           // baisse en cours (dB)
     this.f = null;                                         // [lo, hi] des coefficients en place
     this.st = [new Float64Array(8), new Float64Array(8)];  // états des filtres de la bande, par canal
   }
@@ -34,21 +36,23 @@ class DuckProcessor extends AudioWorkletProcessor {
   process(inputs, outputs, params) {
     const x = inputs[0], sc = inputs[1], y = outputs[0], n = y[0].length;
     const atk = Math.exp(-1 / (params.attack[0] * 0.001 * sampleRate)), rel = Math.exp(-1 / (params.release[0] * 0.001 * sampleRate));
-    const depth = params.depth[0], band = params.band[0] >= 0.5;
+    const depth = params.depth[0], band = params.band[0] >= 0.5, pk = Math.exp(-1 / (PEAK_REL * sampleRate));
     let lo = params.lo[0], hi = params.hi[0];
     if (lo > hi) [lo, hi] = [hi, lo];
     if (band && (!this.f || this.f[0] !== lo || this.f[1] !== hi)) { this.f = [lo, hi]; this.hp = coefs('hp', lo, sampleRate); this.lp = coefs('lp', hi, sampleRate); }
     const gains = this.gains ??= new Float32Array(n);
-    let env = this.env;
+    let env = this.env, gr = this.gr;
     for (let i = 0; i < n; i++) {
       let lvl = 0;
       for (let c = 0; c < sc.length; c++) { const v = Math.abs(sc[c][i]); if (v > lvl) lvl = v; }
-      env = lvl > env ? atk * env + (1 - atk) * lvl : rel * env + (1 - rel) * lvl;
+      env = lvl > env ? lvl : pk * env + (1 - pk) * lvl;
       const db = env > 1e-6 ? 20 * Math.log10(env) : -120;
-      const amt = db <= FLOOR ? 0 : db >= FLOOR + SPAN ? 1 : (db - FLOOR) / SPAN;
-      gains[i] = amt > 0 ? Math.pow(10, -depth * amt / 20) : 1;
+      const want = depth * (db <= FLOOR ? 0 : db >= FLOOR + SPAN ? 1 : (db - FLOOR) / SPAN);
+      gr = want > gr ? atk * gr + (1 - atk) * want : rel * gr + (1 - rel) * want;
+      gains[i] = gr > 1e-4 ? Math.pow(10, -gr / 20) : 1;
     }
     this.env = env;
+    this.gr = gr;
     for (let c = 0; c < y.length; c++) {
       const src = x[Math.min(c, x.length - 1)], out = y[c];
       if (!src) { out.fill(0); continue; }

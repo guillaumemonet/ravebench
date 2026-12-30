@@ -9,6 +9,7 @@ import { buildAmp } from './amp.js';
 import { loadDuckWorklet } from './mixer.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
+const SEND_DUCK = { depth: 10, attack: 20, release: 400 };   // retours qui s'effacent : -10 dB, remontée en 0,4 s
 
 const PAD_DEFS = Object.fromEntries(PAGES.pad.params.map(d => [d.id, d]));
 const midiToFreq = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -242,6 +243,8 @@ export class Engine {
     const dTone = band('lowpass', 4500, 0.7);
     this.delayIn.connect(this.delay).connect(dTone).connect(this.delayFb).connect(this.delay);
     dTone.connect(this.master);
+    this.delayOut = dTone;
+    this.sendDucks = { dly: null, rev: null };
 
     this.reverbIn = gain();
     this.reverb = ctx.createConvolver();
@@ -343,6 +346,31 @@ export class Engine {
   }
 
   resume() { return this.ctx.resume(); }
+
+  // Retours delay / reverb qui s'effacent pendant le jeu : le retour baisse tant que ce qui y est envoyé joue, et
+  // revient dans les silences (les échos et la queue de reverb remplissent les trous sans brouiller les notes).
+  // Même processeur que la baisse par une autre piste (js/duck-worklet.js), commandé par l'entrée de l'effet.
+  setSendDuck(s) {
+    for (const k of ['dly', 'rev']) {
+      const on = !!s?.[k], out = k === 'dly' ? this.delayOut : this.reverb, key = k === 'dly' ? this.delayIn : this.reverbIn;
+      let d = this.sendDucks[k];
+      if (on === !!d) continue;
+      if (on) {
+        try { d = new AudioWorkletNode(this.ctx, 'gk-duck', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2] }); } catch { continue; }   // module pas encore chargé
+        for (const [p, v] of Object.entries(SEND_DUCK)) d.parameters.get(p).value = v;
+        out.disconnect(this.master);
+        out.connect(d).connect(this.master);
+        key.connect(d, 0, 1);
+        this.sendDucks[k] = d;
+      } else {
+        out.disconnect(d);
+        key.disconnect(d);
+        d.disconnect();
+        out.connect(this.master);
+        this.sendDucks[k] = null;
+      }
+    }
+  }
 
   // Branche le limiteur et le compteur de sonie (module du fil audio, chargé une fois par contexte).
   async initMaster() {

@@ -36,6 +36,8 @@ Each channel has insert effects (**+ FX**, up to 4, applied in order), reverb an
 
 Double-click a control to reset it. On the APC, **Shift + track button 1 / 2 / 3 / 4** turns the knobs into the mixer's volumes / pans / delay sends / reverb sends: K1 = Pads, K2 = Synth, K3 = TR-909, K4 = Timeline, K5 = TB-303, K6 = Decks, K7 = Oscillator synth, K8 = master volume. The mixer settings are saved and included in session exports.
 
+**Returns that step back while playing**: under the global effect knobs, **Delay steps back while playing** and **Reverb steps back while playing**. The effect return goes down by 10 dB while what is sent to it plays, and comes back in about 0.4 s in the gaps: the echoes and the reverb tail fill the holes without blurring the notes (the delay and reverb stay present without drowning a fast lead). Off by default; saved with the project and rendered in the export. In a stem, the return steps back on what the track itself sends (in the mix, on the sum of all sends).
+
 ### Sidechain
 
 At the top of the mixer window. When it is **On**, every kick ducks the **synth** and the **oscillator synth** (keyboard, note and chord blocks), the **TB-303** and the **melodic sounds** (pads and timeline blocks in the Bass, Leads, Stabs / keys, Pads / strings and Voices categories), which then come back up smoothly: the track breathes with the kick. Kicks and drums are never ducked.

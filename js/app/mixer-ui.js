@@ -21,6 +21,15 @@ export const DEFAULT_FIELD = { vol: 0.75, pan: 0.5, delay: 0, reverb: 0 };
 export function fieldFmt(field, id, v) { return mixKnobDefs(field).find(d => d.ch === id).fmt(v); }
 
 export function buildMixer() {
+  // Retours delay / reverb qui s'effacent pendant le jeu.
+  for (const k of ['dly', 'rev']) {
+    $(`#duck-${k}`).addEventListener('click', () => {
+      state.mix.sendDuck[k] = !state.mix.sendDuck[k];
+      mixer.update();
+      renderMixer();
+      save();
+    });
+  }
   const wrap = $('#mixer');
   for (const id of CHANNELS) {
     const el = document.createElement('div');
@@ -88,6 +97,10 @@ export function renderStrip(id) {
 }
 
 export function renderMixer() {
+  for (const k of ['dly', 'rev']) {
+    const b = $(`#duck-${k}`), on = !!state.mix.sendDuck?.[k];
+    if (b) { b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }
+  }
   if (!stripEls.master) return;
   for (const id of CHANNELS) renderStrip(id);
   if (patch) renderMixerDest();
