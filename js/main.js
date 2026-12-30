@@ -185,6 +185,10 @@ async function start() {
   timeline.warpOf = (clip, buf, rate) => (needsWarp(clip, rate) ? warpedBuffer(clip, buf, rate) : null);   // « Garder la hauteur »
   sidechain.tl.connect(mixer.input('tl'));
   timeline.duckOutput = sidechain.tl;
+  // Bus baissés par les kicks, pour la part du sidechain propre à chaque piste.
+  for (const n of [engine.synthIn, engine.synthPost, oscSynth.out]) sidechain.register(n, 'synth');
+  for (const n of [sidechain.tl, sidechain.pads]) sidechain.register(n, 'sample');
+  timeline.sidechain = sidechain;
   timeline.isDucked = clip => isDuckedSound(clip.sampleId, clip.cat) && !clip.kickBeats;
   timeline.isKickPad = pad => padCat(pad) === 'kick' && !soundKicks(pad.sampleId);
   timeline.kicksOf = clipKicks;

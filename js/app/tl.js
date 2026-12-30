@@ -375,8 +375,9 @@ export const TRACK_KNOBS = [
   { id: 'dly', min: 0, max: 1, def: 0, fmt: v => `${Math.round(v * 100)}%` },
   { id: 'rev', min: 0, max: 1, def: 0, fmt: v => `${Math.round(v * 100)}%` },
   { id: 'drive', min: 0, max: 1, def: 0, fmt: v => `${Math.round(v * 100)}%` },
+  { id: 'sc', min: 0, max: 1, def: 1, fmt: v => `${Math.round(v * 100)}%` },   // part du sidechain des kicks reçue par la piste
 ];
-export const FROZEN_KNOBS = ['lp', 'hp', 'drive'];   // réglages figés dans le son d'une piste gelée
+export const FROZEN_KNOBS = ['lp', 'hp', 'drive', 'sc'];   // réglages figés dans le son d'une piste gelée
 export const trackTouched = tr => tr.inserts?.length > 0 || TRACK_KNOBS.some(d => Math.abs((tr[d.id] ?? d.def) - d.def) > 1e-6);
 
 export function openTrackKnobs(i, anchor) {
@@ -489,7 +490,7 @@ export function openTrackKnobs(i, anchor) {
   // Effets d'insert de la piste : toujours actifs (les blocs d'effet, eux, n'agissent que pendant leur durée).
   renderInsertRack(box.querySelector('.track-inserts .fx-list'), box.querySelector('.track-inserts .fx-add'), () => tr.inserts,
     { max: MAX_INSERTS, rebuild: () => { timeline.rebuildInserts(i); renderTrackHeads(); }, update: k => timeline.updateInsert(i, k),
-      node: k => [...(timeline.strips.get(i)?.values() ?? [])].find(s => !s.bare)?.inserts[k] });
+      node: k => [...(timeline.strips.get(i)?.values() ?? [])].find(s => !s.bare)?.inserts[k], owner: { track: i } });
   render.forEach(f => f());
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();

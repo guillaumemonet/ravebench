@@ -3,7 +3,7 @@ import { Engine } from '../audio.js';
 import { KickSynth, prepareKickClips } from '../kicksynth.js';
 import { measureLoudness } from '../lufs.js';
 import { t } from '../i18n.js';
-import { Mixer, defaultMixState } from '../mixer.js';
+import { DUCK_BUS, Mixer, defaultMixState } from '../mixer.js';
 import { OscSynth } from '../osc.js';
 import { Patch, defaultPatch } from '../patch.js';
 import { presetById } from '../presets.js';
@@ -102,8 +102,14 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   os.out.connect(sc.osc).connect(m.input('osc'));
   e.padOut = pad => (isDuckedSound(pad.sampleId, padCat(pad)) ? sc.pads : e.padBus);
   const ks = new KickSynth(octx, e.padBus);
+  for (const n of [e.synthIn, e.synthPost, os.out]) sc.register(n, 'synth');
+  for (const n of [sc.tl, sc.pads]) sc.register(n, 'sample');
   // Ce qu'on entend (muet / solo), ou une seule piste pour un stem.
-  const tracks = state.tl.tracks.map((tr, i) => ({ ...tr, solo: false, mute: onlyTrack !== null && !solo ? i !== onlyTrack : !trackAudible(state.tl.tracks, i, state.tl.buses) }));
+  // Stem : les autres pistes entendues dans le mix sont coupées, mais leurs kicks font pomper le sidechain comme dans le mix.
+  const tracks = state.tl.tracks.map((tr, i) => {
+    const heard = trackAudible(state.tl.tracks, i, state.tl.buses);
+    return onlyTrack !== null && !solo ? { ...tr, solo: false, mute: i !== onlyTrack, stemKicks: heard } : { ...tr, solo: false, mute: !heard };
+  });
   if (solo) {
     // Piste gelée / rendue : réglages en direct neutres, sans bus ; seuls ses blocs `opts.clips` s'il y en a.
     const tr = state.tl.tracks[onlyTrack];
@@ -117,11 +123,18 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   const tlState = { ...state.tl, tracks, buses };
   const tl = new Timeline(e, () => tlState, clipBuffer, m.input('tl'));
   Object.assign(tl, {
-    getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl,
+    getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
     onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push((time - EXPORT_LEAD) / bd); },
   });
-  if (solo) tl.frozenOf = i => (i === onlyTrack ? null : { buf: null });   // les autres pistes : leurs kicks seulement
+  if (solo) {
+    // Les autres pistes : leurs kicks seulement ; celles qui commandent une baisse (insert « duck ») de la piste jouent,
+    // muettes, pour que la baisse soit dans le son rendu.
+    const keys = new Set(tracks[onlyTrack].inserts.filter(f => f.type === 'duck' && f.p.src >= 0).map(f => f.p.src));
+    const feeds = new Set(state.tl.tracks.map((tr, i) => (i !== onlyTrack && (keys.has(i) || (tr.bus !== null && keys.has(DUCK_BUS + tr.bus))) ? i : -1)).filter(i => i >= 0));
+    tl.frozenOf = i => (i === onlyTrack || feeds.has(i) ? null : { buf: null });
+    tl.hush = i => feeds.has(i);
+  }
   // Lecture linéaire du début à la fin, sans boucle ; toutes les fins de notes programmées d'un coup.
   tl.recording = true;
   tl.playing = true;

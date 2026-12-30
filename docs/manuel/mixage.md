@@ -46,6 +46,16 @@ En haut de la fenêtre de la table de mixage. Quand il est **Activé**, chaque k
 - **Profondeur** (de combien le son baisse) et **Relâche** (le temps qu'il met à remonter) ; double-clic pour revenir à la valeur par défaut.
 - **Baisse** : choisissez le synthé, les sons mélodiques, ou les deux. Le témoin montre la baisse en temps réel.
 - La baisse est programmée à l'instant exact de chaque kick (sur l'horloge audio), et non détectée après coup : aucun retard, et elle reste calée à n'importe quel tempo.
+- **Piste par piste** : le potentiomètre **Sidechain** d'une piste de la timeline dose la part de la baisse qu'elle reçoit : 100 % (par défaut) = toute la profondeur, 50 % = moitié moins, 0 % = la piste ne pompe plus (une nappe qui doit rester posée pendant que la basse respire).
+
+### Baisse par une autre piste
+
+L'effet d'insert **Baisse (par une autre piste)**, sur une piste ou un bus de la timeline, fait baisser ce son quand une autre piste joue : la guitare se retire quand la voix chante, la nappe laisse passer la basse. Le niveau de la source est suivi en continu : la baisse commence vers −40 dBFS et atteint la profondeur choisie dès que la source joue franchement (−20 dBFS).
+
+- **Source** : une autre piste, ou un bus (la somme de ses pistes). Le son de la source est pris après son volume, avant son bouton muet : une source coupée commande toujours la baisse, et le stem d'une piste baissée contient la même baisse que le mix.
+- **Profondeur** (0 à 24 dB), **Attaque** (1 à 200 ms, la vitesse de la baisse) et **Relâche** (10 ms à 1 s, la remontée).
+- **Baisser** : **Tout le son**, ou **Une bande** : seule la plage **De** … **À** est baissée (par exemple 200 Hz – 2 kHz : la guitare garde ses graves et son brillant, seule la partie qui masque la voix se retire).
+- Sans source choisie, l'effet ne fait rien. Il est rendu dans l'export, les stems, le gel et le rendu en audio d'une piste (les pistes sources y jouent, muettes).
 
 ### Bus
 

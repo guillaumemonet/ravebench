@@ -6,6 +6,7 @@ import { CLIP_PARAMS, OTT_PARAMS, STEREO_PARAMS, buildClipper, buildOtt, buildSt
 import { rng } from './rng.js';
 import { stringBuffer, STRING_KINDS, VARIANTS } from './guitar.js';
 import { buildAmp } from './amp.js';
+import { loadDuckWorklet } from './mixer.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
 
@@ -346,6 +347,7 @@ export class Engine {
   // Branche le limiteur et le compteur de sonie (module du fil audio, chargé une fois par contexte).
   async initMaster() {
     try { await loadOttWorklet(this.ctx); } catch (err) { console.warn('Compression multibande indisponible', err); }
+    try { await loadDuckWorklet(this.ctx); } catch (err) { console.warn('Baisse par une autre piste indisponible', err); }
     try {
       await this.ctx.audioWorklet.addModule(MASTER_WORKLET);
       const node = new AudioWorkletNode(this.ctx, 'gk-master', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],

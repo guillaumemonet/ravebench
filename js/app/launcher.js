@@ -54,7 +54,7 @@ function startPlayer(c, row, at) {
   const st = { bars: beats / BEATS_PER_BAR, loop: true, playhead: 0, tracks: [{ ...track, mute: false, solo: false, bus: null, auto: {}, clips: [one], fx: [] }], buses: [] };
   const tl = new Timeline(engine, () => st, clipBuffer, mixer.input('tl'));
   Object.assign(tl, { getPad: timeline.getPad, padKey, getPatch: presetPatch, getOsc: x => oscFor(x, oscSynth), getKick: x => ({ synth: kickSynth, values: x.kick }), keyPrefix: `ln${c}:`,
-    duckOutput: timeline.duckOutput, isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: timeline.kicksOf, onKick: timeline.onKick, warpOf: timeline.warpOf });
+    duckOutput: timeline.duckOutput, isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: timeline.kicksOf, onKick: timeline.onKick, warpOf: timeline.warpOf, sidechain: timeline.sidechain });
   const keep = engine.origin;
   tl.play(0, at);
   if (keep !== null && (timeline.playing || engine.seqRunning)) engine.origin = keep;   // la grille de la timeline et de la 909 reste la leur

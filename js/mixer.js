@@ -21,8 +21,21 @@ export const PEQ_PARAMS = {
   ...Object.fromEntries([[100, 1], [400, 0], [2500, 0], [8000, 2]].flatMap(([f, sh], k) => [
     [`f${k + 1}`, [20, 20000, 1, f]], [`g${k + 1}`, [-15, 15, 0.5, 0]], [`q${k + 1}`, [0.3, 10, 0.05, 0.7]], [`t${k + 1}`, [0, 2, 1, sh]]])),
 };
+// Baisse commandée par une autre piste (js/duck-worklet.js) : source (-1 = aucune, 0 à 63 = piste, 64 à 71 = bus A à H),
+// profondeur (dB), attaque et relâche (ms), bande (0 = tout le son, 1 = seulement de `lo` à `hi`).
+export const DUCK_PARAMS = {
+  src: [-1, 71, 1, -1], depth: [0, 24, 0.5, 6], attack: [1, 200, 1, 10], release: [10, 1000, 5, 150],
+  band: [0, 1, 1, 0], lo: [20, 20000, 1, 200], hi: [20, 20000, 1, 2000],
+};
+export const DUCK_BUS = 64;   // source = DUCK_BUS + n : le bus n
+const DUCK_WORKLET = 'js/duck-worklet.js?v=1';
+const duckModules = new WeakMap(), duckReady = new WeakSet();
+export function loadDuckWorklet(ctx) {
+  if (!duckModules.has(ctx)) duckModules.set(ctx, ctx.audioWorklet.addModule(DUCK_WORKLET).then(() => { duckReady.add(ctx); }));
+  return duckModules.get(ctx);
+}
 // Réglages de fréquence (curseurs et automation sur une échelle logarithmique).
-export const FX_LOG = { peq: new Set(['hpf', 'lpf', 'f1', 'f2', 'f3', 'f4']) };
+export const FX_LOG = { peq: new Set(['hpf', 'lpf', 'f1', 'f2', 'f3', 'f4']), duck: new Set(['lo', 'hi']) };
 const BUTTER4 = [0.5412, 1.3066];   // Q des deux filtres d'une pente de 24 dB par octave (Butterworth d'ordre 4)
 
 // Étages de l'égaliseur paramétrique qui agissent (les autres ne sont pas branchés : ils ne coûtent rien) :
@@ -62,7 +75,10 @@ export const FX_TYPES = {
   stereo: STEREO_PARAMS,   // graves en mono et largeur
   amp: AMP_PARAMS,         // ampli de guitare (js/amp.js) : gain, graves, médiums, aigus, présence, niveau, baffle
   peq: PEQ_PARAMS,         // égaliseur paramétrique : coupe-bas, coupe-haut, 4 bandes
+  duck: DUCK_PARAMS,       // baisse commandée par une autre piste ou un bus (pistes et bus de la timeline seulement)
 };
+// Effets propres aux pistes et aux bus de la timeline (absents des voies de la table de mixage).
+export const TRACK_ONLY_FX = ['duck'];
 // Effets d'insert valides (anciennes sauvegardes, fichiers) : type connu, réglages dans leurs bornes.
 export function cleanInsert(fx) {
   const def = FX_TYPES[fx?.type];
@@ -115,6 +131,12 @@ export function fxParamLabel(type, key, v, p = {}) {
     if (c === 'g') return `${v > 0 ? '+' : ''}${v} dB`;
     if (c === 'q') return v.toFixed(2);
     if (c === 't') return t(`fx.peq.t.${Math.round(v)}`);
+  }
+  if (type === 'duck') {
+    if (key === 'depth') return v ? `−${v} dB` : '0 dB';
+    if (key === 'attack' || key === 'release') return `${Math.round(v)} ms`;
+    if (key === 'band') return t(v ? 'fx.duck.bandOn' : 'fx.duck.bandOff');
+    if (key === 'lo' || key === 'hi') return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz` : `${Math.round(v)} Hz`;
   }
   if (type === 'ott' || type === 'clip' || type === 'stereo') return `${Math.round(v)}%`;
   return pct(v);
@@ -218,6 +240,37 @@ export function buildInsert(ctx, fx) {
         prev.connect(output);
       } };
       return node;
+    }
+    case 'duck': {
+      // `side` reçoit le son de la source (branché par la timeline). Sans source : passage direct, rien n'est calculé.
+      const side = ctx.createGain();
+      let work = null, on = false, last = null, first = true;
+      const wire = () => {
+        const want = !!work && !!last && last.src >= 0;
+        if (want === on) return;
+        on = want;
+        input.disconnect();
+        work?.disconnect();
+        if (want) input.connect(work).connect(output); else input.connect(output);
+      };
+      const apply = p => {
+        if (!work) return;
+        for (const k of ['depth', 'attack', 'release', 'band', 'lo', 'hi']) {
+          const a = work.parameters.get(k);
+          if (first || ctx.currentTime === 0) a.value = p[k]; else a.setTargetAtTime(p[k], now(), 0.02);
+        }
+        first = false;
+      };
+      const make = () => {
+        work = new AudioWorkletNode(ctx, 'gk-duck', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2] });
+        side.connect(work, 0, 1);
+        if (last) apply(last);
+        wire();
+      };
+      input.connect(output);
+      if (duckReady.has(ctx)) make();
+      else loadDuckWorklet(ctx).then(make, err => console.warn('Baisse par une autre piste indisponible', err));
+      return { input, output, side, params: () => (work ? work.parameters : null), update(p) { last = p; apply(p); wire(); } };
     }
     case 'ott': case 'clip': case 'stereo': case 'amp': {
       const node = (fx.type === 'ott' ? buildOtt : fx.type === 'clip' ? buildClipper : fx.type === 'amp' ? buildAmp : buildStereo)(ctx);

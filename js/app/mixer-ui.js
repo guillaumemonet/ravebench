@@ -1,6 +1,6 @@
 // Fenêtre de la table de mixage.
 import { t } from '../i18n.js';
-import { CHANNELS, MAX_FX, MIX_FIELDS, mixKnobDefs } from '../mixer.js';
+import { CHANNELS, MAX_FX, MIX_FIELDS, TRACK_ONLY_FX, mixKnobDefs } from '../mixer.js';
 import { PAGES, toValue } from '../params.js';
 import { everyFrame } from '../ticker.js';
 import { $, engine, mixer, patch, state, wm } from './core.js';
@@ -29,7 +29,7 @@ export function buildMixer() {
       <div class="strip-name">${t(`mix.ch.${id}`)}</div>
       <div class="strip-dest" title="${t('patch.destTitle')}"></div>
       <div class="fx-list"></div>
-      <select class="fx-add"><option value="">${t('mix.addFx')}</option>${fxOptions()}</select>
+      <select class="fx-add"><option value="">${t('mix.addFx')}</option>${fxOptions(TRACK_ONLY_FX)}</select>
       ${['reverb', 'delay', 'pan'].map(f => `<label class="send"><span>${t(`mix.${f}`)}</span><input type="range" min="0" max="1" step="0.01" data-field="${f}"><em></em></label>`).join('')}
       <div class="fader"><canvas class="vu" width="6" height="150"></canvas><input type="range" min="0" max="1" step="0.005" data-field="vol" orient="vertical"></div>
       <div class="db"></div>

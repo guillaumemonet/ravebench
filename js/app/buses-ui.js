@@ -85,7 +85,7 @@ export function renderBus(b) {
   list.title = list.textContent;
   renderInsertRack(el.querySelector('.fx-list'), el.querySelector('.fx-add'), () => state.tl.buses[b].inserts,
     { max: MAX_INSERTS, rebuild: () => timeline.rebuildBusInserts(b), update: k => timeline.updateBusInsert(b, k),
-      node: k => [...(timeline.busChains.get(b)?.values() ?? [])][0]?.inserts[k] });
+      node: k => [...(timeline.busChains.get(b)?.values() ?? [])][0]?.inserts[k], owner: { bus: b } });
 }
 
 export function renderBuses() {

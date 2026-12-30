@@ -52,6 +52,9 @@ export class Sidechain {
     this.sampleAmt.connect(this.pads.gain);
     this.sampleAmt.connect(this.tl.gain);
     this.sampleAmt.connect(this.acid.gain);
+    // Bus baissés, par sorte : 'synth' (synthé, synthé à oscillateurs) ou 'sample' (pads, blocs audio). La timeline y lit
+    // la baisse appliquée (shaper × réglage, de -profondeur à 0) pour doser le sidechain piste par piste.
+    this.kinds = new WeakMap();
     this.pending = new Set();
     this.onKick = () => {};             // chaque kick (visualiseur) ; branché par l'application
     this.isRunning = () => false;       // la grille tourne (timeline, 909, boucle) ; branché par l'application
@@ -63,6 +66,9 @@ export class Sidechain {
   }
 
   get st() { return this.getState(); }
+  // Un nœud qui mène à un bus baissé : register(engine.synthIn, 'synth')… ; amountFor(nœud) -> signal de la baisse (ou null).
+  register(node, kind) { if (node) this.kinds.set(node, kind); }
+  amountFor(node) { const k = node && this.kinds.get(node); return k === 'synth' ? this.synthAmt : k === 'sample' ? this.sampleAmt : null; }
 
   // Réglages : profondeur (courbe du façonneur), relâche (forme de l'enveloppe), bus visés.
   apply() {

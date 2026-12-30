@@ -46,6 +46,16 @@ At the top of the mixer window. When it is **On**, every kick ducks the **synth*
 - **Depth** (how far the sound goes down) and **Release** (how long it takes to come back up); double-click to reset.
 - **Ducks**: choose the synth, the melodic sounds, or both. The meter shows the ducking in real time.
 - The ducking is scheduled at the exact time of each kick (on the audio clock), not detected afterwards: no delay, and it stays in time at any tempo.
+- **Track by track**: the **Sidechain** knob of a timeline track sets how much of the ducking it gets: 100 % (default) = the full depth, 50 % = half as much, 0 % = the track no longer pumps (a pad that should stay put while the bass breathes).
+
+### Ducking by another track
+
+The **Ducking (by another track)** insert effect, on a timeline track or bus, lowers that sound when another track plays: the guitar steps back when the vocal sings, the pad makes room for the bass. The level of the source is followed continuously: the ducking starts around −40 dBFS and reaches the chosen depth as soon as the source plays clearly (−20 dBFS).
+
+- **Source**: another track, or a bus (the sum of its tracks). The source is taken after its volume, before its mute button: a muted source still drives the ducking, and the stem of a ducked track holds the same ducking as the mix.
+- **Depth** (0 to 24 dB), **Attack** (1 to 200 ms, how fast it goes down) and **Release** (10 ms to 1 s, how fast it comes back).
+- **Lowered**: **Whole sound**, or **One band**: only the range **From** … **To** goes down (for example 200 Hz – 2 kHz: the guitar keeps its lows and its sparkle, only the part that masks the vocal steps back).
+- With no source chosen, the effect does nothing. It is rendered in the export, the stems, the freeze and the render to audio of a track (the source tracks play there, muted).
 
 ### Buses
 

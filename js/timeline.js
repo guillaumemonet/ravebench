@@ -11,7 +11,7 @@
 import { TrackChain, cleanFx } from './trackfx.js';
 import { clipEvents, monoLine, tunedNote } from './notes.js';
 import { SampleSynth, sampleVoice } from './sampler.js';
-import { buildInsert, cleanInsert } from './mixer.js';
+import { DUCK_BUS, buildInsert, cleanInsert } from './mixer.js';
 import { hashSeed } from './rng.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
@@ -27,7 +27,8 @@ const FROZEN_CLIP = { loop: false };   // son rendu d'une piste gelée : lu comm
 const LOOKAHEAD = 1.5, LOOKAHEAD_VISIBLE = 0.4;
 const lookahead = () => (typeof document !== 'undefined' && !document.hidden ? LOOKAHEAD_VISIBLE : LOOKAHEAD);
 // Réglages d'une piste (ses potentiomètres) : volume, panoramique, filtres passe-bas / passe-haut, envois delay et reverb.
-export const TRACK_DEFAULTS = { vol: 1, pan: 0, lp: 20000, hp: 20, dly: 0, rev: 0, drive: 0 };
+// sc : part du sidechain des kicks reçue par la piste (1 = toute la profondeur réglée dans le sidechain, 0 = aucune).
+export const TRACK_DEFAULTS = { vol: 1, pan: 0, lp: 20000, hp: 20, dly: 0, rev: 0, drive: 0, sc: 1 };
 const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 // Instruments qu'une piste peut enregistrer (null = « Auto » : le choix « Enregistrer » de la barre de la timeline).
 export const REC_SOURCES = ['pads', 'seq', 'synth', 'osc', 'tr', 'tr8', 'acid', 'decks', 'input'];
@@ -48,6 +49,18 @@ const SQUARE_CURVE = Float32Array.from({ length: 1025 }, (_, i) => (i / 512 - 1)
 export function driveGains(a) {
   const k = 1 + 60 * a * a, w = Math.min(1, a / 0.02), trim = 1 - a * 0.35;   // trim : la saturation monte le niveau
   return { pre: k / TUBE_K, post: (w * trim) / (Math.tanh(k) + 0.1 * a), sq: 0.1 * a, dry: (1 - w) * trim };
+}
+// Courbe de la part du sidechain d'une piste (voir Timeline.wireScComp) : entrée δ (de -1 à 0), sortie c = (1 - f)·(-δ)/(1 + δ),
+// bornée (δ proche de -1 : le bus est presque coupé, rien ne peut le rattraper). Impaire en longueur : 0 tombe sur un point.
+const scCurves = new Map();
+function scCompCurve(f) {
+  const key = Math.round(f * 1000);
+  if (!scCurves.has(key)) {
+    const n = 4097, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = x >= 0 ? 0 : Math.min(30, (1 - f) * (-x) / Math.max(1e-6, 1 + x)); }
+    scCurves.set(key, c);
+  }
+  return scCurves.get(key);
 }
 export const autoValue = (id, v) => { const d = AUTO_PARAMS[id]; return d.exp ? d.min * Math.pow(d.max / d.min, v) : d.min + (d.max - d.min) * v; };
 export const autoPos = (id, x) => { const d = AUTO_PARAMS[id]; return d.exp ? Math.log(x / d.min) / Math.log(d.max / d.min) : (x - d.min) / (d.max - d.min); };
@@ -103,7 +116,7 @@ export function cleanTrack(tr) {
     clips: Array.isArray(tr?.clips) ? tr.clips : [],
     fx: Array.isArray(tr?.fx) ? tr.fx.map(cleanFx).filter(Boolean) : [],
     vol: num(tr?.vol, 0, 1.5, 1), pan: num(tr?.pan, -1, 1, 0), lp: num(tr?.lp, 200, 20000, 20000), hp: num(tr?.hp, 20, 2000, 20),
-    dly: num(tr?.dly, 0, 1, 0), rev: num(tr?.rev, 0, 1, 0), drive: num(tr?.drive, 0, 1, 0),
+    dly: num(tr?.dly, 0, 1, 0), rev: num(tr?.rev, 0, 1, 0), drive: num(tr?.drive, 0, 1, 0), sc: num(tr?.sc, 0, 1, 1),
     name: typeof tr?.name === 'string' ? tr.name.slice(0, 24) : '',
     color: typeof tr?.color === 'string' && /^#[0-9a-f]{6}$/i.test(tr.color) ? tr.color : null,
     arm: !!tr?.arm,
@@ -203,6 +216,12 @@ export class Timeline {
     this.strips = new Map();    // piste -> Map(destination -> tranche : filtres, volume, pano, envois)
     this.busChains = new Map(); // bus -> Map(destination -> chaîne du bus : inserts, volume, pano)
     this.cycleChains = new Set();
+    // Sources des baisses (insert « duck ») : piste n ou bus DUCK_BUS + n -> { sum, out } ; le son de chaque piste est pris
+    // après son volume, avant son muet (une source muette, ou coupée pour un stem, commande toujours la baisse) ; un bus :
+    // la somme de ses pistes. Un retard d'un bloc (128 échantillons) permet à deux pistes de se baisser l'une l'autre.
+    this.taps = new Map();
+    this.hush = () => false;       // (piste) -> muette mais jouée (source d'une baisse pendant le gel d'une autre piste)
+    this.sidechain = null;         // sidechain des kicks (part reçue par chaque piste) ; branché par l'application
     this.cycle = null;          // cycle en cours de programmation : { time, beat, len, bd }
   }
 
@@ -256,8 +275,9 @@ export class Timeline {
     const jobs = [];
     st.tracks.forEach((track, ti) => {
       // Une piste muette est programmée quand même (son volume est à zéro) : on peut la rallumer en pleine lecture.
-      // Ses kicks ne déclenchent pas le sidechain.
-      const live = this.audible(ti);
+      // Ses kicks ne déclenchent pas le sidechain, sauf `stemKicks` (piste coupée pour le stem d'une autre, mais entendue
+      // dans le mix : ses kicks font pomper le stem comme le mix).
+      const live = this.audible(ti) || !!track.stemKicks;
       const frozen = this.frozenOf(ti);
       if (frozen) {
         if (live) this.ghostKicks(track, ti, time, beat, len, this.cycle.until);
@@ -551,7 +571,8 @@ export class Timeline {
     if (!s) {
       const c = this.ctx;
       s = { input: c.createGain(), hp: c.createBiquadFilter(), lp: c.createBiquadFilter(),
-        gain: c.createGain(), mute: c.createGain(), pan: c.createStereoPanner(), dly: c.createGain(), rev: c.createGain(), inserts: [] };
+        gain: c.createGain(), mute: c.createGain(), pan: c.createStereoPanner(), dly: c.createGain(), rev: c.createGain(), inserts: [],
+        comp: c.createGain(), tapped: new Set() };
       s.hp.type = 'highpass';
       s.lp.type = 'lowpass';
       s.hp.Q.value = s.lp.Q.value = 0.707;
@@ -568,14 +589,15 @@ export class Timeline {
       // le muet, le pano, les envois et le bus.
       s.bare = dest === this.frozenDest;
       if (s.bare) s.after = s.gain;
-      s.pan.connect(this.trackOut(ti, dest));
+      s.pan.connect(s.comp).connect(this.trackOut(ti, dest));   // comp : part du sidechain des kicks propre à la piste
       // Envois pris avant le panoramique : la reverb et le delay restent larges même pour une piste calée d'un côté.
       s.mute.connect(s.dly).connect(this.engine.delayIn);
       s.mute.connect(s.rev).connect(this.engine.reverbIn);
       m.set(dest, s);
       this.wireInserts(s, this.st.tracks[ti]);
       this.applyStrip(s, this.st.tracks[ti], true);
-      s.mute.gain.value = this.audible(ti) ? 1 : 0;
+      s.mute.gain.value = this.audible(ti) && !this.hush(ti) ? 1 : 0;
+      this.linkTaps(s, ti);
       if (this.playing && this.cycle) this.automate(s, ti, this.cycle, this.cycle.beat, Math.max(this.cycle.time, this.ctx.currentTime), this.cycle.until);
     }
     return s.input;
@@ -591,6 +613,47 @@ export class Timeline {
     let prev = s.input;
     for (const f of s.inserts) { prev.connect(f.input); prev = f.output; }
     prev.connect(s.after ?? s.hp);
+    s.inserts.forEach((n, k) => this.syncSide(n, list[k].p));
+  }
+
+  // ---------- Baisses commandées par une autre piste (insert « duck ») ----------
+  // Source `src` (piste, ou DUCK_BUS + bus) -> nœud qui porte son son (créé à la première demande).
+  tap(src) {
+    let t = this.taps.get(src);
+    if (!t) {
+      const c = this.ctx;
+      t = { sum: c.createGain(), out: c.createDelay(0.01) };
+      t.out.delayTime.value = 128 / c.sampleRate;
+      t.sum.connect(t.out);
+      this.taps.set(src, t);
+      for (const [ti, m] of this.strips) for (const s of m.values()) this.linkTaps(s, ti);
+    }
+    return t.out;
+  }
+  // Tranche `s` de la piste `ti` branchée sur les sources qui la contiennent (la piste, son bus).
+  linkTaps(s, ti) {
+    const bus = this.st.tracks[ti]?.bus;
+    const want = new Set([ti, bus !== null && bus !== undefined ? DUCK_BUS + bus : null].filter(k => k !== null && this.taps.has(k)));
+    for (const k of s.tapped) if (!want.has(k)) { try { s.gain.disconnect(this.taps.get(k).sum); } catch { /* déjà */ } s.tapped.delete(k); }
+    for (const k of want) if (!s.tapped.has(k)) { s.gain.connect(this.taps.get(k).sum); s.tapped.add(k); }
+  }
+  // Un insert « duck » écoute sa source (changée : rebranché).
+  syncSide(node, p) {
+    if (!node?.side || node.sideSrc === p.src) return;
+    if (node.sideSrc >= 0) { try { this.taps.get(node.sideSrc)?.out.disconnect(node.side); } catch { /* déjà */ } }
+    node.sideSrc = p.src;
+    if (p.src >= 0) this.tap(p.src).connect(node.side);
+  }
+  // Part du sidechain des kicks propre à la piste (sc < 1) : le bus est baissé de δ = -profondeur × enveloppe ; la piste
+  // reçoit en plus un gain 1 + (1 - sc)·(-δ)/(1 + δ), si bien que (1 + δ)(1 + c) = 1 + sc·δ : elle n'est baissée que de sc·δ.
+  wireScComp(s, f) {
+    if (s.bare) return;
+    const amt = f < 0.9995 ? this.sidechain?.amountFor(s.dest) ?? null : null;
+    if (s.scAmt && (s.scAmt !== amt || !amt)) { try { s.scAmt.disconnect(s.scShaper); } catch { /* déjà */ } s.scAmt = null; }
+    if (!amt) return;
+    if (!s.scShaper) { s.scShaper = this.ctx.createWaveShaper(); s.scShaper.connect(s.comp.gain); }
+    if (s.scF !== f) { s.scF = f; s.scShaper.curve = scCompCurve(f); }
+    if (!s.scAmt) { amt.connect(s.scShaper); s.scAmt = amt; }
   }
 
   // Sortie d'une piste vers `dest` : directement, ou par son bus.
@@ -600,7 +663,7 @@ export class Timeline {
   }
   // Piste changée de bus : ses tranches sont rebranchées.
   routeTrack(ti) {
-    for (const s of this.strips.get(ti)?.values() ?? []) { s.pan.disconnect(); s.pan.connect(this.trackOut(ti, s.dest)); }
+    for (const s of this.strips.get(ti)?.values() ?? []) { s.comp.disconnect(); s.comp.connect(this.trackOut(ti, s.dest)); this.linkTaps(s, ti); }
   }
   // Chaîne du bus `b` vers `dest` : inserts -> volume -> pano -> dest (un vumètre écoute la sortie).
   busIn(b, dest) {
@@ -633,13 +696,13 @@ export class Timeline {
     const list = this.buses[b]?.inserts ?? [];
     const sig = list.map(f => f.type).join();
     for (const c of this.busChains.get(b)?.values() ?? []) {
-      if (c.insSig === sig) c.inserts.forEach((n, k) => n.update(list[k].p));
+      if (c.insSig === sig) c.inserts.forEach((n, k) => { n.update(list[k].p); this.syncSide(n, list[k].p); });
       else this.wireInserts(c, this.buses[b]);
     }
   }
   updateBusInsert(b, k) {
     const fx = this.buses[b]?.inserts[k];
-    if (fx) for (const c of this.busChains.get(b)?.values() ?? []) c.inserts[k]?.update(fx.p);
+    if (fx) for (const c of this.busChains.get(b)?.values() ?? []) { c.inserts[k]?.update(fx.p); this.syncSide(c.inserts[k], fx.p); }
   }
   // Niveau crête d'un bus (toutes ses destinations).
   busLevel(b) {
@@ -658,18 +721,18 @@ export class Timeline {
     const sig = list.map(f => f.type).join();
     for (const s of this.strips.get(ti)?.values() ?? []) {
       if (s.bare) continue;
-      if (s.insSig === sig) s.inserts.forEach((n, k) => n.update(list[k].p));
+      if (s.insSig === sig) s.inserts.forEach((n, k) => { n.update(list[k].p); this.syncSide(n, list[k].p); });
       else this.wireInserts(s, this.st.tracks[ti]);
     }
   }
   updateInsert(ti, k) {
     const fx = this.st.tracks[ti]?.inserts[k];
-    if (fx) for (const s of this.strips.get(ti)?.values() ?? []) s.inserts[k]?.update(fx.p);
+    if (fx) for (const s of this.strips.get(ti)?.values() ?? []) { s.inserts[k]?.update(fx.p); this.syncSide(s.inserts[k], fx.p); }
   }
   // Muet / solo : toutes les pistes suivent tout de suite (le solo d'une piste coupe les autres).
   updateMutes() {
     const t = this.ctx.currentTime;
-    for (const [ti, m] of this.strips) for (const s of m.values()) s.mute.gain.setTargetAtTime(this.audible(ti) ? 1 : 0, t, 0.008);
+    for (const [ti, m] of this.strips) for (const s of m.values()) s.mute.gain.setTargetAtTime(this.audible(ti) && !this.hush(ti) ? 1 : 0, t, 0.008);
   }
 
   applyStrip(s, tr, now = false) {
@@ -685,6 +748,7 @@ export class Timeline {
     set(s.pan.pan, tr.pan ?? 0);
     set(s.dly.gain, tr.dly ?? 0);
     set(s.rev.gain, tr.rev ?? 0);
+    this.wireScComp(s, tr.sc ?? 1);
     // Saturation « tube » : transparente à 0, niveau compensé quand elle monte.
     const g = driveGains(tr.drive ?? 0);
     for (const k of ['pre', 'post', 'sq', 'dry']) set(s.drive[k].gain, g[k]);

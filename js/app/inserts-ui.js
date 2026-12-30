@@ -1,12 +1,26 @@
 // Rack d'effets d'insert (voies du mixeur, pistes de la timeline) : liste des effets avec leurs réglages,
 // menu pour en ajouter, bouton pour en retirer.
 import { t } from '../i18n.js';
-import { FX_LOG, FX_TYPES, PEQ_OFF, fxParamLabel, newFx, peqResponse } from '../mixer.js';
+import { DUCK_BUS, FX_LOG, FX_TYPES, PEQ_OFF, fxParamLabel, newFx, peqResponse } from '../mixer.js';
+import { BUS_COUNT } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
-import { engine } from './core.js';
+import { engine, state } from './core.js';
 import { save } from './save.js';
 
-export const fxOptions = () => Object.keys(FX_TYPES).map(k => `<option value="${k}">${t(`fx.${k}`)}</option>`).join('');
+export const fxOptions = (exclude = []) => Object.keys(FX_TYPES).filter(k => !exclude.includes(k)).map(k => `<option value="${k}">${t(`fx.${k}`)}</option>`).join('');
+
+// Libellé d'un réglage : propre à l'effet s'il en a un (fx.duck.p.depth), sinon commun (fx.p.depth).
+const paramLabel = (type, key) => { const k = `fx.${type}.p.${key}`, v = t(k); return v === k ? t(`fx.p.${key}`) : v; };
+// Réglages à choix (menu) : source et bande d'une baisse commandée par une autre piste.
+const BUS_LETTERS = 'ABCDEFGH';
+function choicesOf(type, key, owner) {
+  if (type !== 'duck') return null;
+  if (key === 'band') return [[0, t('fx.duck.bandOff')], [1, t('fx.duck.bandOn')]];
+  if (key !== 'src') return null;
+  const tracks = state.tl.tracks.map((tr, i) => [i, tr.name || t('tl.track', { n: i + 1 })]).filter(([i]) => i !== owner?.track);
+  const buses = Array.from({ length: BUS_COUNT }, (_, b) => [DUCK_BUS + b, `${t('fx.duck.bus')} ${BUS_LETTERS[b]}${state.tl.buses[b]?.name ? ` · ${state.tl.buses[b].name}` : ''}`]).filter(([k]) => k !== DUCK_BUS + (owner?.bus ?? -9));
+  return [[-1, t('fx.duck.none')], ...tracks, ...buses];
+}
 
 /**
  * Affiche les effets de `list()` dans `box` (vidé avant) et relie le menu `add` (un <select>).
@@ -25,14 +39,25 @@ export function renderInsertRack(box, add, list, o) {
     item.innerHTML = `<div class="fx-head"><b>${t(`fx.${fx.type}`)}</b><button class="fx-del" title="${t('mix.removeFx')}">✕</button></div>`;
     if (fx.type === 'peq') peqEditor(item, fx, k, o);
     else for (const [key, [min, max, step]] of Object.entries(FX_TYPES[fx.type])) {
+      if (fx.type === 'duck' && (key === 'lo' || key === 'hi') && !fx.p.band) continue;   // plage : seulement avec une bande
       const row = document.createElement('label');
       row.className = 'fx-param';
-      row.innerHTML = `<span>${t(`fx.p.${key}`)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${fx.p[key]}"><em></em>`;
+      const choices = choicesOf(fx.type, key, o.owner);
+      if (choices) {
+        row.innerHTML = `<span>${paramLabel(fx.type, key)}</span><select>${choices.map(([v, l]) => `<option value="${v}"${v === fx.p[key] ? ' selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
+        row.querySelector('select').addEventListener('change', e => { fx.p[key] = +e.target.value; o.update(k); renderInsertRack(box, add, list, o); save(); });
+        item.appendChild(row);
+        continue;
+      }
+      const log = FX_LOG[fx.type]?.has(key);
+      const toPos = v => (log ? Math.round(Math.log(v / min) / Math.log(max / min) * 1000) : v);
+      const fromPos = x => (log ? Math.round(min * Math.pow(max / min, x / 1000)) : x);
+      row.innerHTML = `<span>${paramLabel(fx.type, key)}</span><input type="range" min="${log ? 0 : min}" max="${log ? 1000 : max}" step="${log ? 1 : step}" value="${toPos(fx.p[key])}"><em></em>`;
       const inp = row.querySelector('input');
       const em = row.querySelector('em');
       em.textContent = fxParamLabel(fx.type, key, fx.p[key], fx.p);
       inp.addEventListener('input', () => {
-        fx.p[key] = +inp.value;
+        fx.p[key] = fromPos(+inp.value);
         o.update(k);
         if (key === 'mode') { renderInsertRack(box, add, list, o); save(); } else em.textContent = fxParamLabel(fx.type, key, fx.p[key], fx.p);
       });
@@ -71,6 +96,7 @@ const F_MIN = 20, F_MAX = 20000, G_RANGE = 18;
 const logPos = (v, min, max) => Math.log(v / min) / Math.log(max / min);
 const logVal = (x, min, max) => min * Math.pow(max / min, x);
 const STAGES = ['hp', 1, 2, 3, 4, 'lp'];
+const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function peqEditor(item, fx, k, o) {
   const p = fx.p;
