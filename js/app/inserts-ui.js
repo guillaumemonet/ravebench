@@ -10,7 +10,7 @@ import { save } from './save.js';
 export const fxOptions = (exclude = []) => Object.keys(FX_TYPES).filter(k => !exclude.includes(k)).map(k => `<option value="${k}">${t(`fx.${k}`)}</option>`).join('');
 
 // Libellé d'un réglage : propre à l'effet s'il en a un (fx.duck.p.depth), sinon commun (fx.p.depth).
-const paramLabel = (type, key) => { const k = `fx.${type}.p.${key}`, v = t(k); return v === k ? t(`fx.p.${key}`) : v; };
+export const paramLabel = (type, key) => { const k = `fx.${type}.p.${key}`, v = t(k); return v === k ? t(`fx.p.${key}`) : v; };
 // Réglages à choix (menu) : source et bande d'une baisse commandée par une autre piste.
 const BUS_LETTERS = 'ABCDEFGH';
 function choicesOf(type, key, owner) {

@@ -96,7 +96,7 @@ Objectif : faire de Ravebench un outil professionnel, au studio comme en live, �
 1. **Fondations** : tests automatiques, code découpé en modules, sons chargés à la demande, manuel complet. *(fait)*
 2. **Mixage pro** : effets d'insert sur chaque piste, bus, chaîne de master (compresseur, limiteur, vumètre en LUFS), solo. *(fait)*
 3. **Édition** : couper un bloc, fondus, gain, inversion, transposition, menu contextuel, marqueurs, annuler / rétablir partout. *(fait)*
-4. **Automation** : des courbes de réglages dessinées sur la timeline. *(fait)*
+4. **Automation** : des courbes de réglages dessinées sur la timeline, pour les réglages des pistes, ceux des effets d'insert et le volume des bus. *(fait)*
 5. **Live** : lanceur de clips, MIDI learn pour d'autres contrôleurs, horloge MIDI. *(fait)*
 6. **Tonalité et étirement** : étirement temporel qui garde la hauteur et transposition des sons de la timeline et du lanceur. *(fait ; les boucles des pads suivront)*
 7. **Entrées** : enregistrement audio (micro, carte son), fichiers MIDI et modules de tracker (.mod, .xm). *(fait)*

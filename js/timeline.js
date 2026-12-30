@@ -11,7 +11,7 @@
 import { TrackChain, cleanFx } from './trackfx.js';
 import { clipEvents, monoLine, tunedNote } from './notes.js';
 import { SampleSynth, sampleVoice } from './sampler.js';
-import { DUCK_BUS, buildInsert, cleanInsert } from './mixer.js';
+import { DUCK_BUS, FX_AUTO, buildInsert, cleanInsert, insAutoValue } from './mixer.js';
 import { hashSeed } from './rng.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
@@ -74,6 +74,10 @@ export function autoAt(points, b) {
   }
   return points[points.length - 1].v;
 }
+// Réglage d'une ligne d'automation : un réglage de la piste ('vol'…), un réglage de l'un de ses inserts ('i<rang>.<clé>',
+// courbe gardée dans l'insert : elle le suit s'il change de place), ou le volume de son bus ('bus.vol', courbe du bus).
+export const validAutoParam = id => typeof id === 'string' && (id in AUTO_PARAMS || id === 'bus.vol' || /^i[0-3]\.[a-z0-9]+$/.test(id));
+export const hasAuto = o => Object.keys(o?.auto ?? {}).length > 0 || (o?.inserts ?? []).some(f => Object.keys(f.auto ?? {}).length > 0);
 function cleanAuto(auto) {
   const out = {};
   for (const id of Object.keys(AUTO_PARAMS)) {
@@ -96,6 +100,7 @@ export function cleanBus(b) {
     vol: num(b?.vol, 0, 1.5, 1), pan: num(b?.pan, -1, 1, 0),
     mute: !!b?.mute, solo: !!b?.solo,
     inserts: Array.isArray(b?.inserts) ? b.inserts.map(cleanInsert).filter(Boolean).slice(0, MAX_INSERTS) : [],
+    ...(() => { const vol = cleanAuto({ vol: b?.auto?.vol }).vol; return vol ? { auto: { vol } } : {}; })(),   // courbe de volume du bus
   };
 }
 export const cleanBuses = list => Array.from({ length: BUS_COUNT }, (_, i) => cleanBus(Array.isArray(list) ? list[i] : null));
@@ -123,7 +128,7 @@ export function cleanTrack(tr) {
     src: REC_SOURCES.includes(tr?.src) ? tr.src : null,
     bus: Number.isInteger(tr?.bus) && tr.bus >= 0 && tr.bus < BUS_COUNT ? tr.bus : null,
     auto: cleanAuto(tr?.auto),                                           // courbes d'automation : { vol: [{ b, v }], … }
-    autoParam: tr?.autoParam in AUTO_PARAMS ? tr.autoParam : 'vol',      // réglage affiché dans la ligne d'automation
+    autoParam: validAutoParam(tr?.autoParam) ? tr.autoParam : 'vol',     // réglage affiché dans la ligne d'automation
     autoOpen: !!tr?.autoOpen,                                            // ligne d'automation ouverte
     frozen: !!tr?.frozen,                                                // piste gelée : jouée depuis son rendu audio (js/app/freeze.js)
     midi: cleanMidiOut(tr?.midi),                                        // instrument MIDI externe qui joue ses blocs de notes (js/midiout.js)
@@ -269,6 +274,7 @@ export class Timeline {
     const endTime = time + (len - beat) * bd;
     this.cycle = { time, beat, len, bd, until: st.loop && !this.recording ? len : Infinity };
     for (const [ti, m] of this.strips) for (const s of m.values()) this.automate(s, ti, this.cycle, beat, Math.max(time, this.ctx.currentTime), this.cycle.until);
+    for (const [b, m] of this.busChains) for (const ch of m.values()) this.automateBus(ch, b, this.cycle, beat, Math.max(time, this.ctx.currentTime), this.cycle.until);
     this.cycleChains.clear();
     // Les coups de pad déjà joués (d'un cycle précédent) sont oubliés.
     for (const h of this.padHits) if (h.v.startAt < this.ctx.currentTime - 10) this.padHits.delete(h);
@@ -523,22 +529,86 @@ export class Timeline {
   automate(s, ti, c, from, at, until) {
     const tr = this.st.tracks[ti];
     if (!tr?.auto) return;
-    const time = b => c.time + (b - c.beat) * c.bd;
     for (const [id, pts] of Object.entries(tr.auto)) {
       if (!pts.length) continue;
       if (id === 'drive') this.wireDrive(s, true);
-      const marks = new Set(pts.map(p => p.b).filter(b => b > from && b < until));
-      if (AUTO_PARAMS[id].exp || AUTO_PARAMS[id].steps) for (let b = Math.ceil(from * 4) / 4, end = Math.min(until, pts.at(-1).b); b < end; b += 0.25) if (b > from) marks.add(b);   // après le dernier point, plus rien ne bouge
-      const beats = [...marks].sort((x, y) => x - y);
-      if (Number.isFinite(until)) beats.push(until);
-      for (const [param, map] of this.autoNodes(s, id)) {
-        const value = b => map(autoValue(id, autoAt(pts, b)));
-        param.cancelScheduledValues(at);
-        param.setValueAtTime(value(from), at);
-        for (const b of beats) param.linearRampToValueAtTime(value(b), time(b));
-      }
+      this.scheduleCurve(this.autoNodes(s, id), pts, v => autoValue(id, v), c, from, at, until, AUTO_PARAMS[id].exp || AUTO_PARAMS[id].steps);
     }
+    if (!s.bare) this.automateInserts(s, tr.inserts, c, from, at, until);
     s.automated = true;
+  }
+  // Une courbe `pts` sur des paramètres audio ([paramètre, valeur -> valeur du paramètre]), `real` : position -> valeur.
+  // fine : échantillonnée au quart de temps (échelles non linéaires) ; après le dernier point, plus rien ne bouge.
+  scheduleCurve(pairs, pts, real, c, from, at, until, fine) {
+    const time = b => c.time + (b - c.beat) * c.bd;
+    const marks = new Set(pts.map(p => p.b).filter(b => b > from && b < until));
+    if (fine) for (let b = Math.ceil(from * 4) / 4, end = Math.min(until, pts.at(-1).b); b < end; b += 0.25) if (b > from) marks.add(b);
+    const beats = [...marks].sort((x, y) => x - y);
+    if (Number.isFinite(until)) beats.push(until);
+    for (const [param, map] of pairs) {
+      const value = b => map(real(autoAt(pts, b)));
+      param.cancelScheduledValues(at);
+      param.setValueAtTime(value(from), at);
+      for (const b of beats) param.linearRampToValueAtTime(value(b), time(b));
+    }
+  }
+  // Courbes des réglages d'insert (d'une piste ou d'un bus). Un réglage qui n'est plus automatisé reprend sa valeur.
+  automateInserts(s, list, c, from, at, until) {
+    (list ?? []).forEach((fx, k) => {
+      const node = s.inserts[k];
+      if (!node?.auto) return;
+      const keys = Object.keys(fx.auto ?? {}).filter(key => fx.auto[key]?.length && FX_AUTO[fx.type]?.includes(key));
+      const before = node.autoKeys ?? [];
+      if (!keys.length && !before.length) return;
+      if (before.some(key => !keys.includes(key))) this.releaseInsert(node, fx, keys);
+      if (!keys.length) return;
+      if (node.held) { node.held = new Set(keys); node.update(fx.p); }   // égaliseur paramétrique : étages automatisés branchés
+      if (node.sizeRange) {
+        const sizes = fx.auto.size?.map(q => insAutoValue(fx.type, 'size', q.v));
+        node.sizeRange(sizes ? Math.min(...sizes) : null, sizes ? Math.max(...sizes) : null);
+      }
+      for (const key of keys) {
+        const pairs = node.auto(key);
+        if (pairs) this.scheduleCurve(pairs, fx.auto[key], v => insAutoValue(fx.type, key, v), c, from, at, until, true);
+      }
+      node.autoKeys = keys;
+    });
+  }
+  // Fin d'automation d'un insert (ou de certains réglages : on garde `keep`) : les autres reprennent leur réglage.
+  releaseInsert(node, fx, keep = []) {
+    for (const key of node.autoKeys ?? []) if (!keep.includes(key)) for (const [param] of node.auto(key) ?? []) param.cancelScheduledValues(0);
+    if (node.held) node.held = new Set(keep);
+    if (node.sizeRange && !keep.includes('size')) node.sizeRange(null, null);
+    node.autoKeys = keep;
+    node.update(fx.p);
+  }
+  // Bus : courbe de volume et réglages d'insert.
+  automateBus(c, b, cyc, from, at, until) {
+    const bus = this.buses[b];
+    if (!bus) return;
+    const pts = bus.auto?.vol;
+    if (pts?.length) this.scheduleCurve([[c.gain.gain, v => v]], pts, v => autoValue('vol', v), cyc, from, at, until, false);
+    else if (c.volAuto) { c.gain.gain.cancelScheduledValues(0); this.applyBus(c, bus, true); }
+    c.volAuto = !!pts?.length;
+    this.automateInserts(c, bus.inserts, cyc, from, at, until);
+    c.automated = true;
+  }
+  refreshBusAutomation(b) {
+    if (!this.playing) return;
+    const now = this.ctx.currentTime + 0.03;
+    const c = [...this.cycles].reverse().find(x => x.time <= now) ?? this.cycles[0];
+    if (!c) return;
+    const bd = this.beatDur, until = this.st.loop && !this.recording ? this.length : Infinity;
+    const pos = c.beat + (now - c.time) / bd;
+    for (const ch of this.busChains.get(b)?.values() ?? []) this.automateBus(ch, b, { time: c.time, beat: c.beat, bd }, pos, now, Math.min(until, c.beat + (c.len ?? until)));
+  }
+  resetBusAutomation(c, b) {
+    if (!c.automated) return;
+    c.automated = false;
+    c.gain.gain.cancelScheduledValues(0);
+    c.volAuto = false;
+    (this.buses[b]?.inserts ?? []).forEach((fx, k) => { if (c.inserts[k]?.autoKeys?.length) this.releaseInsert(c.inserts[k], fx); });
+    this.applyBus(c, this.buses[b], true);
   }
   // Courbes modifiées pendant la lecture : reprogrammées à partir de maintenant.
   refreshAutomation(ti) {
@@ -549,7 +619,7 @@ export class Timeline {
     const bd = this.beatDur, until = this.st.loop && !this.recording ? this.length : Infinity;
     const pos = c.beat + (now - c.time) / bd;
     for (const s of this.strips.get(ti)?.values() ?? []) {
-      if (!Object.keys(this.st.tracks[ti]?.auto ?? {}).length && s.automated) { this.resetAutomation(s, ti); continue; }
+      if (!hasAuto(this.st.tracks[ti]) && s.automated) { this.resetAutomation(s, ti); continue; }
       this.automate(s, ti, { time: c.time, beat: c.beat, bd }, pos, now, Math.min(until, c.beat + (c.len ?? until)));
     }
   }
@@ -558,6 +628,7 @@ export class Timeline {
     if (!s.automated) return;
     for (const id of Object.keys(AUTO_PARAMS)) for (const [param] of this.autoNodes(s, id)) param.cancelScheduledValues(0);
     s.automated = false;
+    (this.st.tracks[ti]?.inserts ?? []).forEach((fx, k) => { if (s.inserts[k]?.autoKeys?.length) this.releaseInsert(s.inserts[k], fx); });
     this.applyStrip(s, this.st.tracks[ti], true);
   }
   get buses() { return this.st.buses ?? []; }
@@ -680,6 +751,7 @@ export class Timeline {
       m.set(dest, c);
       this.wireInserts(c, this.buses[b]);
       this.applyBus(c, this.buses[b], true);
+      if (this.playing && this.cycle) this.automateBus(c, b, this.cycle, this.cycle.beat, Math.max(this.cycle.time, this.ctx.currentTime), this.cycle.until);
     }
     return c.input;
   }
@@ -687,7 +759,7 @@ export class Timeline {
     if (!bus) return;
     const t = this.ctx.currentTime;
     const set = (p, v) => (now ? p.setValueAtTime(v, t) : p.setTargetAtTime(v, t, 0.02));
-    set(c.gain.gain, bus.vol);
+    if (!(c.volAuto && this.playing)) set(c.gain.gain, bus.vol);   // volume suivi par sa courbe pendant la lecture
     set(c.pan.pan, bus.pan);
   }
   // Réglages d'un bus (volume, pano), inserts ajoutés / retirés / réglés.
@@ -699,10 +771,12 @@ export class Timeline {
       if (c.insSig === sig) c.inserts.forEach((n, k) => { n.update(list[k].p); this.syncSide(n, list[k].p); });
       else this.wireInserts(c, this.buses[b]);
     }
+    if (hasAuto(this.buses[b]) || list.length) this.refreshBusAutomation(b);
   }
   updateBusInsert(b, k) {
     const fx = this.buses[b]?.inserts[k];
     if (fx) for (const c of this.busChains.get(b)?.values() ?? []) { c.inserts[k]?.update(fx.p); this.syncSide(c.inserts[k], fx.p); }
+    if (fx?.auto) this.refreshBusAutomation(b);   // un réglage automatisé reste sur sa courbe
   }
   // Niveau crête d'un bus (toutes ses destinations).
   busLevel(b) {
@@ -724,10 +798,12 @@ export class Timeline {
       if (s.insSig === sig) s.inserts.forEach((n, k) => { n.update(list[k].p); this.syncSide(n, list[k].p); });
       else this.wireInserts(s, this.st.tracks[ti]);
     }
+    if (hasAuto(this.st.tracks[ti])) this.refreshAutomation(ti);
   }
   updateInsert(ti, k) {
     const fx = this.st.tracks[ti]?.inserts[k];
     if (fx) for (const s of this.strips.get(ti)?.values() ?? []) { s.inserts[k]?.update(fx.p); this.syncSide(s.inserts[k], fx.p); }
+    if (fx?.auto) this.refreshAutomation(ti);   // un réglage automatisé reste sur sa courbe
   }
   // Muet / solo : toutes les pistes suivent tout de suite (le solo d'une piste coupe les autres).
   updateMutes() {
@@ -845,6 +921,7 @@ export class Timeline {
     this.sources = [];
     for (const m of this.chains.values()) for (const c of m.values()) safe(() => c.reset());
     for (const [ti, m] of this.strips) for (const s of m.values()) safe(() => this.resetAutomation(s, ti));
+    for (const [b, m] of this.busChains) for (const c of m.values()) safe(() => this.resetBusAutomation(c, b));
     safe(() => this.onHalt());
     if (was) safe(() => this.onTransport(false));
     if (was && !silent) this.onStop();

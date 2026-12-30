@@ -115,6 +115,9 @@ export function buildAmp(ctx, init = {}, part = 'all') {
   const p = ampDefaults();
   const amp = {
     input, output, params: p,
+    // Réglages automatisables (timeline) : [paramètre audio, valeur du réglage -> valeur du paramètre].
+    auto: k => (!tail ? null : ({ bass: [[bass.gain, v => v]], mid: [[mid.gain, v => v]], treble: [[treble.gain, v => v]],
+      presence: [[presence.gain, v => v * 9]], level: [[level.gain, v => Math.pow(10, v / 20)]] })[k] ?? null),
     update(next = {}) {
       Object.assign(p, next);
       const now = ctx.currentTime;

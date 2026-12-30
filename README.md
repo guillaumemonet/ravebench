@@ -96,7 +96,7 @@ Goal: make Ravebench a professional tool, in the studio and on stage, step by st
 1. **Foundations**: automated tests, code split into modules, sounds loaded on demand, complete manual. *(done)*
 2. **Pro mixing**: insert effects on every track, buses, a master chain (compressor, limiter, LUFS meter), solo. *(done)*
 3. **Editing**: split a block, fades, gain, reverse, transpose, context menu, markers, undo / redo everywhere. *(done)*
-4. **Automation**: setting curves drawn on the timeline. *(done)*
+4. **Automation**: setting curves drawn on the timeline, for track settings, insert effect settings and bus volume. *(done)*
 5. **Live**: clip launcher, MIDI learn for other controllers, MIDI clock. *(done)*
 6. **Key and stretching**: time-stretching that keeps the pitch and transposition of timeline and launcher sounds. *(done; pad loops will follow)*
 7. **Inputs**: audio recording (microphone, sound card), MIDI files and tracker modules (.mod, .xm). *(done)*

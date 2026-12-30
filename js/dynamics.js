@@ -141,7 +141,7 @@ export function buildStereo(ctx) {
   width.connect(merge, 0, 0); width.connect(inv).connect(merge, 0, 1);
   const set = bypass(ctx, input, output, split, merge);
   let first = true;
-  return { input, output, update(p, on = true) {
+  return { input, output, auto: k => (k === 'width' ? [[width.gain, v => v / 100]] : null), update(p, on = true) {
     const now = first || isOffline(ctx);
     first = false;
     for (const f of [ap, ...hp]) setParam(ctx, f.frequency, p.freq, now);

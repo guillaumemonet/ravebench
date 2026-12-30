@@ -22,6 +22,9 @@ function replayAfter(at, d) {
 }
 
 /** Insère `n` mesures à la mesure `bar` (0 = début) : tout ce qui suit glisse vers la droite. */
+// Objets qui portent des courbes d'automation : pistes, leurs inserts, bus et leurs inserts.
+const curveHolders = tl => [...tl.tracks.flatMap(tr => [tr.auto, ...tr.inserts.map(f => f.auto)]), ...tl.buses.flatMap(b => [b.auto, ...b.inserts.map(f => f.auto)])].filter(Boolean);
+
 export function insertBars(bar, n) {
   const tl = state.tl, at = bar * BEATS_PER_BAR;
   n = Math.min(n, MAX_BARS - tl.bars);
@@ -32,15 +35,17 @@ export function insertBars(bar, n) {
     for (const c of tr.clips) if (c.start >= at - 1e-6) c.start = r4(c.start + d);
     // Effet de piste à cheval : il couvre aussi les mesures insérées.
     for (const f of tr.fx) { if (f.start >= at - 1e-6) f.start = r4(f.start + d); else if (f.start + f.len > at + 1e-6) f.len = r4(f.len + d); }
-    // Automation : la valeur à l'endroit est tenue pendant les mesures insérées.
-    for (const [id, pts] of Object.entries(tr.auto ?? {})) {
+  });
+  // Automation (pistes, inserts, bus) : la valeur à l'endroit est tenue pendant les mesures insérées.
+  for (const auto of curveHolders(tl)) {
+    for (const [id, pts] of Object.entries(auto)) {
       if (!pts.length || pts[pts.length - 1].b < at) continue;
       const v = autoAt(pts, at);
       const after = pts.filter(p => p.b >= at - 1e-6).map(p => ({ ...p, b: r4(p.b + d) }));
-      tr.auto[id] = [...pts.filter(p => p.b < at - 1e-6), { b: at, v }, { b: r4(at + d), v }, ...after]
+      auto[id] = [...pts.filter(p => p.b < at - 1e-6), { b: at, v }, { b: r4(at + d), v }, ...after]
         .filter((p, k, a) => k === 0 || Math.abs(p.b - a[k - 1].b) > 1e-6 || p.v !== a[k - 1].v);
     }
-  });
+  }
   for (const m of tl.markers) if (m.beat >= at - 1e-6) m.beat = r4(m.beat + d);
   if (tl.playhead >= at) tl.playhead = r4(tl.playhead + d);
   tl.bars += n;
@@ -71,13 +76,15 @@ export function removeBars(bar, n) {
       f.start = r4(s < at ? s : Math.max(at, s - d));
       f.len = r4(Math.max(0.25, keep));
     }
-    for (const [id, pts] of Object.entries(tr.auto ?? {})) {
+  });
+  for (const auto of curveHolders(tl)) {
+    for (const [id, pts] of Object.entries(auto)) {
       if (!pts.length || pts[pts.length - 1].b < at) continue;
       const vEnd = autoAt(pts, end);
       const after = pts.filter(p => p.b > end + 1e-6).map(p => ({ ...p, b: r4(p.b - d) }));
-      tr.auto[id] = [...pts.filter(p => p.b < at - 1e-6), ...(vEnd !== null ? [{ b: at, v: vEnd }] : []), ...after];
+      auto[id] = [...pts.filter(p => p.b < at - 1e-6), ...(vEnd !== null ? [{ b: at, v: vEnd }] : []), ...after];
     }
-  });
+  }
   tl.markers = tl.markers.filter(m => !(m.beat >= at - 1e-6 && m.beat < end - 1e-6));
   for (const m of tl.markers) if (m.beat >= end - 1e-6) m.beat = r4(m.beat - d);
   if (tl.playhead >= end) tl.playhead = r4(tl.playhead - d); else if (tl.playhead > at) tl.playhead = at;

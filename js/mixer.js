@@ -77,6 +77,24 @@ export const FX_TYPES = {
   peq: PEQ_PARAMS,         // égaliseur paramétrique : coupe-bas, coupe-haut, 4 bandes
   duck: DUCK_PARAMS,       // baisse commandée par une autre piste ou un bus (pistes et bus de la timeline seulement)
 };
+// Réglages d'insert automatisables sur la timeline : ceux faits de paramètres audio (les formes, pentes, courbes de
+// saturation, baffles et le multibande ne le sont pas). La taille de la reverb passe par un fondu entre deux réponses
+// (la plus courte et la plus longue de la courbe).
+export const FX_AUTO = {
+  filter: ['cutoff', 'reso'], comp: ['threshold', 'ratio', 'makeup'], reverb: ['mix', 'size'], eq: ['low', 'mid', 'high'],
+  peq: ['hpf', 'lpf', ...[1, 2, 3, 4].flatMap(b => [`f${b}`, `g${b}`, `q${b}`])], duck: ['depth', 'attack', 'release', 'lo', 'hi'],
+  amp: ['bass', 'mid', 'treble', 'presence', 'level'], stereo: ['width'],
+};
+// Position 0..1 d'une courbe <-> valeur du réglage (échelle logarithmique pour les fréquences).
+export function insAutoValue(type, key, v) {
+  const [min, max] = FX_TYPES[type][key];
+  return FX_LOG[type]?.has(key) ? min * Math.pow(max / min, v) : min + (max - min) * v;
+}
+export function insAutoPos(type, key, x) {
+  const [min, max] = FX_TYPES[type][key];
+  return Math.min(1, Math.max(0, FX_LOG[type]?.has(key) ? Math.log(x / min) / Math.log(max / min) : (x - min) / (max - min)));
+}
+const dbGain = v => Math.pow(10, v / 20);
 // Effets propres aux pistes et aux bus de la timeline (absents des voies de la table de mixage).
 export const TRACK_ONLY_FX = ['duck'];
 // Effets d'insert valides (anciennes sauvegardes, fichiers) : type connu, réglages dans leurs bornes.
@@ -85,7 +103,13 @@ export function cleanInsert(fx) {
   if (!def) return null;
   const p = {};
   for (const [k, [min, max, , d]] of Object.entries(def)) p[k] = Number.isFinite(fx.p?.[k]) ? Math.min(max, Math.max(min, fx.p[k])) : d;
-  return { type: fx.type, p };
+  // Courbes d'automation de ses réglages (timeline) : { clé: [{ b, v }] }, seulement les réglages automatisables.
+  const auto = {};
+  for (const k of FX_AUTO[fx.type] ?? []) {
+    const pts = Array.isArray(fx.auto?.[k]) ? fx.auto[k].filter(q => Number.isFinite(q?.b) && q.b >= 0 && Number.isFinite(q?.v)) : [];
+    if (pts.length) auto[k] = pts.map(q => ({ b: +q.b, v: Math.min(1, Math.max(0, q.v)) })).sort((a, b) => a.b - b.b).slice(0, 2000);
+  }
+  return Object.keys(auto).length ? { type: fx.type, p, auto } : { type: fx.type, p };
 }
 
 const UNITY = 0.75;   // position du fader à 0 dB
@@ -184,7 +208,9 @@ export function buildInsert(ctx, fx) {
     case 'filter': {
       const f = ctx.createBiquadFilter();
       input.connect(f).connect(output);
-      return { input, output, update(p) {
+      let mode = 0;
+      return { input, output, auto: k => (k === 'cutoff' ? [[f.frequency, v => (mode ? cutoffHz(1 - v) : cutoffHz(v))]] : k === 'reso' ? [[f.Q, v => 0.5 + v * 14]] : null), update(p) {
+        mode = p.mode;
         f.type = p.mode ? 'highpass' : 'lowpass';
         f.frequency.setTargetAtTime(p.mode ? cutoffHz(1 - p.cutoff) : cutoffHz(p.cutoff), now(), 0.02);
         f.Q.setTargetAtTime(0.5 + p.reso * 14, now(), 0.02);
@@ -196,7 +222,7 @@ export function buildInsert(ctx, fx) {
       c.release.value = 0.12;
       const makeup = ctx.createGain();
       input.connect(c).connect(makeup).connect(output);
-      return { input, output, update(p) {
+      return { input, output, auto: k => ({ threshold: [[c.threshold, v => v]], ratio: [[c.ratio, v => v]], makeup: [[makeup.gain, dbGain]] })[k] ?? null, update(p) {
         c.threshold.setTargetAtTime(p.threshold, now(), 0.02);
         c.ratio.setTargetAtTime(p.ratio, now(), 0.02);
         makeup.gain.setTargetAtTime(Math.pow(10, p.makeup / 20), now(), 0.02);
@@ -208,7 +234,7 @@ export function buildInsert(ctx, fx) {
       mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.8;
       hi.type = 'highshelf'; hi.frequency.value = 8000;
       input.connect(lo).connect(mid).connect(hi).connect(output);
-      return { input, output, update(p) {
+      return { input, output, auto: k => ({ low: [[lo.gain, v => v]], mid: [[mid.gain, v => v]], high: [[hi.gain, v => v]] })[k] ?? null, update(p) {
         lo.gain.setTargetAtTime(p.low, now(), 0.02);
         mid.gain.setTargetAtTime(p.mid, now(), 0.02);
         hi.gain.setTargetAtTime(p.high, now(), 0.02);
@@ -219,7 +245,12 @@ export function buildInsert(ctx, fx) {
       const hp = [bq('highpass'), bq('highpass')], lp = [bq('lowpass'), bq('lowpass')], bands = [1, 2, 3, 4].map(() => bq('peaking'));
       const all = [...hp, ...lp, ...bands];
       let wired = null;
-      const node = { input, output, held: new Set(), update(p) {
+      const node = { input, output, held: new Set(), auto(k) {
+        if (k === 'hpf') return hp.map(f => [f.frequency, v => v]);
+        if (k === 'lpf') return lp.map(f => [f.frequency, v => v]);
+        const f = bands[+k.slice(1) - 1];
+        return f ? [[{ f: f.frequency, g: f.gain, q: f.Q }[k[0]], v => v]] : null;
+      }, update(p) {
         const T = now(), set = (param, v) => param.setTargetAtTime(v, T, 0.02);
         const st = peqStages(p, node.held);
         hp.forEach((f, k) => { set(f.frequency, p.hpf); f.Q.value = st.hp === 2 ? BUTTER4[k] : Math.SQRT1_2; });
@@ -270,24 +301,46 @@ export function buildInsert(ctx, fx) {
       input.connect(output);
       if (duckReady.has(ctx)) make();
       else loadDuckWorklet(ctx).then(make, err => console.warn('Baisse par une autre piste indisponible', err));
-      return { input, output, side, params: () => (work ? work.parameters : null), update(p) { last = p; apply(p); wire(); } };
+      return { input, output, side, auto: k => (work ? [[work.parameters.get(k), v => v]] : null), update(p) { last = p; apply(p); wire(); } };
     }
     case 'ott': case 'clip': case 'stereo': case 'amp': {
       const node = (fx.type === 'ott' ? buildOtt : fx.type === 'clip' ? buildClipper : fx.type === 'amp' ? buildAmp : buildStereo)(ctx);
       input.connect(node.input);
       node.output.connect(output);
-      return { input, output, update: p => node.update(p) };
+      return { input, output, auto: k => node.auto?.(k) ?? null, update: p => node.update(p) };
     }
     case 'reverb': {
       const conv = ctx.createConvolver();
       const dry = ctx.createGain();
       const wet = ctx.createGain();
+      const ga = ctx.createGain();   // part de la réponse `conv` (fondu de taille automatisé, sinon 1)
       input.connect(dry).connect(output);
-      input.connect(conv).connect(wet).connect(output);
-      let size = null, timer;
-      return { input, output, update(p) {
+      input.connect(conv).connect(ga).connect(wet).connect(output);
+      let size = null, timer, range = null, convB = null, gb = null;
+      // Taille automatisée : deux réponses (la plus courte et la plus longue de la courbe), fondu à puissance constante.
+      const x = s => (range && range[1] > range[0] ? Math.min(1, Math.max(0, (s - range[0]) / (range[1] - range[0]))) : 0);
+      return { input, output, auto(k) {
+        if (k === 'mix') return [[dry.gain, m => 1 - m * 0.6], [wet.gain, m => m]];
+        if (k === 'size' && range) return [[ga.gain, s => Math.cos(x(s) * Math.PI / 2)], [gb.gain, s => Math.sin(x(s) * Math.PI / 2)]];
+        return null;
+      }, sizeRange(lo, hi) {
+        const next = lo === null ? null : [lo, hi];
+        if (JSON.stringify(next) === JSON.stringify(range)) return;
+        range = next;
+        clearTimeout(timer);
+        if (!range) {
+          convB?.disconnect(); gb?.disconnect(); convB = gb = null;
+          ga.gain.cancelScheduledValues(0); ga.gain.value = 1;
+          conv.buffer = impulse(ctx, size ?? 2);
+          return;
+        }
+        if (!convB) { convB = ctx.createConvolver(); gb = ctx.createGain(); input.connect(convB).connect(gb).connect(wet); }
+        conv.buffer = impulse(ctx, range[0]);
+        convB.buffer = impulse(ctx, Math.max(range[1], range[0] + 0.01));
+      }, update(p) {
         dry.gain.setTargetAtTime(1 - p.mix * 0.6, now(), 0.02);
         wet.gain.setTargetAtTime(p.mix, now(), 0.02);
+        if (range) { size = p.size; return; }   // taille suivie par la courbe
         if (p.size !== size) {
           size = p.size;
           clearTimeout(timer);   // régénérer la réponse coûte cher : on attend la fin du geste
