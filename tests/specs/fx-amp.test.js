@@ -98,6 +98,23 @@ export default async function (t, A) {
   const P1 = power(await through(amp({ gain: 1, cab: 1 }), guitar, 1), 4800);
   t.ok(fizz(P1) < -30, 'baffle large : aigus coupés aussi', fizz(P1).toFixed(1));
 
+  // Ampli en deux parties (guitare lead : une saturation par note, égaliseur et baffle partagés) : saturation puis reste
+  // = l'ampli entier, échantillon pour échantillon.
+  {
+    const settings = { gain: 0.8, bass: -1, mid: 4, treble: 1, presence: 0.45, level: -3, cab: 1 };
+    const split = ctx => { const h = A.buildAmp(ctx, settings, 'head'), tl = A.buildAmp(ctx, settings, 'tail'); h.output.connect(tl.input); return { input: h.input, output: tl.output }; };
+    const whole = await through(ctx => A.buildAmp(ctx, settings), guitar, 1), parts = await through(split, guitar, 1);
+    let d = 0;
+    for (let i = 0; i < whole.length; i++) d = Math.max(d, Math.abs(whole[i] - parts[i]));
+    t.ok(d < 1e-5, 'saturation + reste = ampli entier', d);
+  }
+  // Silence en entrée = zéro en sortie de la courbe (nombre impair de points : 0 tombe sur un point). Avec un nombre pair,
+  // l'ampli au repos sortait une infime tension continue et Firefox calculait tout ce qui suit en permanence.
+  {
+    const c = A.ampCurve(0.8), tube = A.distCurve(0.5, 'tube');
+    t.ok(c.length % 2 === 1 && c[(c.length - 1) / 2] === 0 && tube.length % 2 === 1 && tube[(tube.length - 1) / 2] === 0, 'courbes d’ampli et de saturation « tube » : 0 au milieu');
+  }
+
   // Sur une piste de la timeline (une basse gabber) et dans l'export.
   const S = A.state;
   for (const tk of S.tl.tracks) tk.clips = [];

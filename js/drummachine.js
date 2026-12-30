@@ -25,7 +25,11 @@ export function distCurve(amount, shape) {
       fold: x => Math.sin(x * (1 + a * 7) * Math.PI / 2),
       crush: x => Math.round(Math.tanh((1 + a * 6) * x) * levels) / levels,
     }[shape] ?? (x => x);
-    const c = Float32Array.from({ length: 2048 }, (_, i) => f((i / 2047) * 2 - 1));
+    // « tube » n'est pas symétrique : avec un nombre pair de points, une entrée nulle (silence) tombait entre deux points
+    // et sortait une infime tension continue, qui faisait calculer en permanence tout ce qui suit (Firefox). Impair pour
+    // lui, 0 tombe pile sur un point ; les courbes symétriques donnent déjà 0 au milieu (inchangées).
+    const n = shape === 'tube' ? 2049 : 2048;
+    const c = Float32Array.from({ length: n }, (_, i) => f((i / (n - 1)) * 2 - 1));
     const peak = c.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
     curves.set(key, c.map(v => v / peak));
   }

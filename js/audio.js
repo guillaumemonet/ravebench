@@ -304,6 +304,22 @@ export class Engine {
       const a = points[k], b = points[(k + 1) % points.length];
       smooth[i] = a + (b - a) * (1 - Math.cos(Math.PI * x)) / 2;
     }
+    // Son intégrale (moyenne retirée) : le grain de l'anche passe par la ligne à retard de la note (effet Doppler) au lieu
+    // de moduler la hauteur de chaque oscillateur (un oscillateur modulé se calcule échantillon par échantillon dans Firefox).
+    // Copie gardée pour la dérive (Engine.drift) : Firefox détache les données d'un tampon dès qu'une source le lit.
+    this.wobbleData = Float32Array.from(smooth);
+    let mean = 0;
+    for (let i = 0; i < smooth.length; i++) mean += smooth[i];
+    mean /= smooth.length;
+    this.wobbleMean = mean;
+    this.wobbleInt = ctx.createBuffer(1, smooth.length, sr);
+    const integ = this.wobbleInt.getChannelData(0);
+    let acc = 0, im = 0;
+    for (let i = 0; i < smooth.length; i++) { integ[i] = acc; im += acc; acc += (smooth[i] - mean) / sr; }
+    im /= smooth.length;
+    let reach = 0;
+    for (let i = 0; i < smooth.length; i++) { integ[i] -= im; reach = Math.max(reach, Math.abs(integ[i])); }
+    this.wobbleReach = reach;
     this.synthBus.connect(this.synthDSend).connect(this.delayIn);
     this.synthBus.connect(this.synthRSend).connect(this.reverbIn);
 
@@ -547,6 +563,20 @@ export class Engine {
     srcs.push(src);
   }
 
+  // Dérive lente de la hauteur d'un sonneur : le même bruit lissé que `wobble`, lu à la vitesse `rate` depuis un point tiré au
+  // hasard, posé en petites marches (50 ms, moins d'un centième de demi-ton chacune) au lieu d'être branché sur le
+  // paramètre : un oscillateur dont la hauteur est modulée par un signal coûte six fois plus cher dans Firefox, une hauteur
+  // qui change par marches presque rien. `hold` : durée à couvrir (s) ; au-delà, la hauteur reste où elle est.
+  drift(param, base, rate, depth, t, hold) {
+    const W = this.wobbleData, len = W.length, sr = this.wobbleBuf.sampleRate;
+    const pos = this.rand() * this.wobbleBuf.duration * sr;
+    const STEP = 0.05, n = Math.ceil(Math.min(120, hold) / STEP);
+    for (let k = 0; k <= n; k++) {
+      const q = (pos + k * STEP * rate * sr) % len, i = Math.floor(q), x = q - i;
+      param.setValueAtTime(base + depth * (W[i] + (W[(i + 1) % len] - W[i]) * x), t + k * STEP);
+    }
+  }
+
   // `when` : instant (horloge audio) de départ, pour les notes programmées par la timeline.
   // `patch` : { cfg, values } d'un autre preset que celui en cours (blocs de nappes de la timeline).
   makeVoice(f, velocity, fromFreq, when, patch, out) {
@@ -602,6 +632,10 @@ export class Engine {
     const detune = (p.detune ?? 12) / 12;
     const total = layers.reduce((sum, l) => sum + (l.level ?? 1), 0);
     const oscs = [];
+    // Grain de l'anche : sa moyenne (le Doppler de la ligne à retard ne la rend pas) devient un petit écart fixe de hauteur.
+    const jitOffset = c.jitter ? c.jitter * this.wobbleMean : 0;
+    // Durée à couvrir par la dérive : la note (blocs de la timeline : `hold`) et sa fin, sinon 30 s (clavier).
+    const hold = (patch?.hold ?? 30) + (p.release ?? 0.3) * 1.5 + 0.1;
     for (const layer of layers) {
       const n = Math.max(1, layer.voices ?? 1);
       const lg = ctx.createGain();
@@ -628,7 +662,7 @@ export class Engine {
         kRate(osc);
         const spread = n > 1 ? (2 * k) / (n - 1) - 1 : 0;
         const cents = spread * (layer.spread ?? 12);
-        osc.detune.value = cents * detune;
+        osc.detune.value = cents * detune + jitOffset;
         const { pan, panSpread } = panFor(spread);
         if (c.stagger) {   // un sonneur de plus : il attaque un peu après les autres, un peu plus ou moins fort
           const player = ctx.createGain();
@@ -638,7 +672,7 @@ export class Engine {
           player.gain.linearRampToValueAtTime(0.75 + rnd() * 0.25, at + 0.02);
           osc.connect(player).connect(pan);
         } else osc.connect(pan);
-        if (c.drift) this.wobble(osc.detune, 0.02 + rnd() * 0.03, c.drift, t, srcs);
+        if (c.drift) this.drift(osc.detune, cents * detune + jitOffset, 0.02 + rnd() * 0.03, c.drift, t, hold);
         oscs.push({ osc, spread: panSpread, cents, pan, ratio: Math.pow(2, (layer.octave ?? 0) / 12) });
       }
     }
@@ -686,10 +720,22 @@ export class Engine {
       lfos.push(lfo);
     }
 
-    if (c.jitter) {   // grain de l'anche : la même instabilité rapide pour tous les oscillateurs
-      const j = ctx.createGain();
-      for (const o of oscs) j.connect(o.osc.detune);
-      this.wobble(j, 0.8 + rnd() * 0.4, c.jitter, t, srcs);
+    // Grain de l'anche : la même instabilité rapide pour tous les oscillateurs, faite par la ligne à retard de chaque chemin
+    // (effet Doppler) : retard = -K · intégrale du bruit, donc un écart de hauteur de `jitter` centièmes × le bruit.
+    let jit = null;
+    if (c.jitter) {
+      const rate = 0.8 + rnd() * 0.4;
+      const K = c.jitter * Math.LN2 / (1200 * rate);
+      const src = ctx.createBufferSource();
+      src.buffer = this.wobbleInt;
+      src.loop = true;
+      src.playbackRate.value = rate;
+      const g = ctx.createGain();
+      g.gain.value = -K;
+      src.connect(g);
+      src.start(t, this.rand() * this.wobbleInt.duration);
+      srcs.push(src);
+      jit = { gain: g, reach: K * this.wobbleReach };
     }
     if (c.breath) {   // souffle : bouffée à l'attaque puis un fond de souffle, dans le même filtre que le son
       const noise = ctx.createBufferSource();
@@ -715,10 +761,12 @@ export class Engine {
         path.filter.connect(tail);
         this.wobble(tail.gain, 0.15 + rnd() * 0.1, c.shimmer * 0.1, t, srcs);
       }
-      if (vibGain) {   // une ligne à retard par chemin, toutes menées par le même vibrato
-        const line = ctx.createDelay(vibLine.maxTime);
-        line.delayTime.value = vibLine.base;
-        vibGain.connect(line.delayTime);
+      if (vibGain || jit) {   // une ligne à retard par chemin, toutes menées par le même vibrato (et le grain de l'anche)
+        const reach = jit ? jit.reach : 0;
+        const line = ctx.createDelay((vibLine ? vibLine.maxTime : 0.01) + 2 * reach);
+        line.delayTime.value = (vibLine ? vibLine.base : 0.0005) + reach;
+        vibGain?.connect(line.delayTime);
+        jit?.gain.connect(line.delayTime);
         tail = tail.connect(line);
       }
       tail.connect(path.amp).connect(path.to);
@@ -731,13 +779,14 @@ export class Engine {
 
   // Ampli de guitare partagé par toutes les notes qui vont vers `dest` avec les mêmes réglages (un power chord passe
   // dans la même saturation, comme sur une vraie guitare). -> nœud d'entrée
-  ampBus(dest, settings) {
+  // part 'tail' : seulement la partie linéaire (égaliseur, baffle, niveau), derrière les saturations de chaque note.
+  ampBus(dest, settings, part = 'all') {
     this.ampBuses ??= new WeakMap();
     let byKey = this.ampBuses.get(dest);
     if (!byKey) this.ampBuses.set(dest, byKey = new Map());
-    const key = JSON.stringify(settings);
+    const key = part + JSON.stringify(settings);
     if (!byKey.has(key)) {
-      const amp = buildAmp(this.ctx, settings);
+      const amp = buildAmp(this.ctx, settings, part);
       amp.output.connect(dest);
       byKey.set(key, amp.input);
     }
@@ -790,10 +839,12 @@ export class Engine {
     const extra = [];
     if (!c.amp) env.connect(dest);
     else if (c.amp.per === 'voice') {
-      const amp = buildAmp(ctx, c.amp);
-      env.connect(amp.input);
-      amp.output.connect(dest);
-      extra.push(amp.output);
+      // Saturation propre à la note (deux notes qui se chevauchent ne se mélangent pas dans la même lampe) ; ce qui suit
+      // (égaliseur, baffle) est linéaire, donc partagé par toutes les notes sans rien changer au son.
+      const head = buildAmp(ctx, c.amp, 'head');
+      env.connect(head.input);
+      head.output.connect(this.ampBus(dest, c.amp, 'tail'));
+      extra.push(head.output);
     } else env.connect(this.ampBus(dest, c.amp));
     src.start(t);
     for (const l of lfos) l.start(t);

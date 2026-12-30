@@ -314,7 +314,8 @@ export class Timeline {
             if (kick && live && at0 >= beat - 1e-6) this.onKick(when, ti);   // chaque kick de la mélodie pompe le sidechain
             // Preset du bloc : chaque note a sa graine (id du bloc, rang de la note) : ses variations (humanisation, prise
             // de guitare, sonneurs décalés) sont les mêmes à chaque lecture et dans chaque rendu, stems compris.
-            let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i) } : patch, ev;
+            // hold : durée de la note (s), jusqu'où poser la dérive lente de hauteur des sonneurs (Engine.drift).
+            let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i), hold: left * bd } : patch, ev;
             if (smp) {
               const ref = clip.smps[n.s ?? 0], pad = ref && this.getPad(ref.bank, ref.pad);
               V = sampleVoice(pad, n.vel, n.i);

@@ -83,7 +83,10 @@ export default async function (t, A) {
     const r = await render('guitar_rhythm', [38, 45, 50].map(note => ({ note, at: 0.02, len: 0.3 })), 0.4);
     t.eq(r.engine.ampBuses.get(r.out)?.size, 1, 'power chord : tonique, quinte et octave dans le même ampli');
     const l = await render('guitar_lead', [62, 65].map(note => ({ note, at: 0.02, len: 0.3 })), 0.4);
-    t.ok(!l.engine.ampBuses?.get(l.out), 'lead : un ampli par note (les tierces restent propres)');
+    // Lead : la saturation est propre à chaque note (les tierces restent propres) ; l'égaliseur et le baffle, linéaires,
+    // sont partagés (même son, bien moins de calcul).
+    const keys = [...(l.engine.ampBuses?.get(l.out)?.keys() ?? [])];
+    t.ok(keys.length === 1 && keys[0].startsWith('tail'), 'lead : une saturation par note, égaliseur et baffle partagés', keys);
   }
 
   // Notes liées du lead : la seconde part de la hauteur de la première et glisse vers la sienne.

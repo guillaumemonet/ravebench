@@ -25,7 +25,8 @@ export const ampDefaults = () => Object.fromEntries(Object.entries(AMP_PARAMS).m
 
 const PRE = 0.5;            // entrée ramenée de moitié avant la courbe (une crête de 2 reste dans la courbe)
 const BIAS = 0.12;          // asymétrie de la courbe
-const CURVE = 4096;
+const CURVE = 4097;         // impair : une entrée nulle tombe pile sur un point (0) ; avec un nombre pair, l'ampli au repos
+                            // sortait une infime tension continue et Firefox calculait tout l'ampli en permanence
 const REF = 0.25;           // crête de la sinusoïde de référence (niveau compensé)
 
 // Gain du préampli (linéaire) : de +3 dB à +48 dB.
@@ -76,30 +77,40 @@ function biquad(ctx, [type, freq, q, gain = 0]) {
 }
 
 // -> { input, output, update(p) } ; p : voir AMP_PARAMS (les réglages absents gardent leur défaut).
-export function buildAmp(ctx, init = {}) {
+// part : 'all' (l'ampli entier), 'head' (préampli et saturation seuls) ou 'tail' (le reste, linéaire : filtre de la
+// composante continue, égaliseur, baffle, rattrapage, niveau). head puis tail = all, nœud pour nœud.
+export function buildAmp(ctx, init = {}, part = 'all') {
+  const head = part !== 'tail', tail = part !== 'head';
   const input = ctx.createGain();
   const output = ctx.createGain();
-  const pre = ctx.createGain();
-  pre.gain.value = PRE;
-  const tight = biquad(ctx, ['highpass', 100, 0.5]);            // grave serré avant la saturation (pas de bouillie)
-  const push = biquad(ctx, ['peaking', 900, 0.7, 0]);           // poussée des médiums, qui suit le gain
-  const shaper = ctx.createWaveShaper();
-  shaper.oversample = '4x';
-  const dc = biquad(ctx, ['highpass', 20, 0.7]);
-  const bass = biquad(ctx, ['lowshelf', 120, 0.7]);
-  const mid = biquad(ctx, ['peaking', 650, 0.8]);
-  const treble = biquad(ctx, ['highshelf', 2800, 0.7]);
-  const presence = biquad(ctx, ['peaking', 4000, 0.7]);
-  const makeup = ctx.createGain();
-  const level = ctx.createGain();
-  input.connect(pre).connect(tight).connect(push).connect(shaper).connect(dc).connect(bass).connect(mid).connect(treble).connect(presence);
-  makeup.connect(level).connect(output);
-  const cabs = CABS.map(list => {
-    const nodes = list.map(d => biquad(ctx, d));
-    for (let i = 1; i < nodes.length; i++) nodes[i - 1].connect(nodes[i]);
-    nodes[nodes.length - 1].connect(makeup);
-    return nodes[0];
-  });
+  let pre, push, shaper, bass, mid, treble, presence, makeup, level, cabs;
+  let node = input;
+  if (head) {
+    pre = ctx.createGain();
+    pre.gain.value = PRE;
+    const tight = biquad(ctx, ['highpass', 100, 0.5]);            // grave serré avant la saturation (pas de bouillie)
+    push = biquad(ctx, ['peaking', 900, 0.7, 0]);                 // poussée des médiums, qui suit le gain
+    shaper = ctx.createWaveShaper();
+    shaper.oversample = '4x';
+    node = input.connect(pre).connect(tight).connect(push).connect(shaper);
+  }
+  if (tail) {
+    const dc = biquad(ctx, ['highpass', 20, 0.7]);
+    bass = biquad(ctx, ['lowshelf', 120, 0.7]);
+    mid = biquad(ctx, ['peaking', 650, 0.8]);
+    treble = biquad(ctx, ['highshelf', 2800, 0.7]);
+    presence = biquad(ctx, ['peaking', 4000, 0.7]);
+    makeup = ctx.createGain();
+    level = ctx.createGain();
+    node.connect(dc).connect(bass).connect(mid).connect(treble).connect(presence);
+    makeup.connect(level).connect(output);
+    cabs = CABS.map(list => {
+      const nodes = list.map(d => biquad(ctx, d));
+      for (let i = 1; i < nodes.length; i++) nodes[i - 1].connect(nodes[i]);
+      nodes[nodes.length - 1].connect(makeup);
+      return nodes[0];
+    });
+  } else node.connect(output);
   let cab = -1, gain = -1;
   const p = ampDefaults();
   const amp = {
@@ -110,10 +121,10 @@ export function buildAmp(ctx, init = {}) {
       const set = (param, v) => { if (now > 0) param.setTargetAtTime(v, now, 0.02); else param.value = v; };
       if (p.gain !== gain) {
         gain = p.gain;
-        shaper.curve = ampCurve(gain);
-        set(push.gain, gain * 6);
-        set(makeup.gain, ampMakeup(gain));
+        if (head) { shaper.curve = ampCurve(gain); set(push.gain, gain * 6); }
+        if (tail) set(makeup.gain, ampMakeup(gain));
       }
+      if (!tail) return;
       set(bass.gain, p.bass);
       set(mid.gain, p.mid);
       set(treble.gain, p.treble);
