@@ -488,7 +488,8 @@ export function openTrackKnobs(i, anchor) {
   box.querySelector('.track-inserts').classList.toggle('frozen-lock', !!tr.frozen);
   // Effets d'insert de la piste : toujours actifs (les blocs d'effet, eux, n'agissent que pendant leur durée).
   renderInsertRack(box.querySelector('.track-inserts .fx-list'), box.querySelector('.track-inserts .fx-add'), () => tr.inserts,
-    { max: MAX_INSERTS, rebuild: () => { timeline.rebuildInserts(i); renderTrackHeads(); }, update: k => timeline.updateInsert(i, k) });
+    { max: MAX_INSERTS, rebuild: () => { timeline.rebuildInserts(i); renderTrackHeads(); }, update: k => timeline.updateInsert(i, k),
+      node: k => [...(timeline.strips.get(i)?.values() ?? [])].find(s => !s.bare)?.inserts[k] });
   render.forEach(f => f());
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();

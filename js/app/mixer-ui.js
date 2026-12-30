@@ -98,7 +98,7 @@ export function renderMixer() {
 export function renderFx(id) {
   const el = stripEls[id];
   renderInsertRack(el.querySelector('.fx-list'), el.querySelector('.fx-add'), () => state.mix.channels[id].fx,
-    { max: MAX_FX, rebuild: () => mixer.rebuild(id), update: k => mixer.updateFx(id, k) });
+    { max: MAX_FX, rebuild: () => mixer.rebuild(id), update: k => mixer.updateFx(id, k), node: k => mixer.strips[id].fx[k] });
 }
 
 export function drawMixerMeters() {

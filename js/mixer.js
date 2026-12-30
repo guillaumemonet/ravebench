@@ -12,6 +12,44 @@ export const APC_CHANNELS = 7;   // voies réglées par les potentiomètres de l
 export const MIX_FIELDS = ['vol', 'pan', 'delay', 'reverb'];   // pages de potentiomètres Maj + piste 1 à 4
 export const MAX_FX = 4;
 
+// Égaliseur paramétrique : coupe-bas et coupe-haut (pente 12 ou 24 dB par octave ; 20 Hz / 20 kHz = coupé), puis quatre
+// bandes : fréquence, gain, largeur (Q), forme (0 cloche, 1 plateau grave, 2 plateau aigu ; le Q ne joue que sur la cloche).
+export const PEQ_SHAPES = ['peaking', 'lowshelf', 'highshelf'];
+export const PEQ_OFF = { hpf: 20, lpf: 20000 };
+export const PEQ_PARAMS = {
+  hpf: [20, 1000, 1, 20], hps: [12, 24, 12, 12], lpf: [1000, 20000, 10, 20000], lps: [12, 24, 12, 12],
+  ...Object.fromEntries([[100, 1], [400, 0], [2500, 0], [8000, 2]].flatMap(([f, sh], k) => [
+    [`f${k + 1}`, [20, 20000, 1, f]], [`g${k + 1}`, [-15, 15, 0.5, 0]], [`q${k + 1}`, [0.3, 10, 0.05, 0.7]], [`t${k + 1}`, [0, 2, 1, sh]]])),
+};
+// Réglages de fréquence (curseurs et automation sur une échelle logarithmique).
+export const FX_LOG = { peq: new Set(['hpf', 'lpf', 'f1', 'f2', 'f3', 'f4']) };
+const BUTTER4 = [0.5412, 1.3066];   // Q des deux filtres d'une pente de 24 dB par octave (Butterworth d'ordre 4)
+
+// Étages de l'égaliseur paramétrique qui agissent (les autres ne sont pas branchés : ils ne coûtent rien) :
+// { hp: 0 | 1 | 2 filtres, lp: idem, bands: [1..4] }. `held` : réglages automatisés (leur étage reste branché).
+export function peqStages(p, held = new Set()) {
+  const n = (key, off, slope) => (Math.abs(p[key] - off) > 0.5 || held.has(key) ? (p[slope] > 12 ? 2 : 1) : 0);
+  return { hp: n('hpf', PEQ_OFF.hpf, 'hps'), lp: n('lpf', PEQ_OFF.lpf, 'lps'),
+    bands: [1, 2, 3, 4].filter(b => Math.abs(p[`g${b}`]) > 0.01 || held.has(`g${b}`)) };
+}
+
+// Réponse de l'égaliseur paramétrique (dB) aux fréquences `freqs` (Float32Array), calculée par les filtres du navigateur.
+export function peqResponse(ctx, p, freqs) {
+  const out = new Float32Array(freqs.length), mag = new Float32Array(freqs.length), ph = new Float32Array(freqs.length);
+  const f = ctx.createBiquadFilter();
+  const add = (type, freq, q, gain = 0) => {
+    f.type = type; f.frequency.value = freq; f.Q.value = q; f.gain.value = gain;
+    f.getFrequencyResponse(freqs, mag, ph);
+    for (let i = 0; i < freqs.length; i++) out[i] += 20 * Math.log10(Math.max(1e-9, mag[i]));
+  };
+  const st = peqStages(p);
+  const cut = (type, freq, n) => { if (n === 1) add(type, freq, Math.SQRT1_2); else if (n === 2) BUTTER4.forEach(q => add(type, freq, q)); };
+  cut('highpass', p.hpf, st.hp);
+  cut('lowpass', p.lpf, st.lp);
+  for (const b of st.bands) add(PEQ_SHAPES[p[`t${b}`]] ?? 'peaking', p[`f${b}`], p[`q${b}`], p[`g${b}`]);
+  return out;
+}
+
 // Effets d'insert : paramètres en valeurs réelles (min, max, pas, défaut).
 export const FX_TYPES = {
   dist: { drive: [0, 1, 0.01, 0.5], shape: [0, SHAPES.length - 1, 1, 2] },
@@ -23,6 +61,7 @@ export const FX_TYPES = {
   clip: CLIP_PARAMS,
   stereo: STEREO_PARAMS,   // graves en mono et largeur
   amp: AMP_PARAMS,         // ampli de guitare (js/amp.js) : gain, graves, médiums, aigus, présence, niveau, baffle
+  peq: PEQ_PARAMS,         // égaliseur paramétrique : coupe-bas, coupe-haut, 4 bandes
 };
 // Effets d'insert valides (anciennes sauvegardes, fichiers) : type connu, réglages dans leurs bornes.
 export function cleanInsert(fx) {
@@ -69,6 +108,14 @@ export function fxParamLabel(type, key, v, p = {}) {
   if (type === 'stereo' && key === 'freq') return `${v} Hz`;
   if (type === 'amp' && key === 'cab') return t(`fx.cab.${Math.round(v)}`);
   if (type === 'amp' && key !== 'gain' && key !== 'presence') return `${v > 0 ? '+' : ''}${v} dB`;
+  if (type === 'peq') {
+    const c = key[0];
+    if (key === 'hpf' || key === 'lpf') { if (Math.abs(v - PEQ_OFF[key]) <= 0.5) return t('fx.peq.off'); }
+    if (c === 'h' || c === 'l' || c === 'f') return key.endsWith('s') ? `${v} dB/oct` : v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz` : `${Math.round(v)} Hz`;
+    if (c === 'g') return `${v > 0 ? '+' : ''}${v} dB`;
+    if (c === 'q') return v.toFixed(2);
+    if (c === 't') return t(`fx.peq.t.${Math.round(v)}`);
+  }
   if (type === 'ott' || type === 'clip' || type === 'stereo') return `${Math.round(v)}%`;
   return pct(v);
 }
@@ -144,6 +191,33 @@ export function buildInsert(ctx, fx) {
         mid.gain.setTargetAtTime(p.mid, now(), 0.02);
         hi.gain.setTargetAtTime(p.high, now(), 0.02);
       } };
+    }
+    case 'peq': {
+      const bq = type => { const f = ctx.createBiquadFilter(); f.type = type; return f; };
+      const hp = [bq('highpass'), bq('highpass')], lp = [bq('lowpass'), bq('lowpass')], bands = [1, 2, 3, 4].map(() => bq('peaking'));
+      const all = [...hp, ...lp, ...bands];
+      let wired = null;
+      const node = { input, output, held: new Set(), update(p) {
+        const T = now(), set = (param, v) => param.setTargetAtTime(v, T, 0.02);
+        const st = peqStages(p, node.held);
+        hp.forEach((f, k) => { set(f.frequency, p.hpf); f.Q.value = st.hp === 2 ? BUTTER4[k] : Math.SQRT1_2; });
+        lp.forEach((f, k) => { set(f.frequency, p.lpf); f.Q.value = st.lp === 2 ? BUTTER4[k] : Math.SQRT1_2; });
+        bands.forEach((f, k) => {
+          const type = PEQ_SHAPES[p[`t${k + 1}`]] ?? 'peaking';
+          if (f.type !== type) f.type = type;
+          set(f.frequency, p[`f${k + 1}`]); set(f.gain, p[`g${k + 1}`]); set(f.Q, p[`q${k + 1}`]);
+        });
+        // Seuls les étages qui agissent sont branchés (un égaliseur neuf, tout à plat, ne coûte rien).
+        const sig = `${st.hp}|${st.lp}|${st.bands}`;
+        if (sig === wired) return;
+        wired = sig;
+        input.disconnect();
+        for (const f of all) f.disconnect();
+        let prev = input;
+        for (const f of [...hp.slice(0, st.hp), ...lp.slice(0, st.lp), ...st.bands.map(b => bands[b - 1])]) prev = prev.connect(f);
+        prev.connect(output);
+      } };
+      return node;
     }
     case 'ott': case 'clip': case 'stereo': case 'amp': {
       const node = (fx.type === 'ott' ? buildOtt : fx.type === 'clip' ? buildClipper : fx.type === 'amp' ? buildAmp : buildStereo)(ctx);
