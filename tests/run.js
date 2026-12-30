@@ -1,7 +1,8 @@
 // Lanceur des tests de Ravebench (aucune dépendance) : `npm test` ou `node tests/run.js [filtre…]`.
 // Pour chaque test (tests/specs/*.test.js) : sert l'application, ouvre Firefox sans fenêtre sur une page de test
 // générée en mémoire (l'application + un accès à ses variables internes + le test), attend le résultat, ferme Firefox.
-// Variables : FIREFOX = chemin de Firefox ; TEST_TIMEOUT = délai par test en secondes (180 par défaut) ; TEST_JOBS = tests en parallèle (2).
+// Variables : FIREFOX = chemin de Firefox ; TEST_TIMEOUT = délai par test en secondes (180 par défaut) ; TEST_JOBS = tests en parallèle (2) ;
+// TEST_FREEZE = secondes sans nouvelles de la page avant de l’abandonner (60).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -82,6 +83,10 @@ const opened = new Set();
 const progress = new Map();   // dernière étape signalée par la page (/__step) : où un test bloqué s'est arrêté
 const START_TIMEOUT = (+process.env.TEST_START_TIMEOUT || 60) * 1000;
 const START_TRIES = 3;
+// Page figée : la page signale son étape toutes les 10 s ; sans nouvelles depuis FREEZE, elle est abandonnée tout de suite
+// (au lieu d'attendre TEST_TIMEOUT) et le test est refait seul à la fin. TEST_FREEZE en secondes (60 par défaut).
+const beatAt = new Map();
+const FREEZE = (+process.env.TEST_FREEZE || 60) * 1000;
 
 // Serveur : fichiers du dépôt + pages générées + réception des résultats.
 function serve(results) {
@@ -90,7 +95,7 @@ function serve(results) {
     if (req.method === 'POST' && url.pathname === '/__step') {
       let body = '';
       req.on('data', c => { body += c; });
-      req.on('end', () => { progress.set(url.searchParams.get('spec'), body.slice(0, 200)); res.end('ok'); });
+      req.on('end', () => { progress.set(url.searchParams.get('spec'), body.slice(0, 200)); beatAt.set(url.searchParams.get('spec'), Date.now()); res.end('ok'); });
       return;
     }
     if (req.method === 'POST' && url.pathname === '/__result') {
@@ -129,6 +134,7 @@ async function runSpec(spec, port, waiters) {
 async function launchSpec(spec, port, waiters, watch) {
   opened.delete(spec);
   progress.delete(spec);
+  beatAt.delete(spec);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-test-'));
   fs.writeFileSync(path.join(profile, 'user.js'), [
     'user_pref("media.autoplay.default", 0);', 'user_pref("media.autoplay.blocking_policy", 0);', 'user_pref("intl.accept_languages", "fr-FR, fr");',
@@ -140,6 +146,13 @@ async function launchSpec(spec, port, waiters, watch) {
     waiters.set(spec, resolve);
     timers.push(setTimeout(() => resolve({ spec, ok: false, checks: [], error: `délai dépassé (${TIMEOUT / 1000} s, ${opened.has(spec) ? 'page ouverte' : 'page jamais demandée'}${progress.get(spec) ? `, dernière étape : ${progress.get(spec)}` : ''})` }), TIMEOUT));
     if (watch) timers.push(setTimeout(() => { if (!opened.has(spec)) resolve({ spec, noStart: true }); }, START_TIMEOUT));
+    const t0 = Date.now();
+    timers.push(setInterval(() => {
+      const last = beatAt.get(spec) ?? (opened.has(spec) ? t0 : null);
+      if (last !== null && Date.now() - last > FREEZE) {
+        resolve({ spec, ok: false, checks: [], error: `page figée (plus de nouvelles depuis ${FREEZE / 1000} s, au bout de ${((Date.now() - t0) / 1000).toFixed(0)} s${progress.get(spec) ? `, dernière étape : ${progress.get(spec)}` : ''})` });
+      }
+    }, 5000));
   });
   const url = `http://127.0.0.1:${port}/__test.html?spec=${encodeURIComponent(spec)}`;
   const args = BROWSER === 'firefox' ? ['-headless', '-no-remote', '-profile', profile, '--width', '1600', '--height', '1000', url]
@@ -147,7 +160,7 @@ async function launchSpec(spec, port, waiters, watch) {
       '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--lang=fr-FR', '--window-size=1600,1000', url];
   const child = spawn(browserPath(), args, { stdio: 'ignore', detached: process.platform !== 'win32' });
   const r = await result;
-  for (const id of timers) clearTimeout(id);
+  for (const id of timers) { clearTimeout(id); clearInterval(id); }
   waiters.delete(spec);
   killTree(child);
   await new Promise(res => setTimeout(res, 500));
