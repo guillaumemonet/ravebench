@@ -166,6 +166,11 @@ export const PRESETS = [
   { id: 'muted_piano', family: 'keys',
     values: { cutoff: 2000, reso: 0.7, attack: 0.001, release: 0.15, width: 0.5, chorus: 0, rSend: 0.4 },
     voice: { model: 'string', string: 'pianoMuted', humanize: 0.002, detuneHuman: 1.5 } },
+  // Désaccordé : chaque note fausse à sa façon (toujours la même, ±15 centièmes), une deuxième corde qui bat 9 à 22
+  // centièmes plus bas, et la hauteur qui pleure lentement, comme une vieille bande.
+  { id: 'broken_piano', family: 'keys',
+    values: { cutoff: 3200, reso: 0.7, attack: 0.001, release: 0.35, width: 0.5, chorus: 0, rSend: 0.5 },
+    voice: { model: 'string', string: 'piano', humanize: 0.002, mistune: 15, second: [9, 22], wow: 5.5 } },
   // Sous l'eau : très étouffé, hauteur qui ondule lentement, ensemble large et beaucoup de réverbération.
   { id: 'underwater_piano', family: 'keys',
     values: { cutoff: 650, reso: 1.2, attack: 0.004, release: 0.8, width: 0.9, vibrato: 0.6, chorus: 0.7, rSend: 0.65 },

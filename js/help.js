@@ -213,7 +213,7 @@ export const HELP = {
       <ul>
         <li><b>Text</b>: one syllable per note. A lone <b>_</b> holds the previous syllable over the next note. <b>Repeat the text</b> fills the whole block.</li>
         <li><b>Notes</b>: the block that gives the melody and rhythm (by default the selected block, otherwise the first lead). <b>None</b>: in rhythm from the playhead bar, one syllable per 8th or 16th note (<b>Flow</b>).</li>
-        <li><b>Style</b>: <b>Sung</b> (on the notes, vibrato on long notes), <b>Rapped (MC)</b> (spoken intonation, rhythm of the notes, through an MC voice chain: shout, presence, saturation, compression; <b>Punch</b> and an <b>Echo</b> in time), <b>Robot</b> (exact notes, flat), <b>Vocoder</b> (the voice modulates a synth playing the notes; with Harmony, the whole chord).</li>
+        <li><b>Style</b>: <b>Sung</b> (on the notes, vibrato on long notes), <b>Rapped (MC)</b> (spoken intonation, rhythm of the notes, through an MC voice chain: shout, presence, saturation, compression; <b>Punch</b> and an <b>Echo</b> in time), <b>Robot</b> (exact notes, flat), <b>Vocoder</b> (the voice modulates a synth playing the notes; with Harmony, the whole chord), <b>Whispered</b> (breath only). Rapped and whispered: <b>Diction</b> = one syllable per note, or <b>Natural pace</b> (the text said in one go from the start of the block, at the chosen <b>Speed</b>).</li>
         <li><b>Voice</b>: French and English voices, some models with many singers (pick a number, or the wand for a random one). <b>Octave</b> Auto keeps the voice in its range. <b>Timbre</b>: smaller / bigger voice.</li>
         <li><b>Choir</b>: several singers on the same line, spread in stereo. <b>Harmony</b>: one voice per chord note (on a pad block).</li>
         <li><b>Listen</b>, then <b>Generate</b>: an audio block on a free track, saved with the project. The syllables are shown with their note under the buttons.</li>
@@ -222,7 +222,7 @@ export const HELP = {
     texture: `
       <p>Synthesised natural sounds for intros, breaks and dark atmospheres. Choose a texture, <b>Listen</b>, then <b>Generate</b>: an audio block at the playhead, on a free track (saved with the project).</p>
       <ul>
-        <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects.</li>
+        <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking).</li>
         <li><b>Seed</b>: the same seed and settings always give the same sound; the dice draws another one.</li>
         <li><b>Duration</b> (1 to 60 s), <b>Density</b> (how many events), <b>Pitch</b> (−12 to +12 semitones), <b>Distance</b> (duller, quieter and more room as it moves away).</li>
       </ul>`,
@@ -243,7 +243,7 @@ export const HELP = {
         <li><b>List</b>: click a bank to show it (its number is lit when it is the played bank). A bank takes the name of its library bank until you give it your own.</li>
         <li><b>Drag a pad</b> onto another pad to swap them (<b>Alt</b> = copy), or onto a bank of the list to move it there (first free pad).</li>
         <li><b>Click</b> a pad to listen to it; <b>right-click</b>: listen, name, colour, open in the pad editor, empty.</li>
-        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open); <b>Load a library bank…</b> puts all the pads of a library bank (such as <b>War drums</b>) into this bank.</li>
+        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open); <b>Load a library bank…</b> puts all the pads of a library bank (such as <b>War drums</b>) into this bank (<b>War drums</b>, <b>Tomb</b>: horror hits).</li>
         <li>Everything is undone with Ctrl+Z. To put a timeline block on a pad: right-click the block › <b>Send to…</b>.</li>
       </ul>`,
     start: `
@@ -558,7 +558,7 @@ export const HELP = {
       <ul>
         <li><b>Texte</b> : une syllabe par note. Un <b>_</b> seul fait tenir la syllabe d'avant sur la note suivante. <b>Répéter le texte</b> remplit tout le bloc.</li>
         <li><b>Notes</b> : le bloc qui donne la mélodie et le rythme (par défaut le bloc sélectionné, sinon le premier lead). <b>Aucun</b> : en rythme à partir de la mesure de la tête de lecture, une syllabe par croche ou par double croche (<b>Débit</b>).</li>
-        <li><b>Style</b> : <b>Chanté</b> (sur les notes, vibrato sur les notes longues), <b>Scandé (MC)</b> (intonation parlée, rythme des notes, avec une chaîne de voix d'MC : cri, présence, saturation, compression ; <b>Punch</b> et un <b>Écho</b> calé sur le tempo), <b>Robot</b> (notes exactes, sans relief), <b>Vocodeur</b> (la voix module un synthé qui joue les notes ; avec Harmonie, tout l'accord).</li>
+        <li><b>Style</b> : <b>Chanté</b> (sur les notes, vibrato sur les notes longues), <b>Scandé (MC)</b> (intonation parlée, rythme des notes, avec une chaîne de voix d'MC : cri, présence, saturation, compression ; <b>Punch</b> et un <b>Écho</b> calé sur le tempo), <b>Robot</b> (notes exactes, sans relief), <b>Vocodeur</b> (la voix module un synthé qui joue les notes ; avec Harmonie, tout l'accord), <b>Chuchoté</b> (le souffle seul). Scandé et chuchoté : <b>Diction</b> = une syllabe par note, ou <b>Débit naturel</b> (le texte dit d'une traite depuis le début du bloc, à la <b>Vitesse</b> choisie).</li>
         <li><b>Voix</b> : voix françaises et anglaises, certains modèles avec beaucoup d'interprètes (choisissez un numéro, ou la baguette pour le hasard). <b>Octave</b> Auto garde la voix dans sa tessiture. <b>Timbre</b> : voix plus petite / plus grande.</li>
         <li><b>Chœur</b> : plusieurs interprètes sur la même ligne, répartis en stéréo. <b>Harmonie</b> : une voix par note de l'accord (sur un bloc de nappe).</li>
         <li><b>Écouter</b>, puis <b>Générer</b> : un bloc audio sur une piste libre, enregistré avec le projet. Les syllabes s'affichent avec leur note sous les boutons.</li>
@@ -567,7 +567,7 @@ export const HELP = {
     texture: `
       <p>Des sons naturels synthétisés, pour les intros, les breaks et les ambiances sombres. Choisissez une texture, <b>Écouter</b>, puis <b>Générer</b> : un bloc audio à la tête de lecture, sur une piste libre (enregistré avec le projet).</p>
       <ul>
-        <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes.</li>
+        <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement).</li>
         <li><b>Graine</b> : la même graine et les mêmes réglages donnent toujours le même son ; le dé en tire une autre.</li>
         <li><b>Durée</b> (1 à 60 s), <b>Densité</b> (nombre d'évènements), <b>Hauteur</b> (−12 à +12 demi-tons), <b>Distance</b> (plus sourd, moins fort et plus de salle en s'éloignant).</li>
       </ul>`,
@@ -588,7 +588,7 @@ export const HELP = {
         <li><b>Liste</b> : clic sur une banque pour l'afficher (son numéro est allumé quand c'est la banque jouée). Une banque prend le nom de sa banque de la bibliothèque tant que vous ne lui en donnez pas un.</li>
         <li><b>Glisser un pad</b> sur un autre pad pour les échanger (<b>Alt</b> = copier), ou sur une banque de la liste pour l'y déplacer (premier pad libre).</li>
         <li><b>Clic</b> sur un pad pour l'écouter ; <b>clic droit</b> : écouter, nom, couleur, ouvrir dans l'éditeur de pad, vider.</li>
-        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours) ; <b>Charger une banque de la bibliothèque…</b> met tous les pads d'une banque de la bibliothèque (comme <b>War drums</b>) dans cette banque.</li>
+        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours) ; <b>Charger une banque de la bibliothèque…</b> met tous les pads d'une banque de la bibliothèque (comme <b>War drums</b>, ou <b>Tomb</b> : coups d'horreur) dans cette banque.</li>
         <li>Tout s'annule avec Ctrl+Z. Pour mettre un bloc de la timeline sur un pad : clic droit sur le bloc › <b>Envoyer vers…</b>.</li>
       </ul>`,
     start: `

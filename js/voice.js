@@ -35,6 +35,11 @@ export const VOICE_CHOIR = [1, 2, 4, 8];
 export const MAX_VOICE_PARTS = 8;
 export const MC_ECHOES = ['off', '8', '8d', '4'];   // écho de l'MC : aucun, croche, croche pointée, noire
 export const MC_FLOWS = ['8', '16'];               // sans bloc de notes : une syllabe par croche ou par double croche
+// Débit des modes parlés (scandé, chuchoté) : une syllabe par note du bloc, ou le texte dit d'une traite (débit
+// naturel) à partir du début du bloc, plus ou moins vite (VOICE_RATE : vitesse, 1 = normale).
+export const VOICE_PACES = ['notes', 'natural'];
+export const VOICE_RATE = [0.5, 2, 0.05, 1];
+export const naturalPace = opts => opts.pace === 'natural' && (opts.mode === 'rap' || opts.mode === 'whisper');
 
 // ---------- Phonèmes et syllabes ----------
 
@@ -848,6 +853,52 @@ export function vocode(voice, sr, notes, { bands = 24 } = {}) {
 }
 
 /**
+ * Débit naturel : le texte entier dit d'une traite par la voix (durées des phonèmes prédites par le modèle, divisées par
+ * la vitesse), à partir du début du bloc. Chœur : d'autres interprètes, un peu décalés ; scandé : la voix monte vers le
+ * cri comme sur les notes ; chuchoté : puis le souffle. -> même forme que renderVoice (syllabes sans notes).
+ */
+async function renderNatural(text, syls, opts) {
+  const m = VOICE_MODELS[opts.model], rate = Math.min(VOICE_RATE[1], Math.max(VOICE_RATE[0], opts.rate ?? 1));
+  const choir = Math.max(1, Math.min(MAX_VOICE_PARTS, opts.choir | 0)), rand = rng(opts.seed ?? 1), pre = 0.25;
+  // Le texte tel qu'écrit (ponctuation comprise : la voix marque les virgules et les points).
+  const [said0] = await engineOf().phonemize([text.replace(/(^|\s)_(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()], espeakLang(opts.model));
+  const chars = said0.filter(c => c !== '\n');
+  const parts = [];
+  for (let j = 0; j < choir; j++) {
+    const n = m.speakers;
+    parts.push({ speaker: n > 1 ? (opts.speaker + j * 37) % n : 0, noise: j && n === 1 ? 0.8 + 0.4 * rand() : 1,
+      delay: j ? 0.004 + 0.02 * rand() : 0, pan: j ? (j % 2 ? 1 : -1) * Math.min(0.8, 0.25 * Math.ceil(j / 2)) : 0 });
+  }
+  const rendered = [];
+  for (const [k, p] of parts.entries()) {
+    const said = trimSilence(await engineOf().synth(opts.model, chars, { speaker: p.speaker, length: 1 / rate, noise: p.noise }));
+    let x = said.data;
+    const sr = said.sr;
+    if (opts.mode === 'rap') {
+      const track = analyzePitch(x, sr), natural = 69 + 12 * Math.log2((medianF0(pitchTrack(x, sr)) || 160) / 440);
+      const punch = opts.punch ?? MC_PUNCH, shout = Math.round(Math.max(0, Math.min(10, MC_SHOUT_MIDI - natural)) * Math.min(1, punch / MC_PUNCH) * 2) / 2;
+      if (shout > 0) [x] = psolaShift([x], sr, track, Math.pow(2, shout / 12));
+    }
+    if (opts.mode === 'whisper') x = whisper(x, sr, (opts.seed ?? 1) * 31 + k);
+    let pk = 0;
+    for (const v of x) pk = Math.max(pk, Math.abs(v));
+    const out = new Float32Array(Math.round((pre + p.delay) * sr) + x.length + Math.round(0.1 * sr)), at = Math.round((pre + p.delay) * sr);
+    for (let i = 0; i < x.length; i++) out[at + i] = x[i] * (pk ? 0.7 / pk : 0);
+    rendered.push({ data: out, sr });
+  }
+  const sr = rendered[0].sr, len = Math.max(...rendered.map(r => r.data.length));
+  const left = new Float32Array(len), right = new Float32Array(len), gain = 1 / Math.sqrt(parts.length);
+  rendered.forEach((r, k) => {
+    const pan = parts[k].pan, gl = Math.cos((pan + 1) * Math.PI / 4) * Math.SQRT2 * gain, gr = Math.sin((pan + 1) * Math.PI / 4) * Math.SQRT2 * gain;
+    for (let i = 0; i < r.data.length; i++) { left[i] += r.data[i] * gl; right[i] += r.data[i] * gr; }
+  });
+  let peak = 0;
+  for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+  if (peak > 0.89) for (let i = 0; i < len; i++) { left[i] *= 0.89 / peak; right[i] *= 0.89 / peak; }
+  return { left, right, sr, pre, syllables: syls.filter(x => !x.hold).map(x => ({ ph: x.ph, label: x.label, notes: [], end: !!x.end })), parts: parts.length, octave: 0, phrase: false, natural: true, plans: [] };
+}
+
+/**
  * Rend la voix complète : texte, notes (évènements du bloc, temps en temps), tempo, réglages.
  * opts : { model, speaker, mode, octave ('auto' ou décalage), formant, choir, harmony, fill, seed }
  * -> { left, right, sr, pre, syllables } (pre : secondes avant le début du bloc ; syllables : placées)
@@ -863,6 +914,7 @@ export async function renderVoice(text, events, span, bpm, opts, onProgress) {
     phon = per.flatMap(p => [...phonemeWords(p).flat().join(''), ' ']);
   }
   const syls = textSyllables(text, phon, m.lang);
+  if (naturalPace(opts)) return renderNatural(text, syls, opts);
   const slots = noteSlots(events);
   const bd = 60 / bpm;
   const placed = placeSyllables(syls, slots, span, { fill: opts.fill }).map(s => ({ ...s, notes: s.notes.map(n => ({ ...n, t: n.t * bd, len: n.len * bd })) }));

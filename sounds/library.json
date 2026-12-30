@@ -8373,6 +8373,105 @@
     "breakbeat",
     "hardcore"
    ]
+  },
+  {
+   "file": "tomb/coffin-nail.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/giant-step.flac",
+   "family": "FX",
+   "type": "Impacts",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/stone-slab.flac",
+   "family": "FX",
+   "type": "Impacts",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/chain.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/shovel.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/bone-1.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/bone-2.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/vertebra.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/bone-snap.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/heart-1.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "horror",
+    "dark"
+   ]
+  },
+  {
+   "file": "tomb/heart-2.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "horror",
+    "dark"
+   ]
   }
  ],
  "tree": {

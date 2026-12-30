@@ -99,6 +99,7 @@ The text is split into syllables, **one syllable per note**. If there are more s
   - **Robot**: the exact note, no vibrato or intonation.
   - **Vocoder**: the voice, said in the rhythm of the notes, modulates a synth (saw waves) playing the notes; with **Harmony**, the whole chord. The classic hardcore vocoder sound; hissing consonants stay audible.
   - **Whispered**: the same text, said in the rhythm of the notes, but without pitch: breath only (vowels and consonants kept). Two renders with the same seed are identical.
+  - **Diction** (rapped and whispered): **One syllable per note** (the text follows the notes of the block, as before) or **Natural pace**: the text is said in one go from the start of the block, as in speech (commas and full stops are marked), at the chosen **Speed** (0.5 = twice as slow, 2 = twice as fast; double-click = normal). The notes of the block then only set the start. Choir still works (slightly offset voices); in rapped mode the voice rises towards a shout as it does on the notes.
 - **Voice**:
   - French: Siwis (woman), Gilles (man), Jessica and Pierre, and a model with **125 French voices**;
   - English: LJ (woman), **904 English voices** and **109 British voices**.
@@ -122,7 +123,7 @@ The block is a recording like an audio take: saved with the project, named "Voic
 
 **Synthesised** natural sounds (nothing recorded), for intros, breaks and dark atmospheres. Choose a texture, **Listen**, then **Generate**: the texture becomes an **audio block at the playhead**, on a free track, saved with the project.
 
-- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects.
+- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking).
 - **Seed**: the same seed and settings always give the same sound (two renders are identical); the dice draws another one.
 - **Duration** (1 to 60 s), **Density** (how many events: bubbles, drops, creaks, cries, insects; pace of the breathing), **Pitch** (−12 to +12 semitones: breathing at −7 turns monstrous), **Distance** (moving away: fewer highs, quieter, more room; cries are always a little far away).
 

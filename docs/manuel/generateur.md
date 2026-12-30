@@ -98,6 +98,7 @@ Le texte est découpé en syllabes, **une syllabe par note**. S'il y a plus de s
   - **Robot** : la note exacte, sans vibrato ni intonation.
   - **Vocodeur** : la voix, dite au rythme des notes, module un synthé (dents de scie) qui joue les notes ; avec **Harmonie**, tout l'accord. Le son vocodeur classique du hardcore ; les consonnes sifflantes restent audibles.
   - **Chuchoté** : le même texte, dit au rythme des notes, mais sans hauteur : seulement le souffle (voyelles et consonnes gardées). Deux rendus de la même graine sont identiques.
+  - **Diction** (scandé et chuchoté) : **Une syllabe par note** (le texte suit les notes du bloc, comme avant) ou **Débit naturel** : le texte est dit d'une traite à partir du début du bloc, comme à l'oral (virgules et points marqués), à la **Vitesse** choisie (0,5 = deux fois plus lent, 2 = deux fois plus vite ; double-clic = normale). Les notes du bloc ne servent alors qu'à placer le début. Le chœur reste possible (voix un peu décalées) ; en scandé, la voix monte vers le cri comme sur les notes.
 - **Voix** :
   - français : Siwis (femme), Gilles (homme), Jessica et Pierre, et un modèle de **125 voix françaises** ;
   - anglais : LJ (femme), **904 voix anglaises** et **109 voix britanniques**.
@@ -121,7 +122,7 @@ Le bloc posé est un enregistrement comme une prise audio : enregistré avec le 
 
 Des sons naturels **synthétisés** (rien d'enregistré), pour les intros, les breaks et les ambiances sombres. Choisissez une texture, **Écouter**, puis **Générer** : la texture devient un **bloc audio à la tête de lecture**, sur une piste libre, enregistré avec le projet.
 
-- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes.
+- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement).
 - **Graine** : la même graine et les mêmes réglages donnent toujours le même son (deux rendus sont identiques) ; le dé en tire une autre.
 - **Durée** (1 à 60 s), **Densité** (nombre d'évènements : bulles, gouttes, grincements, cris, insectes ; rythme du souffle), **Hauteur** (−12 à +12 demi-tons : un souffle à −7 devient monstrueux), **Distance** (en s'éloignant : moins d'aigus, moins fort, plus de salle ; les cris sont toujours un peu au loin).
 

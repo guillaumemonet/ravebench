@@ -7,7 +7,7 @@ import { clipEvents } from '../notes.js';
 import { encodeWav } from '../recorder.js';
 import * as store from '../storage.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { MAX_VOICE_PARTS, MC_ECHOES, MC_FLOWS, MC_PUNCH, VOICE_CHOIR, VOICE_MODELS, VOICE_MODES, loadVoice, mcVoice, renderVoice, voiceCached } from '../voice.js';
+import { MAX_VOICE_PARTS, MC_ECHOES, MC_FLOWS, MC_PUNCH, VOICE_CHOIR, VOICE_MODELS, VOICE_MODES, VOICE_PACES, VOICE_RATE, loadVoice, mcVoice, renderVoice, voiceCached } from '../voice.js';
 import { $, engine, state, timeline } from './core.js';
 import { freeLanes } from './gen.js';
 import { renderLibrary } from './library-ui.js';
@@ -20,7 +20,7 @@ import { noteLabel } from './tl-record.js';
 
 export const VOICE_OCTAVES = ['auto', -2, -1, 0, 1, 2];
 export const defaultVoiceState = () => ({ text: '', src: null, mode: 'sing', model: 'fr-siwis', speaker: 0, octave: 'auto', formant: 1, choir: 1, harmony: false, fill: false,
-  punch: MC_PUNCH, echo: '8d', flow: '16' });
+  punch: MC_PUNCH, echo: '8d', flow: '16', pace: 'notes', rate: 1 });
 export const NO_BLOCK = 'none';   // aucun bloc suivi : la voix est scandée en rythme à partir de la tête de lecture
 
 export function mergeVoiceState(saved) {
@@ -39,6 +39,8 @@ export function mergeVoiceState(saved) {
   if (Number.isFinite(saved.punch)) v.punch = Math.min(1, Math.max(0, saved.punch));
   if (MC_ECHOES.includes(saved.echo)) v.echo = saved.echo;
   if (MC_FLOWS.includes(saved.flow)) v.flow = saved.flow;
+  if (VOICE_PACES.includes(saved.pace)) v.pace = saved.pace;
+  if (Number.isFinite(saved.rate)) v.rate = Math.min(VOICE_RATE[1], Math.max(VOICE_RATE[0], saved.rate));
   return v;
 }
 
@@ -91,7 +93,7 @@ export async function voiceTake() {
     await loadVoice(v.model, (got, total) => setVoiceStatus(t('voice.downloading', { pct: total ? Math.round(got / total * 100) : '…', mb: Math.round(got / 1e6) }), total ? got / total : null));
     setVoiceStatus(t('voice.rendering'), 0);
     const res = await renderVoice(v.text, input.events, input.len, state.bpm,
-      { model: v.model, speaker: v.speaker, mode: v.mode, octave: v.octave, formant: v.formant, choir: v.choir, harmony: v.harmony, fill: v.fill, punch: v.punch, seed: 7 },
+      { model: v.model, speaker: v.speaker, mode: v.mode, octave: v.octave, formant: v.formant, choir: v.choir, harmony: v.harmony, fill: v.fill, punch: v.punch, pace: v.pace, rate: v.rate, seed: 7 },
       p => setVoiceStatus(t('voice.rendering'), p));
     if (!res) { toast(t('voice.nothing'), 3000); return null; }
     const sr = engine.ctx.sampleRate;
@@ -243,6 +245,11 @@ export function buildVoiceWin() {
   echo.title = t('voice.echo.title');
   const flow = vSelect('flow', MC_FLOWS.map(f => [f, t(`voice.flow.${f}`)]));
   flow.title = t('voice.flow.title');
+  const pace = vSelect('pace', VOICE_PACES.map(f => [f, t(`voice.pace.${f}`)]));
+  pace.title = t('voice.pace.title');
+  const rate = el('input', { id: 'voice-rate', type: 'range', min: VOICE_RATE[0], max: VOICE_RATE[1], step: VOICE_RATE[2], title: t('voice.rate.title') });
+  rate.addEventListener('change', () => { state.voice.rate = +rate.value; onVoiceChange(); });
+  rate.addEventListener('dblclick', () => { state.voice.rate = VOICE_RATE[3]; onVoiceChange(); });
   const listen = el('button', { id: 'voice-listen', textContent: t('gen.listen') });
   listen.dataset.icon = 'play';
   listen.addEventListener('click', previewVoice);
@@ -259,7 +266,9 @@ export function buildVoiceWin() {
       check('fill', t('voice.fill'))),
     row(el('label', { className: 'voice-mc' }, el('span', { textContent: t('voice.punch') }), punch),
       el('label', { className: 'voice-mc' }, el('span', { textContent: t('voice.echo') }), echo),
-      el('label', { className: 'voice-flow' }, el('span', { textContent: t('voice.flow') }), flow)),
+      el('label', { className: 'voice-flow' }, el('span', { textContent: t('voice.flow') }), flow),
+      el('label', { className: 'voice-pace' }, el('span', { textContent: t('voice.pace') }), pace),
+      el('label', { className: 'voice-rate' }, el('span', { textContent: t('voice.rate') }), rate)),
     row(field(t('voice.model'), vSelect('model', models)),
       el('label', { className: 'voice-who' }, el('span', { textContent: t('voice.speaker') }), speaker, names, dice),
       field(t('voice.octave'), vSelect('octave', VOICE_OCTAVES.map(o => [o, o === 'auto' ? t('voice.octAuto') : `${o > 0 ? '+' : ''}${o}`]), x => (x === 'auto' ? x : +x))),
@@ -294,8 +303,12 @@ export function renderVoiceWin() {
   $('#voice-formant').value = v.formant;
   $('#voice-punch').value = v.punch;
   for (const e of box.querySelectorAll('.voice-mc')) e.hidden = v.mode !== 'rap';   // réglages de la voix d'MC
-  box.querySelector('.voice-flow').hidden = !!voiceSource();
-  box.querySelector('.voice-mc').parentElement.hidden = v.mode !== 'rap' && !!voiceSource();
+  const spoken = v.mode === 'rap' || v.mode === 'whisper', natural = spoken && v.pace === 'natural';
+  box.querySelector('.voice-flow').hidden = !!voiceSource() || natural;
+  box.querySelector('.voice-pace').hidden = !spoken;   // débit naturel : modes parlés seulement
+  box.querySelector('.voice-rate').hidden = !natural;
+  $('#voice-rate').value = v.rate;
+  box.querySelector('.voice-mc').parentElement.hidden = !spoken && !!voiceSource();
   // Interprète : un nom (deux voix), un numéro (beaucoup de voix), rien (une seule voix).
   const speaker = $('#voice-speaker'), names = $('#voice-names');
   speaker.hidden = !(m.speakers > 1 && !m.names);

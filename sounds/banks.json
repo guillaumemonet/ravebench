@@ -8736,6 +8736,118 @@
     null,
     null
    ]
+  },
+  {
+   "name": "Tomb",
+   "library": true,
+   "pads": [
+    {
+     "file": "tomb/coffin-nail.flac",
+     "name": "Coffin nail",
+     "color": 9,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/giant-step.flac",
+     "name": "Giant step",
+     "color": 9,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/stone-slab.flac",
+     "name": "Stone slab",
+     "color": 9,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/chain.flac",
+     "name": "Chain",
+     "color": 10,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/shovel.flac",
+     "name": "Shovel of earth",
+     "color": 10,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/bone-1.flac",
+     "name": "Bone 1",
+     "color": 11,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/bone-2.flac",
+     "name": "Bone 2",
+     "color": 11,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/vertebra.flac",
+     "name": "Vertebra",
+     "color": 11,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/bone-snap.flac",
+     "name": "Bone snap",
+     "color": 11,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "tomb/heart-1.flac",
+     "name": "Heartbeat 1",
+     "color": 12,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "tomb/heart-2.flac",
+     "name": "Heartbeat 2",
+     "color": 12,
+     "mode": 0,
+     "cat": "drums"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
   }
  ]
 }

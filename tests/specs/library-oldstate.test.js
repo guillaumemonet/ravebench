@@ -31,7 +31,7 @@ export default async function (t, A) {
   S.banks.forEach((b, i) => { const f = b.find(p => p?.sampleId?.startsWith('lib:'))?.sampleId.split('/')[0]; if (f) folders.set(f, [...(folders.get(f) ?? []), i]); });
   t.ok([...folders.values()].every(v => v.length === 1), 'aucune banque de la bibliothèque en double', [...folders].filter(([, v]) => v.length > 1));
   t.ok(folders.has('lib:anthem-drums'), 'les banques manquantes sont ajoutées (Anthem drums)');
-  t.ok(S.libBanks.length >= A.libManifest.banks.length - 1, 'banques connues enregistrées', S.libBanks.length);
+  t.ok(S.libBanks.length >= A.libManifest.banks.filter(b => !b.library).length, 'banques connues enregistrées', S.libBanks.length);
 
   // Onglet Effets : familles, puis glisser le premier effet sur la piste 2.
   t.$('#lib-tabs [data-tab="fx"]').click();

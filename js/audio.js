@@ -832,7 +832,17 @@ export class Engine {
     const layer = velocity < 0.58 ? 0 : velocity < 0.86 ? 1 : 2;
     const variant = Math.floor(rnd() * VARIANTS);
     const t = Math.max(ctx.currentTime, when ?? 0) + rnd() * (c.humanize ?? 0);
-    const cents = (exact - midi) * 100 + (rnd() * 2 - 1) * (c.detuneHuman ?? 0);
+    let cents = (exact - midi) * 100 + (rnd() * 2 - 1) * (c.detuneHuman ?? 0);
+    // Piano désaccordé : chaque note du clavier a son écart, toujours le même (c.mistune centièmes au plus), et une
+    // deuxième corde plus basse de c.second[0] à c.second[1] centièmes, qui bat contre la première.
+    let second = 0, wowPhase = 0;
+    if (c.mistune || c.second || c.wow) {
+      const nr = rng(midi * 97 + 5);
+      cents += (nr() * 2 - 1) * (c.mistune ?? 0);
+      const s2 = nr(), ph = nr();
+      if (c.second) second = c.second[0] + (c.second[1] - c.second[0]) * s2;
+      wowPhase = ph * 20;
+    }
     // Piano (marteau) : nuance large, du pianissimo au fortissimo ; guitare : le médiator varie moins.
     const hammer = STRING_KINDS[c.string]?.hammer;
     const level = (hammer ? 0.15 + 0.85 * velocity ** 1.5 : 0.45 + 0.55 * velocity) * (0.92 + rnd() * 0.16);
@@ -840,9 +850,30 @@ export class Engine {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     if (loop) { src.loop = true; src.loopStart = loop.start / buffer.sampleRate; src.loopEnd = loop.end / buffer.sampleRate; }
-    const legato = fromFreq !== undefined && fromFreq !== f;
+    const legato = fromFreq !== undefined && fromFreq !== f && !c.wow;
     src.detune.setValueAtTime(cents + (legato ? 1200 * Math.log2(fromFreq / f) : 0), t);
     if (legato) src.detune.linearRampToValueAtTime(cents, t + Math.max(0.01, p.glide ?? c.glide ?? 0.06));
+    const srcs = [[src, cents]];
+    let src2 = null;
+    if (second) {
+      const b2 = stringBuffer(ctx, { midi, kind: c.string ?? 'rhythm', layer, variant: (variant + 1) % VARIANTS });
+      src2 = ctx.createBufferSource();
+      src2.buffer = b2.buffer;
+      if (b2.loop) { src2.loop = true; src2.loopStart = b2.loop.start / b2.buffer.sampleRate; src2.loopEnd = b2.loop.end / b2.buffer.sampleRate; }
+      src2.detune.setValueAtTime(cents - second, t);
+      srcs.push([src2, cents - second]);
+    }
+    // La hauteur qui pleure (c.wow : centièmes) : deux ondulations lentes, posées par petits pas (une hauteur modulée par
+    // un signal coûte cher), comptées depuis le début de la note avec un départ propre à la touche (même son en lecture et
+    // à l'export). Durée couverte : la note (blocs : hold) et sa fin, sinon 30 s (clavier).
+    if (c.wow) {
+      const hold = Math.min(120, patch?.hold ?? 30) + (p.release ?? 0.3) * 1.5 + 0.1, STEP = 0.05;
+      const w = x => c.wow * (Math.sin(2 * Math.PI * 0.55 * (x - t + wowPhase)) + 0.38 * Math.sin(2 * Math.PI * 3.1 * (x - t + wowPhase)));
+      for (const [s, base] of srcs) {
+        s.detune.setValueAtTime(base + w(t), t);
+        for (let x = t + STEP; x < t + hold; x += STEP) s.detune.linearRampToValueAtTime(base + w(x), x);
+      }
+    }
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = Math.min(18000, (p.cutoff ?? 9000) * (0.3 + 0.7 * velocity ** 1.5));
@@ -853,6 +884,15 @@ export class Engine {
     env.gain.linearRampToValueAtTime(level, t + attack);
     if ((c.sustain ?? 1) < 1) env.gain.setTargetAtTime(level * c.sustain, t + attack, (c.decay ?? 0.3) / 3);
     src.connect(tone).connect(env);
+    if (src2) {
+      const g2 = ctx.createGain();
+      g2.gain.value = 0.69;   // la deuxième corde, un peu moins forte
+      src2.connect(g2).connect(tone);
+      env.gain.cancelScheduledValues(t);   // deux cordes : même niveau d'ensemble qu'une seule
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(level * 0.72, t + attack);
+      if ((c.sustain ?? 1) < 1) env.gain.setTargetAtTime(level * 0.72 * c.sustain, t + attack, (c.decay ?? 0.3) / 3);
+    }
     const lfos = [];
     let vibGain = null;
     if (c.vibRate && (p.vibrato ?? 0) > 0) {   // vibrato qui arrive après l'attaque, en centièmes sur la lecture
@@ -877,8 +917,9 @@ export class Engine {
       extra.push(head.output);
     } else env.connect(this.ampBus(dest, c.amp));
     src.start(t);
+    src2?.start(t);
     for (const l of lfos) l.start(t);
-    return { oscs: [{ osc: src, fixed: true }], lfos, filter: tone, amp: env, paths: [{ filter: tone, amp: env }], extra,
+    return { oscs: [{ osc: src, fixed: true }, ...(src2 ? [{ osc: src2, fixed: true }] : [])], lfos, filter: tone, amp: env, paths: [{ filter: tone, amp: env }], extra,
       vibGain, vibCents: true, vibRate: c.vibRate, freq: f, patched: !!patch, release: p.release, start: t, tongue: 0 };
   }
 

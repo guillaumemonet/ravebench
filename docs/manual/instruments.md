@@ -98,7 +98,7 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 | Leads | Init, Acid 303, Screech, Horn, Gabber lead, Detuned lead, Alarm lead |
 | Basses | Distorted, Reese, Sub |
 | Stabs | Rave, Belgian, Orchestra hit, Hardcore stab |
-| Keys | Rave piano, Organ, Dark piano, Muted piano, Underwater piano |
+| Keys | Rave piano, Organ, Dark piano, Muted piano, Underwater piano, Out-of-tune piano |
 | Breizh | Bombarde, Bombarde section, Biniou kozh, Bagpipe, Pipe band, Drone |
 | Guitars | Lead guitar, Rhythm guitar, Palm-muted guitar |
 | Brass | Brass section, French horns, War horn |
@@ -113,6 +113,7 @@ The keyboard plays a layered synth built for hardcore: every preset stacks up to
 - **Dark piano**: felt hammers, two slightly detuned strings per note;
 - **Muted piano**: a felt between hammers and strings, short and dull;
 - **Underwater piano**: very dull, the pitch wavers slowly, lots of reverb.
+- **Out-of-tune piano**: an old abandoned piano. Each note is off in its own way (up to ±15 cents, always the same offset for the same key), a second string 9 to 22 cents lower beats against the first, and the pitch slowly wavers. Same sound in playback and export.
 
 **Brass and male choir** (polyphonic, made to be held):
 - **Brass section** (trombones and trumpets) and **French horns**: the tone opens with the velocity, then during the hold (crescendo: the sound opens and swells);

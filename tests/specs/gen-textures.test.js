@@ -11,7 +11,7 @@ export default async function (t, A) {
     let pk = 0; for (let i = 0; i < left.length; i++) pk = Math.max(pk, Math.abs(left[i]), Math.abs(right[i]));
     ok.push([kind, left.length === 6 * sr && rms(left) > 0.005 && pk <= 0.8 + 1e-6 && !left.some(Number.isNaN)]);
   }
-  t.ok(ok.every(([, v]) => v), 'sept textures : elles sonnent, à la bonne durée, sans dépasser', ok);
+  t.ok(ok.every(([, v]) => v), 'toutes les textures : elles sonnent, à la bonne durée, sans dépasser', ok);
 
   const a = A.renderTexture({ kind: 'mud', seed: 9, dur: 3 }, sr), b = A.renderTexture({ kind: 'mud', seed: 9, dur: 3 }, sr), c = A.renderTexture({ kind: 'mud', seed: 10, dur: 3 }, sr);
   t.ok(a.left.every((x, i) => x === b.left[i] && a.right[i] === b.right[i]), 'même graine : identique');
@@ -37,5 +37,5 @@ export default async function (t, A) {
   t.ok(res && res.clip.start === 8 && res.clip.sampleId.startsWith('rec:'), 'Générer : un bloc audio à la tête de lecture', res?.clip);
   t.eq(res.clip.len, Math.ceil(4 / (60 / S.bpm) - 1e-3), 'longueur du bloc : la durée de la texture');
   t.ok(A.bufferCache.get(res.clip.sampleId)?.duration > 3.99, 'le son du bloc est prêt');
-  t.ok(document.querySelector('#tex-kind')?.options.length === 7, 'fenêtre : les sept textures au choix');
+  t.ok(document.querySelector('#tex-kind')?.options.length === A.TEXTURE_KINDS.length, 'fenêtre : toutes les textures au choix');
 }

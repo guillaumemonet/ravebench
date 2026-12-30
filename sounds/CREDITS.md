@@ -9,6 +9,7 @@ The Gabber, Hardcore, Oldschool, Mainstream, New wave, Hardstyle and melody bank
 The Anthem banks (sounds/anthem-*) were made with the free and open-source synthesizer Surge XT (https://surge-synthesizer.github.io), using its factory presets and community presets by Luna, Argitoth and others, and processed (mixing, mastering) outside this repository.
 
 The War drums bank (sounds/war-drums) is fully synthesised by tools/war_drums.py (no external samples).
+The Tomb bank (sounds/tomb) is fully synthesised by tools/tomb_kit.mjs with js/foley.js (no external samples).
 
 The Early hardcore bank (sounds/early-hardcore) is fully synthesised (no external samples) and was processed (distortion, reverb, levels) outside this repository.
 
