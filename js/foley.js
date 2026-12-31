@@ -151,3 +151,67 @@ export const SCENES = {
     }
   },
 };
+
+// ---- Petites créatures (textures « ricanements » et « petits pas ») ----
+
+// Ricanements : des rieurs (densité = combien, et combien de fois) ; chaque rire est une suite d'éclats « ha / hi / hè »
+// de plus en plus graves et serrés, un souffle « h » avant chacun. La voix est synthétisée : impulsions glottiques (dents
+// de scie adoucies) dans deux formants ; k = hauteur (k > 1 : plus petit, plus aigu, formants plus hauts).
+const VOWELS = [[850, 1350], [340, 2300], [600, 1900], [450, 1050]];
+export function laughScene(r, sr, L, R, density, k) {
+  const dur = L.length / sr, voices = 1 + Math.round(density * 5);
+  for (let v = 0; v < voices; v++) {
+    const base = 300 * k * (0.8 + 0.6 * r()), size = Math.sqrt(k) * (1.1 + 0.3 * r()), pan = voices > 1 ? r() * 1.6 - 0.8 : 0;
+    let t = r() * Math.min(1.5, dur * 0.3);
+    while (t < dur - 0.3) {
+      const [f1, f2] = VOWELS[Math.floor(r() * VOWELS.length)], bursts = 4 + Math.floor(r() * 6), every = 0.085 + 0.05 * r();
+      const len = Math.round(sr * (bursts * every + 0.15)), s = new Float32Array(len);
+      const b1 = bq('bp', f1 * size, 5, sr), b2 = bq('bp', f2 * size, 7, sr), bh = bq('hp', 1800, 0.7, sr);
+      let ph = 0, at = 0;
+      for (let b = 0; b < bursts; b++) {
+        const f0 = base * (1.25 - 0.4 * b / Math.max(1, bursts - 1)) * (1 + 0.05 * (r() - 0.5)), m = Math.round(sr * every * (0.6 + 0.15 * r()));
+        const g = (1 - 0.45 * b / bursts) * (0.8 + 0.4 * r()), hn = Math.round(sr * 0.018);
+        for (let i = 0; i < m + hn && at + i < len; i++) {
+          let x = 0;
+          if (i < hn) x = (r() * 2 - 1) * 0.5 * (i / hn);   // « h »
+          else {
+            const u = (i - hn) / m;
+            ph += f0 * (1 + 0.04 * Math.sin(TAU * 7 * i / sr)) / sr;
+            ph -= Math.floor(ph);
+            x = (ph * 2 - 1) * Math.sin(Math.PI * Math.min(1, u)) ** 0.6 + (r() * 2 - 1) * 0.08;
+          }
+          s[at + i] += (b1(x) * 1.2 + b2(x) * 0.8 + bh(x) * (i < hn ? 1 : 0.15)) * g;
+        }
+        at += Math.round(sr * every * (0.9 + 0.2 * r()));
+      }
+      place(L, R, norm(s, 0.7 + 0.3 * r()), Math.round(t * sr), pan + (r() - 0.5) * 0.2, 1 / Math.sqrt(voices));
+      t += bursts * every + 0.4 + (3.5 - 2.8 * density) * (0.5 + r());
+    }
+  }
+}
+
+// Petits pas : une foule de pas (sabots, cailloux) autour de chaque croche du tempo (beat : durée d'un temps, s) ; densité =
+// combien de pieds ; certains tombent sur du bois. k = hauteur (des pieds plus petits sonnent plus haut).
+export function stepsScene(r, sr, L, R, density, k, beat) {
+  const n = L.length, dur = n / sr, feet = 2 + Math.round(density * 34), ah = Math.exp(-TAU * 120 / sr);
+  for (let t = 0; t < dur; t += beat / 2) {
+    const c = Math.max(1, Math.round(feet * (0.85 + 0.3 * r())));
+    for (let j = 0; j < c; j++) {
+      const at = Math.round((t + (r() + r() - 1) * beat * 0.22) * sr), far = r(), g = (0.15 + 0.85 * (1 - far) ** 2) / Math.sqrt(c), pan = r() * 2 - 1;
+      const gl = Math.cos((pan + 1) * Math.PI / 4) * g, gr = Math.sin((pan + 1) * Math.PI / 4) * g;
+      // Filtres à un pôle en ligne (passe-bas : plus sourd au loin ; passe-haut 120 Hz) : rien d'alloué par pas.
+      const al = 1 - Math.exp(-TAU * Math.min(sr * 0.4, (500 + 2600 * (1 - far)) * k) / sr), d = 0.006 + 0.014 * r();
+      const wood = r() < 0.3 ? TAU * (500 + 900 * r()) * k / sr : 0, m = Math.round(sr * d * 4), dec = Math.exp(-1 / (sr * d)), wdec = Math.exp(-1 / (sr * 0.008));
+      let yl = 0, yh = 0, x1 = 0, e = 1.6, w = 0.4;
+      for (let i = 0; i < m; i++) {
+        const o = at + i;
+        if (o >= n) break;
+        yl += al * (r() * 2 - 1 - yl);
+        yh = ah * (yh + yl - x1); x1 = yl;
+        const v = yh * e + (wood ? Math.sin(wood * i) * w : 0);
+        e *= dec; w *= wdec;
+        if (o >= 0) { L[o] += v * gl; R[o] += v * gr; }
+      }
+    }
+  }
+}

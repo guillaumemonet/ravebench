@@ -17,7 +17,7 @@ export default async function (t, A) {
   // ---- Textures ----
   const NEW = ['bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat'];
   t.eq(A.TEXTURE_KINDS.slice(0, 7), ['mud', 'water', 'drops', 'breath', 'wood', 'cries', 'insects'], 'les sept textures d’avant gardent leur place (et leurs graines)');
-  t.eq(A.TEXTURE_KINDS.slice(7), NEW, 'huit textures d’horreur ajoutées après');
+  t.eq(A.TEXTURE_KINDS.slice(7, 15), NEW, 'huit textures d’horreur ajoutées après');
   const bad = [];
   for (const kind of NEW) for (const dur of [1, 7]) {
     const s = { kind, seed: 5, dur, density: 0.5, pitch: 0, distance: 0.2 };

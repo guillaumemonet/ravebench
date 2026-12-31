@@ -122,7 +122,7 @@ Le bloc posé est un enregistrement comme une prise audio : enregistré avec le 
 
 Des sons naturels **synthétisés** (rien d'enregistré), pour les intros, les breaks et les ambiances sombres. Choisissez une texture, **Écouter**, puis **Générer** : la texture devient un **bloc audio à la tête de lecture**, sur une piste libre, enregistré avec le projet.
 
-- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement).
+- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture).
 - **Graine** : la même graine et les mêmes réglages donnent toujours le même son (deux rendus sont identiques) ; le dé en tire une autre.
 - **Durée** (1 à 60 s), **Densité** (nombre d'évènements : bulles, gouttes, grincements, cris, insectes ; rythme du souffle), **Hauteur** (−12 à +12 demi-tons : un souffle à −7 devient monstrueux), **Distance** (en s'éloignant : moins d'aigus, moins fort, plus de salle ; les cris sont toujours un peu au loin).
 

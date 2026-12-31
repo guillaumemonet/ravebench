@@ -2,11 +2,11 @@
 // monstrueux, bois qui grince, cris d'animaux lointains, insectes ; et pour l'horreur (js/foley.js) : os qui craquent,
 // os qui frottent, terre qui tombe sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge. Tout vient de la graine : deux rendus des mêmes
 // réglages sont identiques. Le résultat devient un bloc audio sur la timeline (js/app/texture-ui.js).
-import { SCENES } from './foley.js';
+import { SCENES, laughScene, stepsScene } from './foley.js';
 import { rng } from './rng.js';
 
 // Les nouvelles sortes s'ajoutent à la fin : la graine d'une texture dépend du rang de sa sorte.
-export const TEXTURE_KINDS = ['mud', 'water', 'drops', 'breath', 'wood', 'cries', 'insects', 'bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat'];
+export const TEXTURE_KINDS = ['mud', 'water', 'drops', 'breath', 'wood', 'cries', 'insects', 'bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat', 'laugh', 'steps'];
 // Réglages : graine, durée (s), densité (0-1), hauteur (demi-tons), distance (0 = tout près, 1 = au loin).
 export const TEXTURE_RANGES = { dur: [1, 60, 0.5], density: [0, 1, 0.01], pitch: [-12, 12, 1], distance: [0, 1, 0.01] };
 export const textureDefaults = () => ({ kind: 'mud', seed: 1, dur: 8, density: 0.5, pitch: 0, distance: 0.3 });
@@ -16,6 +16,8 @@ export function mergeTexture(saved) {
   if (!saved || typeof saved !== 'object') return d;
   if (TEXTURE_KINDS.includes(saved.kind)) d.kind = saved.kind;
   if (Number.isFinite(saved.seed)) d.seed = Math.max(1, Math.round(saved.seed));
+  // Tempo des petits pas (donné au rendu par la fenêtre : celui du morceau à cet endroit ; pas enregistré)
+  if (Number.isFinite(saved.bpm) && saved.bpm >= 40 && saved.bpm <= 400) d.bpm = saved.bpm;
   for (const [k, [lo, hi]] of Object.entries(TEXTURE_RANGES)) if (Number.isFinite(saved[k])) d[k] = Math.min(hi, Math.max(lo, saved[k]));
   return d;
 }
@@ -199,6 +201,9 @@ const KINDS = {
 
 // Scènes d'horreur (js/foley.js) : mêmes réglages (densité, hauteur ; la distance et la durée viennent ensuite).
 for (const kind of ['bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat']) KINDS[kind] = (r, sr, s, L, R, k) => SCENES[kind](r, sr, L, R, s.density, k);
+// Petites créatures : ricanements ; petits pas calés sur le tempo (120 BPM si la fenêtre n'en donne pas).
+KINDS.laugh = (r, sr, s, L, R, k) => laughScene(r, sr, L, R, s.density, k);
+KINDS.steps = (r, sr, s, L, R, k) => stepsScene(r, sr, L, R, s.density, k, 60 / (s.bpm ?? 120));
 
 // Distance : moins d'aigus, moins de niveau direct, plus de salle (réverbération de Schroeder : 4 peignes, 2 passe-tout).
 function distanceFx(L, R, sr, dist) {

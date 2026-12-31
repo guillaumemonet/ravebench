@@ -223,7 +223,7 @@ export const HELP = {
     texture: `
       <p>Synthesised natural sounds for intros, breaks and dark atmospheres. Choose a texture, <b>Listen</b>, then <b>Generate</b>: an audio block at the playhead, on a free track (saved with the project).</p>
       <ul>
-        <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking).</li>
+        <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead).</li>
         <li><b>Seed</b>: the same seed and settings always give the same sound; the dice draws another one.</li>
         <li><b>Duration</b> (1 to 60 s), <b>Density</b> (how many events), <b>Pitch</b> (−12 to +12 semitones), <b>Distance</b> (duller, quieter and more room as it moves away).</li>
       </ul>`,
@@ -569,7 +569,7 @@ export const HELP = {
     texture: `
       <p>Des sons naturels synthétisés, pour les intros, les breaks et les ambiances sombres. Choisissez une texture, <b>Écouter</b>, puis <b>Générer</b> : un bloc audio à la tête de lecture, sur une piste libre (enregistré avec le projet).</p>
       <ul>
-        <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement).</li>
+        <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture).</li>
         <li><b>Graine</b> : la même graine et les mêmes réglages donnent toujours le même son ; le dé en tire une autre.</li>
         <li><b>Durée</b> (1 à 60 s), <b>Densité</b> (nombre d'évènements), <b>Hauteur</b> (−12 à +12 demi-tons), <b>Distance</b> (plus sourd, moins fort et plus de salle en s'éloignant).</li>
       </ul>`,

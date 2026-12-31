@@ -17,7 +17,8 @@ import { growSong, renderTl, trackName } from './tl.js';
 
 // Rendu en AudioBuffer (même fréquence que le moteur).
 export function textureBuffer(s = state.texture) {
-  const sr = engine.ctx.sampleRate, { left, right } = renderTexture(s, sr);
+  // Petits pas : au tempo du morceau à la tête de lecture (points de tempo compris).
+  const sr = engine.ctx.sampleRate, { left, right } = renderTexture(s.kind === 'steps' ? { ...s, bpm: timeline.tempo.bpmAt(Math.max(0, state.tl.playhead)) } : s, sr);
   const buf = engine.ctx.createBuffer(2, left.length, sr);
   buf.copyToChannel(left, 0);
   buf.copyToChannel(right, 1);

@@ -123,7 +123,7 @@ The block is a recording like an audio take: saved with the project, named "Voic
 
 **Synthesised** natural sounds (nothing recorded), for intros, breaks and dark atmospheres. Choose a texture, **Listen**, then **Generate**: the texture becomes an **audio block at the playhead**, on a free track, saved with the project.
 
-- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking).
+- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead).
 - **Seed**: the same seed and settings always give the same sound (two renders are identical); the dice draws another one.
 - **Duration** (1 to 60 s), **Density** (how many events: bubbles, drops, creaks, cries, insects; pace of the breathing), **Pitch** (−12 to +12 semitones: breathing at −7 turns monstrous), **Distance** (moving away: fewer highs, quieter, more room; cries are always a little far away).
 
