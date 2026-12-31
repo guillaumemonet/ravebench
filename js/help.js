@@ -279,6 +279,7 @@ export const HELP = {
         <li><b>M</b> mutes every track of the bus, <b>S</b> solos the bus (with the soloed tracks).</li>
         <li>A bus keeps sending each sound where it went before (synth, pads, sidechain…): putting a track in a bus does not change its level.</li>
         <li>Buses are saved with the project and in song files, and the WAV export goes through them.</li>
+        <li><b>Glitch</b> (library, <b>Effects › Time</b>): the sound is cut into slices (1/8, 1/16 or 1/32); with the <b>Probability</b> set, each slice is replayed, reversed, played an octave up or down, or skipped. The <b>Seed</b> picks which: the same slices do the same thing every time, in playback and in the export.</li>
         <li><b>Heavy track?</b> Right-click its header (or its panel) › <b>Freeze track</b>: it is rendered to audio once and that audio plays instead of its blocks (snowflake in the header, blocks greyed and locked). Volume, pan, sends, mute / solo and bus stay live, so a frozen track can still go through its bus. <b>Render to audio</b> turns it into an audio block on a free track instead (undo brings it back).</li>
       </ul>`,
     launcher: `
@@ -625,6 +626,7 @@ export const HELP = {
         <li><b>M</b> coupe toutes les pistes du bus, <b>S</b> met le bus en solo (avec les pistes en solo).</li>
         <li>Un bus envoie chaque son là où il allait avant (synthé, pads, sidechain…) : mettre une piste dans un bus ne change pas son niveau.</li>
         <li>Les bus sont enregistrés avec le projet et dans les fichiers morceau, et l'export WAV passe par eux.</li>
+        <li><b>Glitch</b> (bibliothèque, <b>Effets › Temps</b>) : le son est coupé en tranches (1/8, 1/16 ou 1/32) ; selon la <b>Probabilité</b>, chaque tranche est rejouée, jouée à l'envers, une octave plus haut ou plus bas, ou sautée. La <b>Graine</b> choisit lesquelles : les mêmes tranches font la même chose à chaque fois, en lecture et à l'export.</li>
         <li><b>Piste trop lourde ?</b> Clic droit sur son en-tête (ou son panneau) › <b>Geler la piste</b> : elle est rendue en audio une fois, et ce son joue à la place de ses blocs (flocon dans l'en-tête, blocs grisés et verrouillés). Le volume, le panoramique, les envois, le muet / solo et le bus restent en direct : une piste gelée passe toujours par son bus. <b>Rendre en audio</b> la transforme plutôt en un bloc audio sur une piste libre (« Annuler » la rétablit).</li>
       </ul>`,
     launcher: `

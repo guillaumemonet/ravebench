@@ -5,6 +5,21 @@
 import { t } from './i18n.js';
 import { distCurve } from './drummachine.js';
 import { curveSamples, curveNeutral } from './curves.js';
+import { rng } from './rng.js';
+
+// Bloc « glitch » : processeur du fil audio (js/glitch-worklet.js), chargé une fois par contexte (Engine.initMaster).
+const GLITCH_WORKLET = 'js/glitch-worklet.js?v=1';
+const glitchModules = new WeakMap(), glitchReady = new WeakSet();
+export function loadGlitchWorklet(ctx) {
+  if (!glitchModules.has(ctx)) glitchModules.set(ctx, ctx.audioWorklet.addModule(GLITCH_WORKLET).then(() => { glitchReady.add(ctx); }));
+  return glitchModules.get(ctx);
+}
+// Action d'une tranche du glitch (0 passer, 1 rejouer, 2 envers, 3 octave haut, 4 octave bas, 5 sauter) : tirée de la
+// graine et du rang de la tranche dans le bloc (la même où que la lecture commence, en direct et à l'export).
+export function glitchAction(seed, k, prob) {
+  const r = rng(((seed | 0) * 7919 + k * 104729 + 17) >>> 0);
+  return r() < prob ? 1 + Math.floor(r() * 5) : 0;
+}
 
 // Courbes des blocs « Courbe » (designer d'effet) : identifiant -> courbe ; branché par l'application.
 let resolveCurve = () => null;
@@ -50,6 +65,7 @@ export const FX_TYPES = {
   zoomout3d: { family: '3d', params: { distance: R(12, 2, 30, 0.5) } },
   spiral3d: { family: '3d', params: { bars: S(1, [0.5, 1, 2]), height: R(4, 1, 10, 0.5) } },
   crushrise: { family: 'drive', params: { amount: R(0.85, 0.2, 1, 0.05) } },
+  glitch: { family: 'time', params: { div: S(16, [8, 16, 32]), prob: R(0.5, 0.05, 1, 0.05), seed: R(1, 1, 99, 1) } },
   curve: { family: 'curve', params: { curve: ['curve', 'b:pump'] } },
 };
 
@@ -78,6 +94,8 @@ export const FX_BANK = [
   { id: 'stutter16', fx: 'stutter', p: { div: 16 }, len: 4 },
   { id: 'stutter32', fx: 'stutter', p: { div: 32 }, len: 2 },
   { id: 'tapestop', fx: 'tapestop', len: 4 },
+  { id: 'glitch16', fx: 'glitch', p: { div: 16 }, len: 4 },
+  { id: 'glitch32', fx: 'glitch', p: { div: 32, prob: 0.7 }, len: 2 },
   { id: 'driverise', fx: 'driverise', len: 16 },
   { id: 'crushrise', fx: 'crushrise', len: 16 },
   { id: 'orbit3d', fx: 'orbit3d', len: 16 },
@@ -264,6 +282,28 @@ function buildGroup(ctx, engine, b) {
         fb.gain.setValueAtTime(1, t0 + len);
         fb.gain.setValueAtTime(0, t1);
         x.open(t0 + len, t1, 0.001);
+      };
+      break;
+    }
+    case 'glitch': {
+      // Tranches rejouées, à l'envers, transposées ou sautées au hasard (processeur du fil audio) ; sans lui : transparent.
+      if (!glitchReady.has(ctx)) { input.connect(output); break; }
+      const node = new AudioWorkletNode(ctx, 'glitch', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+      const x = crossfade(node);
+      node.connect(x.wet).connect(output);
+      const tick = neutral(node.parameters.get('tick'), 0), mode = neutral(node.parameters.get('mode'), 0), len = node.parameters.get('len');
+      play = (t0, t1, bd, off = 0) => {
+        const sb = 4 / p.div, sl = Math.min(1.9, bd * sb);   // une tranche : en temps, en secondes
+        len.setValueAtTime(sl, t0);
+        for (let k = Math.max(0, Math.ceil(off / sb - 1e-6)); ; k++) {
+          const tk = t0 + (k * sb - off) * bd;
+          if (tk >= t1 - 1e-4) break;
+          tick.setValueAtTime(1 + (k % 4096), tk);
+          mode.setValueAtTime(glitchAction(p.seed, k, p.prob), tk);
+        }
+        mode.setValueAtTime(0, t1);
+        tick.setValueAtTime(0, t1);
+        x.open(t0, t1, 0.001);
       };
       break;
     }

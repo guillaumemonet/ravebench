@@ -92,11 +92,12 @@ Each track has two parts: the **sounds** on top, and a thin **effects line** und
 | Volume | Fade in, Fade out, Swell, Gate 1/8 and 1/16, Mute |
 | Filter | High-pass rise, Low-pass close, Wobble 1/4 and 1/8, **PCF** 1/8, 1/16, offbeat, gallop, 3-3-2, band-pass |
 | Space | Reverb throw, Delay throw (the echoes keep going after the block), Auto-pan |
-| Time | Stutter 1/8, 1/16, 1/32, Tape stop |
+| Time | Stutter 1/8, 1/16, 1/32, Tape stop, Glitch 1/16, 1/32 |
 | Saturation | Drive rise, Bitcrush rise |
 | 3D | 3D orbit, 3D fly-by, 3D zoom in / out, 3D spiral (binaural: best with headphones) |
 
 - **PCF** is a rhythmic filter: low-pass (LP) or band-pass (BP), whose envelope restarts on each active step of a 16-step **pattern** (1/8, 1/16, 1/4, offbeat, gallop, 3-3-2, roll), with **Frequency**, **Q**, **Amount** and **Decay**.
+- **Glitch** cuts the sound into slices (1/8, 1/16 or 1/32): with the **Probability** set, each slice is replayed (the slice before), reversed, played an octave up or down, or skipped. The **Seed** decides which: with the same seed the same slices do the same thing, even when playback starts in the middle of the block, and the export sounds like playback.
 - Everything is scheduled on the audio clock: effects stay in time, are undone with Ctrl+Z, and are included in the WAV export and the stems.
 
 ### Freeze a track, render to audio
@@ -156,7 +157,7 @@ Click **Demo** in the timeline toolbar and choose a song. Press ▶ to listen, t
   - **layered synth**: epic strings and rave piano stabs;
   - a kick from the **kick designer** (Terror) on each drop;
   - library sounds: hats, snare builds, risers, crashes, impacts, shouts, screech, siren, choir;
-  - **track effects**: filter rise and close, pumping filter, drive rise, wobble, stutter, tape stop, gate, reverb and delay throws, autopan, and the **3D** orbit, spiral, fly-by and zoom;
+  - **track effects**: filter rise and close, pumping filter, drive rise, wobble, stutter, tape stop, glitch, gate, reverb and delay throws, autopan, and the **3D** orbit, spiral, fly-by and zoom;
   - **track knobs**: volume, pan, filters, delay and reverb sends.
 
   Intro with strings and air-raid siren, build-up (acid line, snare build, "hey!"), first drop, break with piano and a pluck turning around you in 3D, second drop with supersaw, outro. Listen: [`demo/ravebench-demo-2.ogg`](../../demo/ravebench-demo-2.ogg). It is a song file ([`demo/ravebench-demo-2.ravebench`](../../demo/ravebench-demo-2.ravebench)): the 909 / 303 takes and the designer kick travel inside it.

@@ -7,6 +7,7 @@ import { rng } from './rng.js';
 import { stringBuffer, STRING_KINDS, VARIANTS } from './guitar.js';
 import { buildAmp } from './amp.js';
 import { loadDuckWorklet } from './mixer.js';
+import { loadGlitchWorklet } from './trackfx.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
 const SEND_DUCK = { depth: 10, attack: 20, release: 400 };   // retours qui s'effacent : -10 dB, remontée en 0,4 s
@@ -381,6 +382,7 @@ export class Engine {
   async initMaster() {
     try { await loadOttWorklet(this.ctx); } catch (err) { console.warn('Compression multibande indisponible', err); }
     try { await loadDuckWorklet(this.ctx); } catch (err) { console.warn('Baisse par une autre piste indisponible', err); }
+    try { await loadGlitchWorklet(this.ctx); } catch (err) { console.warn('Bloc glitch indisponible', err); }
     try {
       await this.ctx.audioWorklet.addModule(MASTER_WORKLET);
       const node = new AudioWorkletNode(this.ctx, 'gk-master', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],

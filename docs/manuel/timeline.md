@@ -92,11 +92,12 @@ Chaque piste a deux parties : les **sons** en haut, et une fine **ligne d'effets
 | Volume | Fondu d'entrée, Fondu de sortie, Montée de volume, Gate 1/8 et 1/16, Coupure |
 | Filtre | Montée passe-haut, Fermeture passe-bas, Wobble 1/4 et 1/8, **PCF** 1/8, 1/16, contretemps, galop, 3-3-2, passe-bande |
 | Espace | Lancer de reverb, Lancer de delay (les échos continuent après le bloc), Auto-pan |
-| Temps | Stutter 1/8, 1/16, 1/32, Tape stop |
+| Temps | Stutter 1/8, 1/16, 1/32, Tape stop, Glitch 1/16, 1/32 |
 | Saturation | Montée de distorsion, Montée de bitcrush |
 | 3D | Orbite 3D, Passage 3D, Zoom avant / arrière 3D, Spirale 3D (binaural : idéal au casque) |
 
 - Le **PCF** est un filtre rythmique : passe-bas (LP) ou passe-bande (BP), dont l'enveloppe repart à chaque pas actif d'un **motif** de 16 pas (1/8, 1/16, 1/4, contretemps, galop, 3-3-2, roulement), avec **Fréquence**, **Q**, **Quantité** et **Déclin**.
+- Le **glitch** coupe le son en tranches (1/8, 1/16 ou 1/32) : selon la **Probabilité**, chaque tranche est rejouée (la tranche d'avant), jouée à l'envers, une octave plus haut ou plus bas, ou sautée. La **Graine** décide lesquelles : à graine égale, les mêmes tranches font la même chose, même si la lecture part du milieu du bloc, et l'export sonne comme la lecture.
 - Tout est programmé sur l'horloge audio : les effets restent calés, s'annulent avec Ctrl+Z, et sont inclus dans l'export WAV et les stems.
 
 ### Geler une piste, rendre en audio
@@ -156,7 +157,7 @@ Cliquez sur **Démo** dans la barre de la timeline et choisissez un morceau. App
   - le **synthé à couches** : cordes épiques et stabs de piano rave ;
   - un kick du **designer de kick** (Terror) sur chaque drop ;
   - des sons de la bibliothèque : charleys, montées de caisse claire, risers, crashs, impacts, cris, screech, sirène, chœur ;
-  - les **effets de piste** : filtre qui s'ouvre et se ferme, filtre pompant, saturation qui monte, wobble, stutter, tape stop, gate, envois de reverb et de delay, autopan, et la **3D** : orbite, spirale, passage et zoom ;
+  - les **effets de piste** : filtre qui s'ouvre et se ferme, filtre pompant, saturation qui monte, wobble, stutter, tape stop, glitch, gate, envois de reverb et de delay, autopan, et la **3D** : orbite, spirale, passage et zoom ;
   - les **potentiomètres de piste** : volume, panoramique, filtres, envois delay et reverb.
 
   Intro aux cordes et sirène, montée (ligne acid, roulement de caisse claire, « hey ! »), premier drop, break au piano avec un pluck qui tourne autour de vous en 3D, second drop avec supersaw, final. À écouter : [`demo/ravebench-demo-2.ogg`](../../demo/ravebench-demo-2.ogg). C'est un fichier morceau ([`demo/ravebench-demo-2.ravebench`](../../demo/ravebench-demo-2.ravebench)) : les prises 909 / 303 et le kick du designer voyagent dedans.
