@@ -13,10 +13,10 @@ import { DRUM_KITS, drumHits, kickLine, layoutSections } from '../songstart.js';
 import { BEATS_PER_BAR, newTrack } from '../timeline.js';
 import { breizhDraft, breizhParts, refreshBreizh, renderBreizh } from './breizh-ui.js';
 import { generateBuildup } from './buildup-ui.js';
-import { $, engine, newPad, state, timeline, tlHistory } from './core.js';
+import { $, engine, state, timeline, tlHistory } from './core.js';
 import { bassSeq, chordsSeq, leadSeq, refreshDraft, renderGen, soundFields } from './gen.js';
 import { renderKick } from './kick-ui.js';
-import { libManifest, renderLibrary } from './library-ui.js';
+import { libraryPad, renderLibrary } from './library-ui.js';
 import { renderMarkers } from './markers.js';
 import { renderAll, toast } from './misc.js';
 import { save } from './save.js';
@@ -28,28 +28,6 @@ const BUILDUP_TRACKS = 6;   // pistes laissées libres pour les éléments des m
 const BASS_GAIN = 0.7;      // la basse reste sous le kick, qui tient le grave
 const DRUMS_VOL = 0.6;      // piste batterie : charleston, clap et crash (sons à pleine échelle) sous le kick
 const CHORD_BARS = 2;       // mesures par accord
-
-// Pad qui joue un son de la bibliothèque (banque `bankName`, son `name`) : celui des banques s'il y est, sinon posé sur
-// le premier pad libre. -> { bank, pad } | null
-async function libraryPad(bankName, name) {
-  const lb = libManifest?.banks.find(b => b.name === bankName);
-  const p = lb?.pads.find(x => x?.name === name);
-  if (!p) return null;
-  const sampleId = `lib:${p.file}`;
-  for (let b = 0; b < state.banks.length; b++) {
-    const i = state.banks[b].findIndex(x => x?.sampleId === sampleId);
-    if (i >= 0) return { bank: b, pad: i };
-  }
-  const buffer = await ensureBuffer(sampleId);
-  if (!buffer) return null;
-  for (let b = 0; b < state.banks.length; b++) {
-    const i = state.banks[b].findIndex(x => !x);
-    if (i < 0) continue;
-    state.banks[b][i] = newPad(name, catColor(p.cat ?? 'drums'), sampleId, buffer, p.bpm || 0);
-    return { bank: b, pad: i };
-  }
-  return null;
-}
 
 /**
  * Remplace la timeline par le morceau du plan (nettoyé par cleanPlan) en une seule étape d'annulation, après

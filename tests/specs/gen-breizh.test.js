@@ -6,7 +6,7 @@ export default async function (t, A) {
   S.tl.playhead = 0;
   A.wm.toggle('breizh', true);
   const box = t.$('#breizh');
-  t.eq(box.querySelectorAll('select[data-key]').length, 9, 'neuf réglages');
+  t.eq(box.querySelectorAll('select[data-key]').length, 10, 'dix réglages');
   t.eq(A.mergeBreizh({ instrument: 'x', bars: 3, tonic: 14 }), A.defaultBreizh(), 'sauvegarde invalide : réglages par défaut');
 
   // L'air : mode, registre, forme A A B B, même graine = même air.

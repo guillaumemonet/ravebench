@@ -1,11 +1,11 @@
 // Fenêtre de la bibliothèque de sons.
 import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
-import { MY_SOUNDS, familyColor, libraryItems, libraryTree } from '../library.js';
+import { MY_SOUNDS, catColor, familyColor, libraryItems, libraryTree } from '../library.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { FX_FAMILY_COLORS } from '../trackfx.js';
 import { loadItemIntoPad } from './actions.js';
-import { $, engine, kit, state } from './core.js';
+import { $, engine, kit, newPad, state } from './core.js';
 import { deleteCurve, openCurve } from './curve-ui.js';
 import { loadDeck } from './decks-ui.js';
 import { padEls } from './pads.js';
@@ -25,6 +25,28 @@ export let libType = '';               // type choisi dans la famille ('' : tous
 export let libKind = 'all';            // all, hit (coups) ou loop (boucles)
 export let libQuery = '';
 export let libSelected = null;     // dernier son choisi : un clic dans une case vide le pose
+// Pad qui joue un son de la bibliothèque (banque `bankName`, son `name`) : celui des banques s'il y est, sinon posé sur
+// le premier pad libre. -> { bank, pad } | null
+export async function libraryPad(bankName, name) {
+  const lb = libManifest?.banks.find(b => b.name === bankName);
+  const p = lb?.pads.find(x => x?.name === name);
+  if (!p) return null;
+  const sampleId = `lib:${p.file}`;
+  for (let b = 0; b < state.banks.length; b++) {
+    const i = state.banks[b].findIndex(x => x?.sampleId === sampleId);
+    if (i >= 0) return { bank: b, pad: i };
+  }
+  const buffer = await ensureBuffer(sampleId);
+  if (!buffer) return null;
+  for (let b = 0; b < state.banks.length; b++) {
+    const i = state.banks[b].findIndex(x => !x);
+    if (i < 0) continue;
+    state.banks[b][i] = newPad(name, catColor(p.cat ?? 'drums'), sampleId, buffer, p.bpm || 0);
+    return { bank: b, pad: i };
+  }
+  return null;
+}
+
 export let libPreview = null;      // { src, sampleId }
 
 export function previewSample(item) {

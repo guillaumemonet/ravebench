@@ -153,3 +153,58 @@ export function bzDroneNotes(o) {
 }
 // Justesse d'une voix (champ `tune` du bloc) : la gamme de la cornemuse autour de la tonique de l'air, sinon aucune.
 export const bzTune = o => (BZ_INSTRUMENTS[o.instrument]?.pipe ? { root: bzTonic(o.instrument, o.tonic ?? 5), scale: 'pipe' } : null);
+
+// ---- Percussions de bagad (caisse claire, ténors, grosse caisse ; banque « Bagad » de la bibliothèque) ----
+export const BZ_DRUMS = ['none', 'solo', 'section'];
+// Sons : clé -> nom du pad dans la banque, caisse seule ou pupitre.
+export const BZ_DRUM_PADS = {
+  solo: { snare: 'Pipe snare', accent: 'Pipe snare accent', frise: 'Pipe snare frise', flam: 'Pipe snare flam', roll: 'Pipe snare roll' },
+  section: { snare: 'Snare section', accent: 'Snare section accent', frise: 'Snare section frise', flam: 'Snare section flam', roll: 'Snare section roll' },
+  skins: { high: 'Tenor high', mid: 'Tenor mid', low: 'Tenor low', bass: 'Bagad bass drum' },
+};
+// Avance des coups qui ont une attaque avant le temps (en secondes dans le son) : le frisé finit sur le temps, la fla aussi.
+export const BZ_DRUM_LEAD = { frise: 0.17, flam: 0.03 };
+// Une mesure par danse : caisse [temps, son], ténors [temps, son], grosse caisse [temps].
+// Marche : croches, accents sur 1 et 3 ; an dro : appuis sur 1, 2, 3 puis un silence ; gavotte : 1 et 3 avec un temps boiteux.
+const DRUM_BARS = {
+  march: { snare: [[0, 'accent'], [0.5, 'snare'], [1, 'snare'], [1.5, 'snare'], [2, 'accent'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
+    frise: [2, 0], skins: [[0, 'high'], [1, 'low'], [2, 'mid'], [3, 'low']], bass: [0, 2] },
+  andro: { snare: [[0, 'accent'], [0.5, 'snare'], [1, 'accent'], [1.5, 'snare'], [2, 'accent'], [2.75, 'snare']],
+    frise: [2, 1], skins: [[0, 'high'], [1, 'mid'], [2, 'low']], bass: [0, 1, 2] },
+  gavotte: { snare: [[0, 'accent'], [0.75, 'snare'], [1, 'snare'], [1.5, 'snare'], [2, 'accent'], [2.5, 'snare'], [3, 'snare']],
+    frise: [2, 3], skins: [[0, 'mid'], [1.5, 'high'], [2, 'low'], [3.5, 'high']], bass: [0, 2] },
+};
+/**
+ * Coups de percussion d'un passage de l'air (même longueur que la mélodie) : [{ t, part, sound, vel, len? }],
+ * part = 'snare' | 'skins' | 'bass'. Frisés (un temps fort sur deux, au hasard de la graine), fla au début de chaque
+ * partie, roulement à la fin de chaque partie (un ou deux temps, il mène au premier temps suivant). Gwerz : rien.
+ * Les frisés et les flas sont posés en avance (BZ_DRUM_LEAD, selon `o.bpm`) pour que leur coup tombe sur le temps.
+ */
+export function bzDrums(o = {}) {
+  const bar = DRUM_BARS[o.dance];
+  if (!bar || !o.drums || o.drums === 'none') return [];
+  const r = rng(((o.seed ?? 1) * 31 + 7) >>> 0), bd = 60 / (o.bpm || 120);
+  const bars = o.bars ?? 4, total = bzPhraseBeats(o), out = [];
+  const early = sound => (BZ_DRUM_LEAD[sound] ?? 0) / bd;
+  for (let b = 0; b * 4 < total; b++) {
+    const t0 = b * 4, inPart = b % bars, last = inPart === bars - 1;
+    const rollBeats = last ? (r() < 0.5 ? 1 : 2) : 0, rollAt = 4 - rollBeats;
+    const friseAt = !last && r() < 0.5 ? bar.frise[0] : -1;
+    for (const [t, s] of bar.snare) {
+      if (last && t >= rollAt) continue;
+      let sound = s;
+      if (inPart === 0 && t === 0) sound = 'flam';
+      else if (t === friseAt) sound = 'frise';
+      if (t0 + t - early(sound) < 0) sound = s;   // tout au début du passage : pas de place pour l'avance
+      out.push({ t: t0 + t - early(sound), part: 'snare', sound, vel: s === 'accent' || sound !== s ? 1 : 0.82 });
+    }
+    if (last) out.push({ t: t0 + rollAt, part: 'snare', sound: 'roll', vel: 0.95, len: rollBeats });
+    for (const [t, s] of bar.skins) out.push({ t: t0 + t, part: 'skins', sound: s, vel: t === 0 ? 1 : 0.85 });
+    for (const t of bar.bass) out.push({ t: t0 + t, part: 'bass', sound: 'bass', vel: t === 0 ? 1 : 0.88 });
+  }
+  // Pendant l'avance d'un frisé ou d'une fla (et pendant un roulement), la caisse ne joue rien d'autre.
+  const busy = out.filter(h => h.part === 'snare' && (h.sound in BZ_DRUM_LEAD || h.sound === 'roll'))
+    .map(h => [h.t, h.sound === 'roll' ? h.t + h.len : h.t + early(h.sound)]);
+  const free = h => h.part !== 'snare' || h.sound in BZ_DRUM_LEAD || h.sound === 'roll' || !busy.some(([a, z]) => h.t > a - 1e-6 && h.t < z - 1e-6);
+  return out.filter(h => h.t >= 0 && free(h)).map(h => ({ ...h, t: +h.t.toFixed(4) })).sort((a, b) => a.t - b.t);
+}

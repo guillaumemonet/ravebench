@@ -8848,6 +8848,136 @@
     null,
     null
    ]
+  },
+  {
+   "name": "Bagad",
+   "library": true,
+   "pads": [
+    {
+     "file": "bagad/snare.flac",
+     "name": "Pipe snare",
+     "color": 4,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/snare-accent.flac",
+     "name": "Pipe snare accent",
+     "color": 4,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/snare-frise.flac",
+     "name": "Pipe snare frise",
+     "color": 4,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/snare-flam.flac",
+     "name": "Pipe snare flam",
+     "color": 4,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/snare-roll.flac",
+     "name": "Pipe snare roll",
+     "color": 4,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/section.flac",
+     "name": "Snare section",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/section-accent.flac",
+     "name": "Snare section accent",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/section-frise.flac",
+     "name": "Snare section frise",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/section-flam.flac",
+     "name": "Snare section flam",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/section-roll.flac",
+     "name": "Snare section roll",
+     "color": 5,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/tenor-high.flac",
+     "name": "Tenor high",
+     "color": 6,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/tenor-mid.flac",
+     "name": "Tenor mid",
+     "color": 6,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/tenor-low.flac",
+     "name": "Tenor low",
+     "color": 6,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "bagad/bass.flac",
+     "name": "Bagad bass drum",
+     "color": 7,
+     "mode": 0,
+     "cat": "drums"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
   }
  ]
 }

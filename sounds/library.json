@@ -8472,6 +8472,132 @@
     "horror",
     "dark"
    ]
+  },
+  {
+   "file": "bagad/snare.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/snare-accent.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/snare-frise.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/snare-flam.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/snare-roll.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/section.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/section-accent.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/section-frise.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/section-flam.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/section-roll.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/tenor-high.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/tenor-mid.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/tenor-low.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
+  },
+  {
+   "file": "bagad/bass.flac",
+   "family": "Drums",
+   "type": "Kicks",
+   "tags": [
+    "breton",
+    "pipe band"
+   ]
   }
  ],
  "tree": {

@@ -1,8 +1,9 @@
 // Fenêtre Breizh generator : un air à la manière des sonneurs bretons (js/breizh.js), joué par la bombarde, le biniou,
 // la cornemuse, un couple de sonneurs ou un bagad, avec ses bourdons. Comme le générateur de mélodie : un brouillon
 // (un passage de l'air) affiché dans un piano roll sous les réglages, Écouter, Nouvel air, Générer.
-// Générer pose un bloc de notes pour la mélodie, un pour la deuxième voix (couple, bagad) et un pour le bourdon.
-import { BZ_DANCES, BZ_DRONES, BZ_FORMS, BZ_INSTRUMENTS, BZ_MODES, BZ_ORNAMENTS, bzBreathe, bzDroneNotes, bzPhraseBeats, bzShift, bzTune, generateBreizh } from '../breizh.js';
+// Générer pose un bloc de notes pour la mélodie, un pour la deuxième voix (couple, bagad) et un pour le bourdon ;
+// avec les percussions, des blocs de pads (banque « Bagad » de la bibliothèque) sur trois pistes : caisses, ténors, grosse caisse.
+import { BZ_DANCES, BZ_DRONES, BZ_DRUMS, BZ_DRUM_PADS, bzDrums, BZ_FORMS, BZ_INSTRUMENTS, BZ_MODES, BZ_ORNAMENTS, bzBreathe, bzDroneNotes, bzPhraseBeats, bzShift, bzTune, generateBreizh } from '../breizh.js';
 import { t } from '../i18n.js';
 import { tunedNote } from '../notes.js';
 import { catColor } from '../library.js';
@@ -10,14 +11,16 @@ import { PALETTE } from '../apc.js';
 import { PianoRoll } from '../pianoroll.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
-import { $, engine, state, uiColor } from './core.js';
+import { $, engine, state, timeline, uiColor } from './core.js';
+import { libManifest, libraryPad } from './library-ui.js';
+import { ensureBuffer } from './tl.js';
 import { freeLanes, presetPatch } from './gen.js';
 import { toast } from './misc.js';
 import { save } from './save.js';
 import { growSong, renderTl } from './tl.js';
 import { noteLabel } from './tl-record.js';
 
-export const defaultBreizh = () => ({ instrument: 'couple', dance: 'andro', tonic: 5, mode: 'minor', bars: 4, form: 'AB', repeat: 1, ornaments: 'light', drone: 'tonic', seed: 1,
+export const defaultBreizh = () => ({ instrument: 'couple', dance: 'andro', tonic: 5, mode: 'minor', bars: 4, form: 'AB', repeat: 1, ornaments: 'light', drone: 'tonic', drums: 'none', seed: 1,
   draft: null });   // brouillon : { seq, edited } (un passage de l'air)
 
 export function mergeBreizh(saved) {
@@ -32,6 +35,7 @@ export function mergeBreizh(saved) {
   if ([1, 2, 4].includes(saved.repeat)) b.repeat = saved.repeat;
   if (BZ_ORNAMENTS.includes(saved.ornaments)) b.ornaments = saved.ornaments;
   if (BZ_DRONES.includes(saved.drone)) b.drone = saved.drone;
+  if (BZ_DRUMS.includes(saved.drums)) b.drums = saved.drums;
   if (Number.isInteger(saved.seed) && saved.seed > 0) b.seed = saved.seed;
   const d = saved.draft;
   if (d && Array.isArray(d.seq)) {
@@ -71,13 +75,26 @@ export function breizhParts() {
   return parts;
 }
 
-export function generateBreizhClips() {
+// Percussions : coups d'un passage (le tempo du morceau au début, pour l'avance des frisés et des flas) et parties jouées.
+const DRUM_PARTS = ['snare', 'skins', 'bass'];
+export function breizhDrumHits(start = state.tl.playhead) {
+  const b = state.breizh;
+  return bzDrums({ ...b, bpm: timeline.tempo.bpmAt(Math.max(0, start)) });
+}
+const drumPartsOf = hits => DRUM_PARTS.filter(p => hits.some(h => h.part === p));
+const drumPadName = h => (h.part === 'snare' ? BZ_DRUM_PADS[state.breizh.drums][h.sound] : BZ_DRUM_PADS.skins[h.sound]);
+
+export async function generateBreizhClips() {
   const b = state.breizh;
   const phrase = bzPhraseBeats(b), total = phrase * b.repeat;
   const start = Math.floor(state.tl.playhead / BEATS_PER_BAR) * BEATS_PER_BAR;
   const parts = breizhParts();
-  const lanes = freeLanes(start, total, parts.length);
+  const hits = breizhDrumHits(start), drumParts = drumPartsOf(hits);
+  const lanes = freeLanes(start, total, parts.length + drumParts.length);
   if (!lanes) return;
+  // Pads des sons de la banque « Bagad » (posés sur des pads libres s'ils n'y sont pas déjà).
+  const pads = {};
+  for (const h of hits) { const name = drumPadName(h); if (!(name in pads)) pads[name] = await libraryPad('Bagad', name); }
   const name = `${t(`breizh.ins.${b.instrument}`)} · ${t(`breizh.dance.${b.dance}`)}`;
   parts.forEach((p, k) => {
     const common = { id: crypto.randomUUID(), type: 'note', preset: p.preset, cat: p.cat, color: catColor(p.cat), start, len: total, loop: false, ...(p.tune ? { tune: p.tune } : {}) };
@@ -86,6 +103,22 @@ export function generateBreizhClips() {
     state.tl.tracks[lanes[k]].clips.push(clip);
     growSong(clip);
   });
+  // Un bloc par coup ; un coup s'arrête au coup suivant de sa piste (ou à la fin de son son ; le roulement : sa longueur).
+  drumParts.forEach((part, j) => {
+    const lane = lanes[parts.length + j], list = [];
+    for (let n = 0; n < b.repeat; n++) for (const h of hits) if (h.part === part) list.push({ ...h, t: h.t + n * phrase });
+    list.forEach((h, i) => {
+      const ref = pads[drumPadName(h)], pad = ref && state.banks[ref.bank][ref.pad];
+      if (!pad) return;
+      const natural = pad.buffer ? Math.max(0.25, Math.ceil(pad.buffer.duration / timeline.beatDur * 4) / 4) : 1;
+      const next = list[i + 1]?.t ?? total, len = Math.min(h.len ?? natural, next - h.t);
+      if (len < 0.01) return;
+      const clip = { id: crypto.randomUUID(), type: 'pad', bank: ref.bank, pad: ref.pad, sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums',
+        start: start + h.t, len: +len.toFixed(4), loop: false, ...(h.vel < 1 ? { vel: h.vel } : {}) };
+      state.tl.tracks[lane].clips.push(clip);
+      growSong(clip);
+    });
+  });
   renderTl();
   save();
   toast(t('breizh.done', { name, bars: total / BEATS_PER_BAR, bar: start / BEATS_PER_BAR + 1, track: lanes.map(i => i + 1).join(' + ') }), 4000);
@@ -93,7 +126,7 @@ export function generateBreizhClips() {
 
 // ---- Écoute (toutes les voix ; un deuxième clic arrête) ----
 
-let preview = [], previewEnd = 0, previewT0 = 0, previewTimer = 0;
+let preview = [], previewEnd = 0, previewT0 = 0, previewTimer = 0, drumSrcs = [];
 export const breizhPreviewing = () => engine.ctx.currentTime < previewEnd && (preview.length > 0 || !!previewTimer);
 export function stopBreizhPreview() {
   const was = breizhPreviewing();
@@ -101,6 +134,8 @@ export function stopBreizhPreview() {
   previewTimer = 0;
   for (const v of preview) engine.releaseVoice(v, 0.01);
   preview = [];
+  for (const s of drumSrcs) { try { s.stop(); } catch { /* déjà fini */ } }
+  drumSrcs = [];
   previewEnd = 0;
   return was;
 }
@@ -129,6 +164,32 @@ export function previewBreizh() {
   };
   pump();
   if (next < queue.length) previewTimer = setInterval(pump, 100);
+  previewDrums(previewT0, bd);
+}
+// Percussions de l'écoute : les sons de la banque « Bagad » (chargés au besoin), tous programmés d'un coup.
+async function previewDrums(t0, bd) {
+  const hits = bzDrums({ ...state.breizh, bpm: 60 / bd });
+  if (!hits.length) return;
+  const bank = libManifest?.banks.find(x => x.name === 'Bagad'), bufs = {};
+  for (const h of hits) {
+    const name = drumPadName(h);
+    if (name in bufs) continue;
+    const p = bank?.pads.find(x => x?.name === name);
+    bufs[name] = p ? await ensureBuffer(`lib:${p.file}`) : null;
+  }
+  if (previewT0 !== t0 || !breizhPreviewing()) return;   // arrêtée ou relancée entre-temps
+  const now = engine.ctx.currentTime;
+  for (const h of hits) {
+    const buf = bufs[drumPadName(h)], at = t0 + h.t * bd;
+    if (!buf || at < now) continue;
+    const src = engine.ctx.createBufferSource(), g = engine.ctx.createGain();
+    src.buffer = buf;
+    g.gain.value = h.vel;
+    src.connect(g).connect(engine.master);
+    src.start(at);
+    if (h.len) { g.gain.setTargetAtTime(0, at + h.len * bd, 0.02); src.stop(at + h.len * bd + 0.2); }
+    drumSrcs.push(src);
+  }
 }
 
 // ---- Fenêtre ----
@@ -214,7 +275,8 @@ export function buildBreizh() {
       field(t('breizh.form'), bzSelect('form', BZ_FORMS.map(k => [k, t(`breizh.form.${k}`)]))),
       field(t('gen.repeat'), bzSelect('repeat', [1, 2, 4].map(n => [n, `×${n}`]), Number)),
       field(t('breizh.ornaments'), bzSelect('ornaments', BZ_ORNAMENTS.map(k => [k, t(`breizh.orn.${k}`)]))),
-      field(t('breizh.drone'), bzSelect('drone', BZ_DRONES.map(k => [k, t(`breizh.drone.${k}`)])))),
+      field(t('breizh.drone'), bzSelect('drone', BZ_DRONES.map(k => [k, t(`breizh.drone.${k}`)]))),
+      field(t('breizh.drums'), bzSelect('drums', BZ_DRUMS.map(k => [k, t(`breizh.drums.${k}`)])))),
     actions, info, bar, wrap);
   const preset = () => BZ_INSTRUMENTS[state.breizh.instrument].lead;
   breizhRoll = new PianoRoll(cv, {
@@ -252,6 +314,6 @@ export function renderBreizh() {
   if (!box) return;
   const b = state.breizh;
   for (const s of box.querySelectorAll('select[data-key]')) s.value = b[s.dataset.key];
-  const parts = breizhParts().length;
+  const parts = breizhParts().length + drumPartsOf(breizhDrumHits()).length;
   box.querySelector('.breizh-info').textContent = t('breizh.where', { bars: bzPhraseBeats(b) * b.repeat / BEATS_PER_BAR, bar: Math.floor(state.tl.playhead / BEATS_PER_BAR) + 1, n: parts });
 }
