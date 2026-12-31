@@ -21,6 +21,7 @@ import { inputLatency, inputNode, openInput } from './audio-input.js';
 import { autoHead, renderAutoHead, renderAutoLane } from './automation-ui.js';
 import { openClipMenu } from './clip-menu.js';
 import { renderMarkers } from './markers.js';
+import { renderTempoPoints } from './tempo-points.js';
 import { requestWarps } from './warp.js';
 import { fxOptions, renderInsertRack } from './inserts-ui.js';
 import { arcPath } from './knobs.js';
@@ -169,9 +170,11 @@ export async function saveAudioTake(rec, r, raw) {
   const n = state.tl.tracks.flatMap(tr => tr.clips).filter(c => c.sampleId?.startsWith('rec:')).length + 1;
   const name = `${t(`tl.src.${r.source}`)} ${n}`;
   bufferCache.set(id, buffer);
-  const len = Math.max(1, Math.round(buffer.duration * rec.bpm / 60));
-  const clip = { id: crypto.randomUUID(), start: rec.beat, len, sampleId: id, name, cat: 'rec', color: catColor('rec'), bpm: rec.bpm, loop: false };
-  const kicks = r.kicks.map(k => (k - rec.time) * rec.bpm / 60).filter(k => k >= 0 && k < len);
+  // Points de tempo : la prise suit déjà la carte (jouée en direct) ; elle garde sa vitesse, longueur et kicks sur la carte.
+  const T = timeline.tempo, beatsIn = sec => (T.constant ? sec * rec.bpm / 60 : T.beat(T.sec(rec.beat) + sec) - rec.beat);
+  const len = Math.max(1, Math.round(beatsIn(buffer.duration)));
+  const clip = { id: crypto.randomUUID(), start: rec.beat, len, sampleId: id, name, cat: 'rec', color: catColor('rec'), bpm: T.constant ? rec.bpm : 0, loop: false };
+  const kicks = r.kicks.map(k => beatsIn(k - rec.time)).filter(k => k >= 0 && k < len);
   if (kicks.length) clip.kickBeats = kicks.map(k => Math.round(k * 1000) / 1000);   // sidechain
   state.tl.tracks[r.track].clips.push(clip);
   growSong(clip);
@@ -569,14 +572,15 @@ export let tlTimeKey = '';
 export let tlSongBeats = 0;
 export const fmtTime = (s, tenths) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}${tenths ? `.${Math.floor((s * 10) % 10)}` : ''}`;
 export function renderTlTime(pos) {
-  const bd = 60 / state.bpm;
-  const key = `${Math.floor(pos * bd * 10)}|${Math.floor(pos)}|${tlSongBeats}|${state.bpm}`;
+  const T = timeline.tempo;   // points de tempo : les secondes suivent la carte
+  const now = T.sec(pos), total = T.sec(tlSongBeats);
+  const key = `${Math.floor(now * 10)}|${Math.floor(pos)}|${total}`;
   if (key === tlTimeKey) return;
   tlTimeKey = key;
   const el = $('#tl-time');
-  el.querySelector('b').textContent = fmtTime(pos * bd, true);
+  el.querySelector('b').textContent = fmtTime(now, true);
   el.querySelector('small').textContent = `${Math.floor(pos / BEATS_PER_BAR) + 1}.${Math.floor(pos % BEATS_PER_BAR) + 1}`;
-  el.querySelector('em').textContent = `/ ${fmtTime(tlSongBeats * bd, false)}`;
+  el.querySelector('em').textContent = `/ ${fmtTime(total, false)}`;
 }
 
 export function renderTl() {
@@ -594,6 +598,7 @@ export function renderTl() {
   const every = st.zoom < 30 ? 4 : st.zoom < 50 ? 2 : 1;
   $('#tl-ruler').innerHTML = Array.from({ length: st.bars }, (_, b) => (b % every ? '' : `<span style="left:${b * st.zoom}px">${b + 1}</span>`)).join('');
   renderMarkers();
+  renderTempoPoints();
   $('#tl-bars').textContent = t('tl.bars', { n: st.bars });
   $('#tl-source').value = st.source;
   $('#tl-loop').classList.toggle('active', st.loop);

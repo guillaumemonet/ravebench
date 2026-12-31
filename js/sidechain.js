@@ -136,7 +136,13 @@ export class Sidechain {
     const horizon = now + 0.1;
     if (s.source === 'beat') {
       if (!this.isRunning()) { this.lastBeat = null; return; }
-      let next = this.lastBeat === null ? e.gridTime(4) : this.lastBeat + bd;
+      // (carte de tempo en lecture : le temps suivant de la carte)
+      let next = this.lastBeat === null ? e.gridTime(4) : e.tempo ? e.timeAt(Math.round(e.beatAt(this.lastBeat)) + 1) : this.lastBeat + bd;
+      if (e.tempo) {
+        if (next < now - 0.05) next = e.gridTime(4);
+        while (next < horizon) { this.duck(next); this.lastBeat = next; next = e.timeAt(Math.round(e.beatAt(next)) + 1); }
+        return;
+      }
       if (next < now - 0.05) next = e.gridTime(4);
       while (next < horizon) {
         this.duck(next);

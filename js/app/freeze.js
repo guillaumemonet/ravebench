@@ -30,7 +30,7 @@ let freezeChain = Promise.resolve();    // un rendu à la fois
 export let bouncing = false;
 
 // Empreinte de ce que le son gelé contient : s'il change, le son est refait (en attendant, la piste joue en direct).
-export const freezeKey = tr => JSON.stringify([state.bpm, tr.clips, tr.fx, tr.inserts, tr.lp, tr.hp, tr.drive, BAKED_AUTO.map(id => tr.auto?.[id] ?? null)]);
+export const freezeKey = tr => JSON.stringify([state.bpm, ...(state.tl.tempo.length ? [state.tl.tempo] : []), tr.clips, tr.fx, tr.inserts, tr.lp, tr.hp, tr.drive, BAKED_AUTO.map(id => tr.auto?.[id] ?? null)]);
 
 // Pour la timeline : le son gelé de la piste `ti` s'il est prêt ({ buf }), sinon null (jouée en direct, rendu demandé).
 export function frozenFor(ti) {
@@ -162,15 +162,17 @@ export async function bounceTrack(i, ids = null) {
     const start = Math.min(...tr.clips.filter(c => c.start < len && (!ids || ids.has(c.id))).map(c => c.start));
     const kicks = [];
     const chans = await renderSong(i, { bounce: true, clips: ids, kicks });
-    const sr = engine.ctx.sampleRate, bpm = state.bpm;
-    const buf = toBuffer(chans, Math.round(start * 60 / bpm * sr));
+    const sr = engine.ctx.sampleRate, bpm = state.bpm, T = timeline.tempo;
+    const buf = toBuffer(chans, Math.round((T.constant ? start * 60 / bpm : T.sec(start)) * sr));
     if (buf.length < sr * 0.01) { toast(t('frz.silent'), 3000); return null; }
     const j = bounceTarget(i);
     if (j < 0) { toast(t('frz.noTrack'), 3500); return null; }
     const id = `rec:${crypto.randomUUID()}`;
     const name = t('frz.bounceName', { name: trackName(i) }).slice(0, 24);
     bufferCache.set(id, buf);
-    const clip = { id: crypto.randomUUID(), start, len: Math.max(1, Math.ceil(buf.duration * bpm / 60 - 1e-3)), sampleId: id, name, cat: 'rec', color: catColor('rec'), bpm, loop: false };
+    // Points de tempo : le son rendu suit déjà la carte ; il garde sa vitesse (pas de BPM), sa longueur mesurée sur la carte.
+    const clip = { id: crypto.randomUUID(), start, len: Math.max(1, Math.ceil((T.constant ? buf.duration * bpm / 60 : T.beat(T.sec(start) + buf.duration) - start) - 1e-3)),
+      sampleId: id, name, cat: 'rec', color: catColor('rec'), bpm: T.constant ? bpm : 0, loop: false };
     // Kicks de la piste : le bloc audio pompe le sidechain comme elle (et n'est pas baissé une seconde fois).
     const kb = kicks.map(b => +(b - start).toFixed(3)).filter(b => b >= 0 && b < clip.len);
     if (kb.length) clip.kickBeats = kb;

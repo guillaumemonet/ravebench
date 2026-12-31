@@ -387,7 +387,7 @@ export class OscSynth {
     // LFO calé sur le tempo.
     if (lfo) {
       lfo.type = { sine: 'sine', tri: 'triangle', saw: 'sawtooth', square: 'square' }[LFO_SHAPES[V.lshape]];
-      lfo.frequency.value = (this.getBpm() / 60) / LFO_RATES[V.lrate];
+      lfo.frequency.value = (this.getBpm(t0) / 60) / LFO_RATES[V.lrate];   // tempo à l'instant de la note (carte de tempo)
       if (pitchMod) { pitchMod.gain.value = V.ldepth * 300; lfo.connect(pitchMod); }
       if (pwmMod) { pwmMod.gain.value = V.ldepth * 0.4 / (f * (oscs.find(o => o?.pulse)?.ratio ?? 1)); lfo.connect(pwmMod); }
       if (V.ldest === 1) {

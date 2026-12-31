@@ -153,6 +153,11 @@ export class Engine {
     this.padQuant = 0;
     this.gridBusy = () => false;   // la timeline joue (branché par l'application) : la grille est la sienne
     this.bpm = 120;
+    this.songBpm = 120;           // tempo du projet (this.bpm : tempo du moment, qui suit les points de tempo en lecture)
+    // Carte de tempo de la timeline en lecture : { map (js/tempo-map.js), t0 (instant du temps 0) }. null : tempo fixe,
+    // grille origin + n × 60 / bpm (tous les calculs d'avant, sans rien de plus).
+    this.tempo = null;
+    this.tempoHooks = [];         // (instant) -> appelé quand le tempo change (delays et LFO calés sur le tempo)
     this.origin = null;           // instant (ctx) du temps 1 de la mesure de référence
     this.seqs = new Set();        // séquenceurs en marche (TR-909, TB-303) : la grille des mesures est occupée
     this.rand = Math.random;      // tirages de la voix en cours de création (graine de la note quand elle en a une)
@@ -1035,6 +1040,7 @@ export class Engine {
 
   // --- Tempo ---
   setBpm(bpm) {
+    this.songBpm = bpm;
     const t = this.ctx.currentTime;
     // Garder la position dans la mesure pour que les boucles en cours restent calées.
     if (this.origin !== null) this.origin = t - ((t - this.origin) * this.bpm / 60) * 60 / bpm;
@@ -1043,6 +1049,25 @@ export class Engine {
       if (v.syncBpm) { this.retrack(v, t, v.pitchRate * bpm / v.syncBpm); v.src.playbackRate.setTargetAtTime(v.track.rate, t, 0.01); }
     }
   }
+
+  // Point de tempo atteint pendant la lecture de la timeline (programmé un peu d'avance) : le tempo du moment devient
+  // `bpm` à l'instant `at`, où sonne le temps `beat` du morceau ; la grille est recalée sur ce temps.
+  followTempo(bpm, at, beat) {
+    if (bpm === this.bpm && this.origin !== null) return;
+    this.bpm = bpm;
+    this.origin = at - beat * 60 / bpm;
+    for (const v of this.padVoices.values()) {
+      if (v.syncBpm) { this.retrack(v, at, v.pitchRate * bpm / v.syncBpm); v.src.playbackRate.setTargetAtTime(v.track.rate, at, 0.01); }
+    }
+    for (const h of this.tempoHooks) h(at);
+  }
+  // Temps (de la grille) à l'instant t, et instant d'un temps : d'après la carte de tempo en lecture, sinon la grille fixe.
+  beatAt(t) { return this.tempo ? this.tempo.map.beat(t - this.tempo.t0) : (t - this.origin) * this.bpm / 60; }
+  timeAt(b) { return this.tempo ? this.tempo.t0 + this.tempo.map.sec(b) : this.origin + b * 60 / this.bpm; }
+  // Tempo à l'instant t (carte de tempo en lecture, sinon le tempo du moment).
+  bpmAtTime(t) { return this.tempo ? this.tempo.map.bpmAt(this.beatAt(t)) : this.bpm; }
+  // Prochain multiple de `q` temps à partir de l'instant t, sur la carte de tempo (this.tempo posé).
+  mapGrid(t, q) { return this.timeAt(Math.ceil(this.beatAt(t) / q - 1e-6) * q); }
 
   // Position d'une voix de pad dans son son (secondes) à l'instant t, d'après sa vitesse.
   padPos(v, t) {
@@ -1095,6 +1120,7 @@ export class Engine {
     // La grille est « occupée » si une boucle tourne ou si le séquenceur 909 joue.
     const looping = this.seqRunning || [...this.padVoices.values()].some(v => v.mode === 'loop');
     if (!looping || this.origin === null) { this.origin = t; return t; }
+    if (this.tempo) return this.mapGrid(t, 4);
     const bar = 240 / this.bpm;
     return this.origin + Math.ceil((t - this.origin) / bar - 1e-6) * bar;
   }
@@ -1104,6 +1130,7 @@ export class Engine {
     const t = this.ctx.currentTime + 0.01;
     const busy = this.seqRunning || this.gridBusy() || this.padVoices.size > 0;   // un pad sonne encore (ou attend)
     if (!busy || this.origin === null) { this.origin = t; return t; }
+    if (this.tempo) return this.mapGrid(t, beats);
     const q = (beats * 60) / this.bpm;
     return this.origin + Math.ceil((t - this.origin) / q - 1e-6) * q;
   }
@@ -1112,6 +1139,7 @@ export class Engine {
   gridTime(div) {
     const t = this.ctx.currentTime + 0.005;
     if (this.origin === null) { this.origin = t; return t; }
+    if (this.tempo) return this.mapGrid(t, 4 / div);
     const step = 240 / this.bpm / div;
     return this.origin + Math.ceil((t - this.origin) / step - 1e-6) * step;
   }

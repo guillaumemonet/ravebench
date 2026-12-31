@@ -76,7 +76,15 @@ export function voiceInput() {
 
 let last = null;   // { key, buffer, pre, syllables }
 let busy = false;
-const settingsKey = input => JSON.stringify([state.voice, state.bpm, input.len, input.events]);
+const settingsKey = input => JSON.stringify([state.voice, state.bpm, input.len, input.events, ...(state.tl.tempo.length ? [input.start, state.tl.tempo] : [])]);
+// Notes à dire, sur l'horloge du morceau : au tempo du projet ; avec des points de tempo, en secondes depuis le début du
+// bloc (tempo 60 : un « temps » = une seconde), pour que chaque syllabe tombe sur sa note même si le tempo change.
+function timedInput(input) {
+  const T = timeline.tempo;
+  if (T.constant) return { events: input.events, len: input.len, bpm: state.bpm, echoBpm: state.bpm };
+  const s0 = T.sec(input.start), sec = b => T.sec(input.start + b) - s0;
+  return { events: input.events.map(e => ({ ...e, t: sec(e.t), len: sec(e.t + e.len) - sec(e.t) })), len: sec(input.len), bpm: 60, echoBpm: T.bpmAt(input.start) };
+}
 
 // Le rendu de la voix en AudioBuffer (à la fréquence du moteur). -> { buffer, pre, syllables } ou null
 export async function voiceTake() {
@@ -92,7 +100,8 @@ export async function voiceTake() {
     setVoiceStatus(t('voice.loading'));
     await loadVoice(v.model, (got, total) => setVoiceStatus(t('voice.downloading', { pct: total ? Math.round(got / total * 100) : '…', mb: Math.round(got / 1e6) }), total ? got / total : null));
     setVoiceStatus(t('voice.rendering'), 0);
-    const res = await renderVoice(v.text, input.events, input.len, state.bpm,
+    const ti = timedInput(input);
+    const res = await renderVoice(v.text, ti.events, ti.len, ti.bpm,
       { model: v.model, speaker: v.speaker, mode: v.mode, octave: v.octave, formant: v.formant, choir: v.choir, harmony: v.harmony, fill: v.fill, punch: v.punch, pace: v.pace, rate: v.rate, seed: 7 },
       p => setVoiceStatus(t('voice.rendering'), p));
     if (!res) { toast(t('voice.nothing'), 3000); return null; }
@@ -107,7 +116,7 @@ export async function voiceTake() {
     node.start();
     let buffer = await off.startRendering();
     if (v.mode === 'rap') {   // scandé : la chaîne d'une voix d'MC (cri, présence, saturation, compression, écho)
-      const [l, r] = mcVoice([buffer.getChannelData(0), buffer.getChannelData(1)], sr, state.bpm, { punch: v.punch, echo: v.echo });
+      const [l, r] = mcVoice([buffer.getChannelData(0), buffer.getChannelData(1)], sr, ti.echoBpm, { punch: v.punch, echo: v.echo });
       buffer = engine.ctx.createBuffer(2, l.length, sr);
       buffer.copyToChannel(l, 0);
       buffer.copyToChannel(r, 1);
@@ -158,21 +167,23 @@ export async function generateVoiceClip() {
   const input = voiceInput();
   const take = await voiceTake();
   if (!take || !input) return null;
-  const bpm = state.bpm, sr = take.buffer.sampleRate, bd = 60 / bpm;
+  const bpm = state.bpm, sr = take.buffer.sampleRate, bd = 60 / bpm, T = timeline.tempo;
   // Le début de la voix (consonnes avant la première note) tombe avant le bloc ; coupé au temps 0 du morceau.
-  const pre = Math.min(take.pre, input.start * bd);
+  const pre = Math.min(take.pre, T.constant ? input.start * bd : T.sec(input.start));
   const cut = Math.round((take.pre - pre) * sr);
   const n = take.buffer.length - cut;
   const buf = engine.ctx.createBuffer(2, n, sr);
   for (let c = 0; c < 2; c++) buf.copyToChannel(take.buffer.getChannelData(c).subarray(cut), c);
-  const start = input.start - pre / bd, len = Math.max(1, Math.ceil(buf.duration / bd - 1e-3));
+  // (points de tempo : la voix suit déjà la carte ; elle garde sa vitesse, début et longueur mesurés sur la carte)
+  const start = T.constant ? input.start - pre / bd : T.beat(T.sec(input.start) - pre);
+  const len = Math.max(1, Math.ceil((T.constant ? buf.duration / bd : T.beat(T.sec(start) + buf.duration) - start) - 1e-3));
   const lanes = freeLanes(start, len, 1);   // première piste libre depuis la piste armée, comme les autres générateurs
   if (!lanes) return null;
   const j = lanes[0];
   const id = `rec:${crypto.randomUUID()}`;
   const name = `${t('voice.clipName')} · ${state.voice.text.trim().replace(/\s+/g, ' ')}`.slice(0, 24);
   bufferCache.set(id, buf);
-  const clip = { id: crypto.randomUUID(), start, len, sampleId: id, name, cat: 'voice', color: catColor('voice'), bpm, loop: false };
+  const clip = { id: crypto.randomUUID(), start, len, sampleId: id, name, cat: 'voice', color: catColor('voice'), bpm: T.constant ? bpm : 0, loop: false };
   const dst = state.tl.tracks[j];
   if (!dst.clips.length) dst.name = t('voice.trackName');
   dst.clips.push(clip);

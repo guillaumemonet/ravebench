@@ -48,8 +48,19 @@ export class Metronome {
   tick() {
     if (!this.shouldTick()) return;
     const e = this.engine, now = this.ctx.currentTime;
-    const bd = 60 / e.bpm;
     if (e.origin === null) e.origin = now + 0.05;
+    if (e.tempo) {   // carte de tempo (timeline en lecture) : les temps de la carte
+      for (let n = Math.ceil(e.beatAt(now + 0.01) - 1e-6), time = e.timeAt(n); time < now + 0.12; time = e.timeAt(++n)) {
+        if (time < this.last + 0.02) continue;   // déjà programmé
+        const beat = ((n % 4) + 4) % 4;
+        this.click(time, beat === 0);
+        this.last = time;
+        this.beats.push({ time, beat });
+      }
+      this.beats = this.beats.filter(b => b.time > now - 1);
+      return;
+    }
+    const bd = 60 / e.bpm;
     let n = Math.ceil((now + 0.01 - e.origin) / bd - 1e-6);
     for (; e.origin + n * bd < now + 0.12; n++) {
       const time = e.origin + n * bd;

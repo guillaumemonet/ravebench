@@ -11,6 +11,7 @@ import { $, engine, padKey, provide, state, timeline, tlHistory } from './core.j
 import { renderLibrary } from './library-ui.js';
 import { cleanLauncher, renderLauncher } from './launcher.js';
 import { cleanMarkers } from './markers.js';
+import { cleanTempo } from '../tempo-map.js';
 import { renderAll, toast } from './misc.js';
 import { save } from './save.js';
 import { renderScenes } from './scenes.js';
@@ -29,7 +30,7 @@ import { renderSeq } from './seq-ui.js';
 // Les réglages tournés en continu (potentiomètres, faders) n'en font pas partie : chaque cran serait une étape.
 const padSnap = p => p && { name: p.name, color: p.color, sampleId: p.sampleId, bpm: p.bpm ?? 0, ...(p.smp ? { smp: p.smp } : {}) };
 export const tlSnapshot = () => JSON.stringify({
-  bars: state.tl.bars, tracks: state.tl.tracks, markers: state.tl.markers, buses: state.tl.buses,
+  bars: state.tl.bars, tracks: state.tl.tracks, markers: state.tl.markers, tempo: state.tl.tempo, buses: state.tl.buses,
   pads: state.banks.map(b => b.map(padSnap)), tr: state.tr.patterns, tr8: state.tr8.patterns, seq: state.seq.patterns, acid: state.acid.patterns, scenes: state.scenes,
   launcher: state.launcher.slots,
 });
@@ -59,6 +60,7 @@ export function initHistory() {
     state.tl.bars = s.bars;
     state.tl.tracks = s.tracks.map(cleanTrack);
     state.tl.markers = cleanMarkers(s.markers);
+    state.tl.tempo = cleanTempo(s.tempo);
     if (s.buses) state.tl.buses = s.buses.map(cleanBus);
     restorePads(s.pads);
     if (s.tr) state.tr.patterns = s.tr;

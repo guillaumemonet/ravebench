@@ -75,7 +75,7 @@ export class ClockFollower {
         const span = (this.times[this.times.length - 1] - this.times[0]) / (this.times.length - 1);
         const bpm = 60000 / (span * PPQ);
         // Seuil : l'horloge reçue tremble un peu ; on ne suit que les vrais changements.
-        if (bpm >= 40 && bpm <= 300 && Math.abs(bpm - this.last) > 0.3) { this.last = Math.round(bpm * 10) / 10; this.onTempo(this.last); }
+        if (bpm >= 40 && bpm <= 400 && Math.abs(bpm - this.last) > 0.3) { this.last = Math.round(bpm * 10) / 10; this.onTempo(this.last); }
       }
     } else if (byte === 0xfa) { this.times = []; this.onStart(); }
     else if (byte === 0xfb) this.onContinue();

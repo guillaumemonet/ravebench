@@ -9,6 +9,7 @@ export const HELP = {
         <li><b>Click</b> a pad (or hit it on the APC) to play it; <b>Shift + click</b> selects it without playing.</li>
         <li><b>Knobs</b> under the grid: volume, pitch, pan, filter, start point, delay and reverb sends, and mode of the selected pad (also on the APC knobs K1-K8 when this window is active).</li>
         <li><b>✎</b> (shown when the mouse is over a pad) opens the <b>pad editor</b>: name, colour, playback mode, knobs, loop tempo.</li>
+        <li><b>Tempo</b> (header): 40 to 400 BPM. For a song that changes tempo, add <b>tempo points</b> in the Tempo row of the timeline ruler (<b>+ Tempo</b>): a jump or a ramp, followed by playback, the metronome, the sidechain, tempo-synced effects, the export and MIDI.</li>
         <li><b>Drag a sound from the library</b> onto a pad to replace its sound, or <b>drop an audio file</b> (WAV, MP3, FLAC, OGG…) on it. Or <b>right-click a library sound › A pad…</b> to put it on a pad of any bank. <b>Clear bank</b> empties the displayed bank.</li>
         <li><b>Start</b>: Free, or pads locked to the grid (1, 2, 3 beats, 1, 2, 4 bars): a pad starts on the next division, a loop pressed again stops at the end of it; it blinks fast while it waits.</li>
         <li>Playback modes: <b>one-shot</b> (plays to the end), <b>hold</b> (as long as the pad is pressed), <b>loop</b> (starts on the next bar, press again to stop).</li>
@@ -354,6 +355,7 @@ export const HELP = {
         <li><b>Clic</b> sur un pad (ou frappe sur l'APC) pour le jouer ; <b>Maj + clic</b> le sélectionne sans le jouer.</li>
         <li><b>Potentiomètres</b> sous la grille : volume, hauteur, panoramique, filtre, point de départ, envois delay et reverb, et mode du pad sélectionné (aussi sur les potentiomètres K1-K8 de l'APC quand cette fenêtre est active).</li>
         <li><b>✎</b> (visible au survol d'un pad) ouvre l'<b>éditeur de pad</b> : nom, couleur, mode de lecture, potentiomètres, tempo de boucle.</li>
+        <li><b>Tempo</b> (en-tête) : de 40 à 400 BPM. Pour un morceau qui change de tempo, ajoutez des <b>points de tempo</b> dans la rangée Tempo de la règle de la timeline (<b>+ Tempo</b>) : un saut ou une rampe, suivis par la lecture, le métronome, le sidechain, les effets calés sur le tempo, l'export et le MIDI.</li>
         <li><b>Glissez un son de la bibliothèque</b> sur un pad pour remplacer son son, ou <b>un fichier audio</b> (WAV, MP3, FLAC, OGG…). Ou <b>clic droit sur un son de la bibliothèque › Un pad…</b> pour le mettre sur un pad de n'importe quelle banque. <b>Vider la banque</b> vide la banque affichée.</li>
         <li><b>Départ</b> : Libre, ou pads calés sur la grille (1, 2, 3 temps, 1, 2, 4 mesures) : un pad part à la division suivante, une boucle rappuyée s'arrête à la fin de celle-ci ; il clignote vite pendant l'attente.</li>
         <li>Modes : <b>one-shot</b> (joue jusqu'au bout), <b>maintenu</b> (tant que le pad est appuyé), <b>boucle</b> (démarre à la mesure suivante, un nouvel appui l'arrête).</li>

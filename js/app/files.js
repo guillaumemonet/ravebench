@@ -310,7 +310,7 @@ export async function saveFile(kind) {
     ids = songSampleIds();
     // Les sons importés qu'il utilise voyagent avec lui (ils reviennent dans « Mes sons » à l'ouverture).
     const used = new Set(state.tl.tracks.flatMap(tr => tr.fx.filter(b => b.fx === 'curve').map(b => b.p.curve)));
-    data = { bpm: state.bpm, tl: { bars: state.tl.bars, loop: state.tl.loop, zoom: state.tl.zoom, tracks: state.tl.tracks, buses: state.tl.buses, markers: state.tl.markers }, userSounds: state.userSounds.filter(u => ids.includes(u.sampleId)),
+    data = { bpm: state.bpm, tl: { bars: state.tl.bars, loop: state.tl.loop, zoom: state.tl.zoom, tracks: state.tl.tracks, buses: state.tl.buses, markers: state.tl.markers, tempo: state.tl.tempo }, userSounds: state.userSounds.filter(u => ids.includes(u.sampleId)),
       curves: state.curves.filter(c => used.has(c.id)) };
   } else { data = TOOL_IO[kind].get(); ids = TOOL_IO[kind].samples?.() ?? []; }
   toast(t('file.saving'));
@@ -386,13 +386,14 @@ export async function loadFile(file, demo = false) {
     state.tl.tracks = tl.tracks;
     state.tl.buses = tl.buses;
     state.tl.markers = tl.markers;
+    state.tl.tempo = tl.tempo;
     timeline.updateAllTracks();
     renderBuses();
     for (const u of Array.isArray(f.data.userSounds) ? f.data.userSounds : []) {
       if (typeof u?.sampleId !== 'string' || !u.sampleId.startsWith('user:') || state.userSounds.some(x => x.sampleId === u.sampleId)) continue;
       const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : 0);
       state.userSounds.push({ sampleId: u.sampleId, name: String(u.name ?? '').slice(0, 40), cat: LIB_CATS.some(c => c.id === u.cat) ? u.cat : 'mine',
-        bpm: num(u.bpm, 40, 300), bars: num(u.bars, 0, 256), loop: !!u.loop });
+        bpm: num(u.bpm, 40, 400), bars: num(u.bars, 0, 256), loop: !!u.loop });
     }
     // Courbes du designer d'effet : celles qu'on n'a pas encore rejoignent les tiennes.
     for (const c of (Array.isArray(f.data.curves) ? f.data.curves : []).map(cleanCurve)) {

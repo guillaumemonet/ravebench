@@ -173,7 +173,8 @@ export async function sendToPad(track, clip, b, i, opts = {}) {
     toast(t('send.rendering'), 60000);
     await loadTlBuffers();
     const chans = await renderSong(track, { bounce: true, clips: new Set([clip.id]), ...(opts.fx ? { sends: true } : { dry: true }) });
-    buffer = toBuffer(chans, Math.round(clip.start * 60 / state.bpm * engine.ctx.sampleRate));
+    const T = timeline.tempo;   // (points de tempo : le rendu commence à l'instant du bloc sur la carte)
+    buffer = toBuffer(chans, Math.round((T.constant ? clip.start * 60 / state.bpm : T.sec(clip.start)) * engine.ctx.sampleRate));
     if (buffer.length < engine.ctx.sampleRate * 0.01) { toast(t('frz.silent'), 3000); return null; }
     sampleId = `rec:${crypto.randomUUID()}`;
     bufferCache.set(sampleId, buffer);

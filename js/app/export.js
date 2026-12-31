@@ -19,6 +19,7 @@ import { globalDef, globalValue } from './knobs.js';
 import { toast } from './misc.js';
 import { fmtDb, fmtLufs, setLastExport } from './master-ui.js';
 import { prepareWarp } from './warp.js';
+import { tempoMap } from '../tempo-map.js';
 import { loadPad, padsInUse } from './sounds.js';
 import { oscFor } from './osc-ui.js';
 import { clipKicks, isDuckedSound, padCat } from './sidechain-ui.js';
@@ -60,16 +61,17 @@ export const BAKED_AUTO = ['lp', 'hp', 'drive'];
 // opts.sends : avec ses envois reverb et delay (« Envoyer vers… » › pad, effets inclus).
 export async function renderSong(onlyTrack = null, opts = {}) {
   const bd = 60 / state.bpm;
+  const T = tempoMap(state.bpm, state.tl.tempo);   // points de tempo (constante sans : mêmes calculs qu'avant)
   const solo = !!(opts.freeze || opts.bounce) && onlyTrack !== null;
   // opts.from / opts.to : un passage seulement (en temps) ; le rendu commence au temps `from`, sans traîne avant.
   const from = Math.max(0, opts.from ?? 0);
   const endBeat = opts.to ?? (solo ? trackEndBeats(state.tl.tracks[onlyTrack], opts.clips) : songEndBeats());
   const sr = engine.ctx.sampleRate;
-  const octx = new OfflineAudioContext(2, Math.ceil((EXPORT_LEAD + (endBeat - from) * bd + EXPORT_TAIL) * sr), sr);
+  const octx = new OfflineAudioContext(2, Math.ceil((EXPORT_LEAD + T.span(from, endBeat) + EXPORT_TAIL) * sr), sr);
   // Sons étirés / transposés : tous prêts avant le rendu.
   await prepareWarp(state.tl.tracks.flatMap(tr => tr.clips).filter(c => !c.type && c.warp).map(clip => {
     const buf = clipBuffer(clip.sampleId);
-    return buf && { clip, buf: clip.reverse ? timeline.reversed(buf) : buf, rate: clip.bpm ? state.bpm / clip.bpm : 1 };
+    return buf && { clip, buf: clip.reverse ? timeline.reversed(buf) : buf, rate: clip.bpm ? T.bpmAt(clip.start) / clip.bpm : 1 };
   }).filter(Boolean));
   await prepareKickClips(state.tl.tracks, sr);   // mélodies de kick : tous les kicks calculés avant le rendu
   await Promise.all(padsInUse().map(loadPad));    // pads joués : décodés (couches comprises) avant le rendu
@@ -99,7 +101,7 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   e.pumpGain.connect(sc.synth).connect(m.input('synth'));
   sc.pads.connect(e.padBus);
   sc.tl.connect(m.input('tl'));
-  const os = new OscSynth(octx, () => state.bpm);
+  const os = new OscSynth(octx, t => e.bpmAtTime(t));
   os.setValues({ ...oscSynth.values });
   os.out.connect(sc.osc).connect(m.input('osc'));
   e.padOut = pad => (isDuckedSound(pad.sampleId, padCat(pad)) ? sc.pads : e.padBus);
@@ -127,7 +129,7 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   Object.assign(tl, {
     getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
-    onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push((time - EXPORT_LEAD) / bd); },
+    onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push(T.constant ? (time - EXPORT_LEAD) / bd : tl.cycle.beatAt(time) - from); },
   });
   if (onlyTrack !== null) {
     // Stem, gel, rendu en audio : les autres pistes ne jouent que leurs kicks (sidechain, mêmes instants) ; celles qui
@@ -144,11 +146,16 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   tl.recording = true;
   tl.playing = true;
   e.origin = EXPORT_LEAD - from * bd;
+  if (!T.constant) {   // la grille du moteur suit la carte ; delays et LFO des boîtes changent de tempo aux points
+    e.tempo = { map: T, t0: EXPORT_LEAD - T.sec(from) };
+    e.tempoHooks.push(at => pt.tempoChanged(at));
+    e.followTempo(T.bpmAt(from), EXPORT_LEAD, from);
+  }
   tl.cycles = [{ time: EXPORT_LEAD, beat: from }];
   tl.scheduleCycle(EXPORT_LEAD, from);
   tl.flush(Infinity);
-  pt.scheduleAll(EXPORT_LEAD, EXPORT_LEAD + (endBeat - from) * bd + EXPORT_TAIL);
-  if (state.sc.on && state.sc.source === 'beat') for (let b = Math.ceil(from - 1e-9); b < endBeat; b++) sc.duck(EXPORT_LEAD + (b - from) * bd);
+  pt.scheduleAll(EXPORT_LEAD, EXPORT_LEAD + T.span(from, endBeat) + EXPORT_TAIL);
+  if (state.sc.on && state.sc.source === 'beat') for (let b = Math.ceil(from - 1e-9); b < endBeat; b++) sc.duck(tl.cycle.at(b));
   await new Promise(r => setTimeout(r, 30));   // réponses impulsionnelles des réverbes (créées juste après)
   const buf = await octx.startRendering();
   const skip = Math.round(EXPORT_LEAD * sr);

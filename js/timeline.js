@@ -13,6 +13,7 @@ import { clipEvents, monoLine, tunedNote } from './notes.js';
 import { SampleSynth, sampleVoice } from './sampler.js';
 import { DUCK_BUS, FX_AUTO, buildInsert, cleanInsert, insAutoValue } from './mixer.js';
 import { hashSeed } from './rng.js';
+import { cleanTempo, tempoMap } from './tempo-map.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
 export const MIN_TRACKS = 4;
@@ -152,6 +153,7 @@ export function defaultTlState() {
     armed: 0,           // piste qui reçoit l'enregistrement
     tracks: Array.from({ length: TL_TRACKS }, (_, i) => ({ ...newTrack(), arm: i === 0 })),
     buses: cleanBuses(null),   // bus A à H
+    tempo: [],                 // points de tempo : { b (temps), bpm, ramp } (js/tempo-map.js) ; vide = le tempo du projet partout
     markers: [],               // repères nommés : { id, beat, name } (js/app/markers.js)   // fx : blocs d'effet (js/trackfx.js), potentiomètres, nom, couleur, armement, instrument
   };
 }
@@ -168,6 +170,7 @@ export function mergeTlState(saved) {
     base.tracks = Array.from({ length: n }, (_, i) => cleanTrack(saved.tracks[i]));
   }
   base.buses = cleanBuses(saved.buses);
+  base.tempo = cleanTempo(saved.tempo);
   base.markers = (Array.isArray(saved.markers) ? saved.markers : []).filter(m => Number.isFinite(m?.beat) && m.beat >= 0).slice(0, 64)
     .map(m => ({ id: typeof m.id === 'string' ? m.id : crypto.randomUUID(), beat: +m.beat, name: String(m.name ?? '').slice(0, 32) })).sort((a, b) => a.beat - b.beat);
   base.armed = Math.min(base.tracks.length - 1, Math.max(0, base.armed | 0));
@@ -213,6 +216,7 @@ export class Timeline {
     this.frozenOf = () => null;
     this.frozenDest = engine.master ?? null;   // sortie d'une piste gelée : l'entrée du master (son rendu après la table de mixage)
     this.offs = [];             // fins de notes programmées : { note, key, time }
+    this.tempoJobs = [];        // changements de tempo à venir (points de tempo) : { time, run }
     this.ons = [];              // départs à créer, au fil de la lecture : { time, run }
     this.synths = new Set();    // synthés qui ont reçu des notes (coupés net à l'arrêt)
     this.keyPrefix = 'tl:';     // préfixe des voix de synthé (une écoute de bloc a le sien : elle ne coupe pas le morceau)
@@ -232,7 +236,18 @@ export class Timeline {
 
   get st() { return this.getState(); }
   sampleSynth() { return (this.sampler ??= new SampleSynth(this.ctx, this.engine.padBus)); }   // instrument échantillon
-  get beatDur() { return 60 / this.engine.bpm; }
+  get beatDur() { return 60 / this.engine.songBpm; }   // au tempo du projet (le tempo du moment suit les points de tempo)
+  // Carte de tempo du morceau (constante sans point de tempo : les calculs d'avant, mêmes arrondis).
+  get tempo() { return tempoMap(this.engine.songBpm, this.st.tempo); }
+  // Conversions d'un cycle qui commence au temps `beat`, joué à l'instant `time` : at(b) -> instant du temps b ;
+  // dur(b, n) -> secondes de n temps à partir du temps b ; beatAt(t) -> temps joué à l'instant t ; bdAt(b) -> durée d'un
+  // temps au temps b. Tempo fixe : exactement les formules d'avant (time + (b - beat) × bd).
+  cycleOf(time, beat) {
+    const T = this.tempo, bd = this.beatDur;
+    if (T.constant) return { time, beat, bd, T, at: b => time + (b - beat) * bd, dur: (b, n) => n * bd, beatAt: t => beat + (t - time) / bd, bdAt: () => bd };
+    const s0 = T.sec(beat);
+    return { time, beat, bd, T, at: b => time + T.sec(b) - s0, dur: (b, n) => T.span(b, b + n), beatAt: t => T.beat(s0 + t - time), bdAt: b => 60 / T.bpmAt(b) };
+  }
   get length() { return this.st.bars * BEATS_PER_BAR; }
   // Durée naturelle du son, en temps (au tempo d'origine du son s'il en a un).
   naturalBeats(clip) {
@@ -248,8 +263,14 @@ export class Timeline {
     this.stop(true);
     this.updateAllTracks();
     const start = Math.max(this.ctx.currentTime + 0.03, at ?? this.ctx.currentTime + 0.08);
-    // Boucles des pads et 909 calées sur les mesures de la timeline.
-    this.engine.origin = start - beat * this.beatDur;
+    // Boucles des pads et 909 calées sur les mesures de la timeline. Avec des points de tempo, la grille du moteur suit la
+    // carte (métronome, sidechain « chaque temps », PCF) et le tempo du moment change à chaque point (delays, LFO).
+    const T = this.tempo;
+    if (T.constant) this.engine.origin = start - beat * this.beatDur;
+    else {
+      this.engine.tempo = { map: T, t0: start - T.sec(beat) };
+      this.engine.followTempo(T.bpmAt(beat), start, beat);
+    }
     // Instruments MIDI externes : leur son (banque, programme) avant les premières notes.
     for (const tr of this.st.tracks) if (tr.midi && tr.midi.prog >= 0) this.midiOutFor?.(tr)?.program(tr.midi.prog, tr.midi.bank);
     this.playing = true;
@@ -268,17 +289,29 @@ export class Timeline {
   scheduleCycle(time, beat) {
     const st = this.st;
     const len = this.length;
-    this.cycles.push({ time, beat });
+    const cyc = this.cycleOf(time, beat);
+    this.cycles.push(cyc);
     if (this.cycles.length > 3) this.cycles.shift();
     const bd = this.beatDur;
-    const endTime = time + (len - beat) * bd;
-    this.cycle = { time, beat, len, bd, until: st.loop && !this.recording ? len : Infinity };
+    const endTime = cyc.at(len);
+    this.cycle = Object.assign(cyc, { len, until: st.loop && !this.recording ? len : Infinity });
+    const T = cyc.T;
     for (const [ti, m] of this.strips) for (const s of m.values()) this.automate(s, ti, this.cycle, beat, Math.max(time, this.ctx.currentTime), this.cycle.until);
     for (const [b, m] of this.busChains) for (const ch of m.values()) this.automateBus(ch, b, this.cycle, beat, Math.max(time, this.ctx.currentTime), this.cycle.until);
     this.cycleChains.clear();
     // Les coups de pad déjà joués (d'un cycle précédent) sont oubliés.
     for (const h of this.padHits) if (h.v.startAt < this.ctx.currentTime - 10) this.padHits.delete(h);
     const jobs = [];
+    // Points de tempo : le tempo du moment change à chaque point (et par quarts de temps dans une rampe).
+    if (!T.constant) {
+      if (this.engine.tempo) this.engine.tempo = { map: T, t0: time - T.sec(beat) };
+      // (file à part, vidée au plus près de l'instant : l'avance des notes peut atteindre plusieurs secondes)
+      for (const b of T.changes(beat, Math.min(len, this.cycle.until), 0.25)) {
+        const when = cyc.at(b), bpm = T.bpmAt(b);
+        this.tempoJobs.push({ time: when, run: () => this.engine.followTempo(bpm, when, b) });
+      }
+      this.tempoJobs.sort((a, b) => a.time - b.time);
+    }
     st.tracks.forEach((track, ti) => {
       // Une piste muette est programmée quand même (son volume est à zéro) : on peut la rallumer en pleine lecture.
       // Ses kicks ne déclenchent pas le sidechain, sauf `stemKicks` (piste coupée pour le stem d'une autre, mais entendue
@@ -289,7 +322,7 @@ export class Timeline {
         if (live) this.ghostKicks(track, ti, time, beat, len, this.cycle.until);
         if (frozen.buf) {
           // Son rendu de la piste : il commence au temps 0 du morceau ; en boucle, il s'arrête à la fin de la boucle.
-          const into = beat * bd;
+          const into = T.sec(beat);
           if (into < frozen.buf.duration) {
             let stopAt = time + frozen.buf.duration - into;
             if (st.loop && !this.recording) stopAt = Math.min(stopAt, endTime);
@@ -336,17 +369,17 @@ export class Timeline {
             const at0 = clip.start + n.t;
             if (at0 >= len || (at0 < beat - 1e-6 && at0 + n.len <= beat + 0.05)) continue;
             const at = Math.max(at0, beat), left = n.len - (at - at0);
-            const when = time + (at - beat) * bd;
+            const when = cyc.at(at);
             if (kick && live && at0 >= beat - 1e-6) this.onKick(when, ti);   // chaque kick de la mélodie pompe le sidechain
             // Preset du bloc : chaque note a sa graine (id du bloc, rang de la note) : ses variations (humanisation, prise
             // de guitare, sonneurs décalés) sont les mêmes à chaque lecture et dans chaque rendu, stems compris.
             // hold : durée de la note (s), jusqu'où poser la dérive lente de hauteur des sonneurs (Engine.drift).
-            let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i), hold: left * bd } : patch, ev;
+            let V = patch && !kick && !osc ? { ...patch, seed: hashSeed(clip.id, n.i), hold: cyc.dur(at, left) } : patch, ev;
             if (smp) {
               const ref = clip.smps[n.s ?? 0], pad = ref && this.getPad(ref.bank, ref.pad);
               V = sampleVoice(pad, n.vel, n.i);
               if (!V) { if (pad) this.loadPad(pad); continue; }   // pas encore décodé : prêt pour le prochain passage
-              ev = { pv: n.pv, pp: n.pp, ofs: n.ofs, pan: n.pan, bd, skip: (at - at0) * bd };
+              ev = { pv: n.pv, pp: n.pp, ofs: n.ofs, pan: n.pan, bd: cyc.bdAt(at), skip: cyc.dur(at0, at - at0) };
             }
             const key = `${this.keyPrefix}${clip.id}:${n.i}`;
             const out = ext ? null : this.trackIn(ti, dest);
@@ -354,7 +387,7 @@ export class Timeline {
             jobs.push({ time: when, run: () => {
               this.synths.add(syn);
               syn.noteOn(note, Math.min(1, n.vel * (clip.gain ?? 1)), when, key, V, out, n.from, ev);
-              this.offs.push({ note, key, time: when + left * bd - 0.005, syn });
+              this.offs.push({ note, key, time: when + cyc.dur(at, left) - 0.005, syn });
               this.offsDirty = true;
             } });
           }
@@ -363,7 +396,7 @@ export class Timeline {
         if (clip.type === 'pad') {
           // Un coup à moitié passé n'est pas rejoué.
           if (clip.start < beat - 1e-6 || clip.start >= len) continue;
-          const when = time + (clip.start - beat) * bd;
+          const when = cyc.at(clip.start);
           const pad = this.getPad(clip.bank, clip.pad);
           const key = this.padKey(clip.bank, clip.pad);
           if (pad?.buffer) {
@@ -382,20 +415,37 @@ export class Timeline {
         if (end <= beat || clip.start >= len) continue;
         // « Garder la hauteur » / transposition : le son recalculé (s'il est prêt) se joue à sa vitesse normale ;
         // sinon le son d'origine, accéléré ou ralenti au tempo (la hauteur suit).
-        const rate0 = clip.bpm ? this.engine.bpm / clip.bpm : 1;
+        // Points de tempo : la vitesse est celle du tempo à l'endroit où le bloc commence à jouer, puis elle suit le tempo
+        // (rateCurve) ; un son « Garder la hauteur » est calculé pour le tempo de son début.
+        const b0 = Math.max(clip.start, beat);
+        const rate0 = clip.bpm ? (T.constant ? this.engine.songBpm : T.bpmAt(b0)) / clip.bpm : 1;
         const warped = this.warpOf(clip, clip.reverse ? this.reversed(buf) : buf, rate0);
         const pbuf = warped ?? buf, rate = warped ? 1 : rate0;
         // Secondes déjà écoulées dans le son (un bloc coupé commence `offset` temps plus loin dans son son).
-        const into = (Math.max(0, beat - clip.start) + (clip.offset ?? 0)) * bd * rate;
+        const gone = Math.max(0, beat - clip.start) + (clip.offset ?? 0);
+        const into = T.constant ? gone * bd * rate : clip.bpm ? gone * 60 / clip.bpm / (warped ? rate0 : 1) : cyc.dur(b0 - gone, gone);
         if (!clip.loop && into >= pbuf.duration) continue;
-        const when = time + Math.max(0, clip.start - beat) * bd;
-        let stopAt = time + (end - beat) * bd;
+        const when = cyc.at(b0);
+        let stopAt = cyc.at(end);
+        let rateCurve = null;
+        if (!T.constant && clip.bpm && !warped) {
+          // Entre deux repères (points, quarts de temps d'une rampe), la vitesse fixe qui fait avancer le son d'autant de
+          // temps qu'en joue la timeline : le son est exactement au bon endroit à chaque repère.
+          const stop = Math.min(end, this.cycle.until), marks = T.changes(b0, stop, 0.25).filter(b => b > b0 + 1e-9);
+          if (marks.length) {
+            const rateOver = (x, y) => (y - x) * 60 / clip.bpm / T.span(x, y);
+            marks.push(stop);
+            rateCurve = [];
+            let prev = b0;
+            for (const b of marks) { rateCurve.push([cyc.at(prev), rateOver(prev, b)]); prev = b; }
+          }
+        }
         if (st.loop && !this.recording) stopAt = Math.min(stopAt, endTime);
         const out = this.trackIn(ti, this.duckOutput && this.isDucked(clip) ? this.duckOutput : this.output);
         if (live) this.scheduleKicks(clip, time, beat, Math.min(end, st.loop && !this.recording ? len : Infinity), ti);
         // Début et fin du bloc sur l'horloge audio (fondus d'entrée et de sortie).
-        const span = { t0: time + (clip.start - beat) * bd, t1: time + (end - beat) * bd, bd };
-        jobs.push({ time: when, run: () => this.startClip(clip, pbuf, rate, into, when, stopAt, out, span, !!warped) });
+        const span = { t0: cyc.at(clip.start), t1: cyc.at(end), bd: cyc.bdAt(clip.start) };
+        jobs.push({ time: when, run: () => this.startClip(clip, pbuf, rate, into, when, stopAt, out, span, !!warped, rateCurve) });
       }
     });
     this.ons = this.ons.concat(jobs).sort((a, b) => a.time - b.time);
@@ -409,14 +459,14 @@ export class Timeline {
 
   // Piste gelée : ses blocs ne jouent plus, mais leurs kicks pompent toujours le sidechain (mêmes instants qu'en direct).
   ghostKicks(track, ti, time, beat, len, until) {
-    const bd = this.beatDur;
+    const at = this.cycleOf(time, beat).at;
     for (const clip of track.clips) {
       if (clip.type === 'note') {
         if (!clip.kick) continue;
-        for (const n of clipEvents(clip)) { const at0 = clip.start + n.t; if (at0 >= beat - 1e-6 && at0 < len) this.onKick(time + (at0 - beat) * bd, ti); }
+        for (const n of clipEvents(clip)) { const at0 = clip.start + n.t; if (at0 >= beat - 1e-6 && at0 < len) this.onKick(at(at0), ti); }
       } else if (clip.type === 'pad') {
         const pad = this.getPad(clip.bank, clip.pad);
-        if (pad && clip.start >= beat - 1e-6 && clip.start < len && this.isKickPad(pad)) this.onKick(time + (clip.start - beat) * bd, ti);
+        if (pad && clip.start >= beat - 1e-6 && clip.start < len && this.isKickPad(pad)) this.onKick(at(clip.start), ti);
       } else if (this.bufferOf(clip.sampleId)) {
         const end = clip.start + this.clipBeats(clip);
         if (end > beat && clip.start < len) this.scheduleKicks(clip, time, beat, Math.min(end, until), ti);
@@ -425,10 +475,11 @@ export class Timeline {
   }
 
   // Crée la source d'un bloc audio (juste avant qu'il joue).
-  startClip(clip, buf, rate, into, when, stopAt, out, span = null, ready = false) {
+  startClip(clip, buf, rate, into, when, stopAt, out, span = null, ready = false, rateCurve = null) {
     const src = this.ctx.createBufferSource();
     src.buffer = ready || !clip.reverse ? buf : this.reversed(buf);   // un son recalculé est déjà à l'envers s'il le faut
     src.playbackRate.value = rate;
+    if (rateCurve) for (const [t, r] of rateCurve) src.playbackRate.setValueAtTime(r, t);   // points de tempo : la vitesse suit le tempo
     if (clip.loop) { src.loop = true; src.loopStart = 0; src.loopEnd = buf.duration; }
     const gain = this.ctx.createGain();
     const level = clip.gain ?? 1;
@@ -483,12 +534,12 @@ export class Timeline {
     if (!this.cycleChains.has(chain)) {
       this.cycleChains.add(chain);
       chain.sync(blocks);
-      const { time, beat, bd, until } = this.cycle;
+      const { at, bdAt, beat, until } = this.cycle;
       for (const b of blocks) {
         const s = Math.max(b.start, beat);
         const e = Math.min(b.start + b.len, until);
         if (e <= s) continue;
-        chain.play(b, time + (s - beat) * bd, time + (e - beat) * bd, bd, s - b.start);
+        chain.play(b, at(s), at(e), bdAt(s), s - b.start);   // (points de tempo : un bloc d'effet garde le tempo de son début)
       }
     }
     return chain.input;
@@ -500,9 +551,8 @@ export class Timeline {
     const now = this.ctx.currentTime + 0.05;
     const c = [...this.cycles].reverse().find(x => x.time <= now) ?? this.cycles[0];
     if (!c) return;
-    const bd = this.beatDur;
     const until = this.st.loop && !this.recording ? this.length : Infinity;
-    const pos = c.beat + (now - c.time) / bd;
+    const pos = c.beatAt(now);
     for (const [ti, m] of this.chains) {
       const all = this.st.tracks[ti]?.fx ?? [];
       const blocks = all.filter(match);
@@ -511,7 +561,7 @@ export class Timeline {
         chain.sync(all);
         for (const b of blocks) {
           const s = Math.max(b.start, pos), e = Math.min(b.start + b.len, until);
-          if (e > s) chain.play(b, c.time + (s - c.beat) * bd, c.time + (e - c.beat) * bd, bd, s - b.start);
+          if (e > s) chain.play(b, c.at(s), c.at(e), c.bdAt(s), s - b.start);
         }
       }
     }
@@ -540,7 +590,7 @@ export class Timeline {
   // Une courbe `pts` sur des paramètres audio ([paramètre, valeur -> valeur du paramètre]), `real` : position -> valeur.
   // fine : échantillonnée au quart de temps (échelles non linéaires) ; après le dernier point, plus rien ne bouge.
   scheduleCurve(pairs, pts, real, c, from, at, until, fine) {
-    const time = b => c.time + (b - c.beat) * c.bd;
+    const time = c.at;
     const marks = new Set(pts.map(p => p.b).filter(b => b > from && b < until));
     if (fine) for (let b = Math.ceil(from * 4) / 4, end = Math.min(until, pts.at(-1).b); b < end; b += 0.25) if (b > from) marks.add(b);
     const beats = [...marks].sort((x, y) => x - y);
@@ -598,9 +648,9 @@ export class Timeline {
     const now = this.ctx.currentTime + 0.03;
     const c = [...this.cycles].reverse().find(x => x.time <= now) ?? this.cycles[0];
     if (!c) return;
-    const bd = this.beatDur, until = this.st.loop && !this.recording ? this.length : Infinity;
-    const pos = c.beat + (now - c.time) / bd;
-    for (const ch of this.busChains.get(b)?.values() ?? []) this.automateBus(ch, b, { time: c.time, beat: c.beat, bd }, pos, now, Math.min(until, c.beat + (c.len ?? until)));
+    const until = this.st.loop && !this.recording ? this.length : Infinity;
+    const pos = c.beatAt(now);
+    for (const ch of this.busChains.get(b)?.values() ?? []) this.automateBus(ch, b, c, pos, now, Math.min(until, c.beat + (c.len ?? until)));
   }
   resetBusAutomation(c, b) {
     if (!c.automated) return;
@@ -616,11 +666,11 @@ export class Timeline {
     const now = this.ctx.currentTime + 0.03;
     const c = [...this.cycles].reverse().find(x => x.time <= now) ?? this.cycles[0];
     if (!c) return;
-    const bd = this.beatDur, until = this.st.loop && !this.recording ? this.length : Infinity;
-    const pos = c.beat + (now - c.time) / bd;
+    const until = this.st.loop && !this.recording ? this.length : Infinity;
+    const pos = c.beatAt(now);
     for (const s of this.strips.get(ti)?.values() ?? []) {
       if (!hasAuto(this.st.tracks[ti]) && s.automated) { this.resetAutomation(s, ti); continue; }
-      this.automate(s, ti, { time: c.time, beat: c.beat, bd }, pos, now, Math.min(until, c.beat + (c.len ?? until)));
+      this.automate(s, ti, c, pos, now, Math.min(until, c.beat + (c.len ?? until)));
     }
   }
   // Fin de lecture : les réglages reprennent la valeur des potentiomètres de la piste.
@@ -853,7 +903,7 @@ export class Timeline {
   scheduleKicks(clip, time, beat, until, ti = null) {
     const kicks = this.kicksOf(clip);
     if (!kicks?.length) return;
-    const bd = this.beatDur;
+    const at = this.cycleOf(time, beat).at;
     const period = clip.loop ? this.naturalBeats(clip) : Infinity;   // une boucle recommence après sa durée naturelle
     if (!(period > 0.25)) return;
     const last = clip.start + this.clipBeats(clip);
@@ -863,7 +913,7 @@ export class Timeline {
     for (let rep = first; rep < Math.min(until, last); rep += period) {
       for (const k of kicks) {
         const b = rep + k;
-        if (b >= clip.start - 1e-6 && b >= beat - 1e-6 && b < until && b < last) this.onKick(time + (b - beat) * bd, ti);
+        if (b >= clip.start - 1e-6 && b >= beat - 1e-6 && b < until && b < last) this.onKick(at(b), ti);
       }
       if (period === Infinity) break;
     }
@@ -872,6 +922,9 @@ export class Timeline {
   // Crée les départs jusqu'à `horizon` + LOOKAHEAD et envoie les fins de notes jusqu'à `horizon`, dans l'ordre du temps
   // (une note finie libère sa voix avant qu'une suivante n'en demande une).
   flush(horizon) {
+    while (this.tempoJobs.length && this.tempoJobs[0].time < horizon) {
+      try { this.tempoJobs.shift().run(); } catch (err) { console.warn('Timeline', err); }
+    }
     const until = horizon + lookahead();
     for (;;) {
       if (this.offsDirty) { this.offs.sort((a, b) => a.time - b.time); this.offsDirty = false; }
@@ -893,7 +946,7 @@ export class Timeline {
     const now = this.ctx.currentTime;
     const cycle = [...this.cycles].reverse().find(c => c.time <= now) ?? this.cycles[0];
     if (!cycle) return this.st.playhead;
-    return cycle.beat + Math.max(0, now - cycle.time) / this.beatDur;
+    return cycle.beatAt ? cycle.beatAt(Math.max(now, cycle.time)) : cycle.beat + Math.max(0, now - cycle.time) / this.beatDur;
   }
 
   // L'arrêt passe d'abord la timeline à l'arrêt, puis coupe chaque son à part : une erreur pendant le nettoyage
@@ -902,8 +955,13 @@ export class Timeline {
     const was = this.playing;
     this.playing = false;
     clearTimeout(this.timer);
+    if (this.engine.tempo) {   // fin des points de tempo : retour au tempo du projet
+      this.engine.tempo = null;
+      this.engine.followTempo(this.engine.songBpm, this.ctx.currentTime, this.position?.() ?? 0);
+    }
     clearInterval(this.ticker);
     this.ons = [];
+    this.tempoJobs = [];
     const safe = fn => { try { fn(); } catch (err) { console.warn('Timeline stop', err); } };
     for (const o of this.offs) safe(() => (o.syn ?? this.engine).noteOff(o.note, true, undefined, o.key));
     this.offs = [];

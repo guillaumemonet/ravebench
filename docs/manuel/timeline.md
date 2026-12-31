@@ -55,6 +55,18 @@ Faites évoluer un réglage d'une piste au fil du morceau : un filtre qui s'ouvr
 - **Supprimer** : ce que contiennent ces mesures disparaît (les blocs à cheval sont coupés aux bords), et tout ce qui suit glisse vers la gauche.
 - Le morceau s'allonge ou se raccourcit d'autant. Ctrl+Z annule.
 
+### Points de tempo
+
+Un morceau peut changer de tempo en cours de route (120, puis 150, puis une accélération jusqu'à 300 pour un passage speedcore…). La rangée **Tempo**, en bas de la règle, porte les **points de tempo** et une ligne qui montre le tempo au fil du morceau. Le tempo de l'en-tête reste celui du début.
+
+- **+ Tempo** (coin de la règle) pose un point au début de la mesure de la tête de lecture et ouvre son réglage ; un **double-clic dans la rangée Tempo** en pose un à cette mesure.
+- **Clic** sur un point : son tempo (40 à 400 BPM) et **Rampe**. Sans rampe, le tempo change d'un coup au point ; avec rampe, il y arrive progressivement depuis le point d'avant (accélération ou ralenti). **Glisser** : le déplacer, calé à la mesure (Maj = au temps). **Clic droit** : le supprimer.
+- La grille reste en mesures et en temps : les blocs restent à leur place, ils jouent simplement plus vite ou plus lentement. Le temps écoulé affiché, le **métronome**, le **sidechain** « chaque temps », les delays et LFO calés sur le tempo (boîtes d'effets, synthé à oscillateurs), les effets de piste rythmés et l'écho suivent le tempo du moment.
+- Un **bloc audio qui a un tempo** (boucle de la bibliothèque, pad) est accéléré ou ralenti selon le tempo de l'endroit où il joue, y compris dans une rampe. Avec **Garder la hauteur**, le son est calculé pour le tempo de son début. Les sons créés dans un morceau à points de tempo (voix, textures, prises enregistrées, rendu en audio) suivent déjà la carte : ils gardent leur vitesse.
+- Un bloc d'effet de piste garde le tempo de son début.
+- **Export** WAV, **stems**, **gel**, **rendu en audio** et **MIDI** (un changement de tempo par point, et par quart de temps dans une rampe) tombent aux mêmes instants que la lecture. Les points sont enregistrés avec le projet, annulables avec Ctrl+Z, et suivent les mesures insérées ou supprimées (une mesure insérée dans une rampe y fait un palier).
+- Un projet sans point de tempo sonne exactement comme avant.
+
 ### Marqueurs
 
 [![Timeline de la démo 3 avec des marqueurs Intro, Montée et Drop 1 sous les numéros de mesure](../screenshots/markers-fr.png)](../screenshots/markers-fr.png)

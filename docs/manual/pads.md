@@ -59,7 +59,7 @@ The **Banks** window (Studio group) is for organising sounds; the Pads window st
 
 ## Tempo and loops
 
-The global tempo (header) drives every loop. Each loop starts on the next bar and stays in sync when you change the tempo. For your own loops, enter their original tempo in the editor, or click **Auto**: this assumes the file lasts a whole number of bars. Set the tempo to 190 for the Gabber, Hardcore, Oldschool, Mainstream and New wave banks: their loops share the same key (F minor) and lengths, so they stay in sync with each other. The **Hardstyle** and **Hardstyle melodies** banks are made at **150 BPM**, the tempo of the style (their loops follow the global tempo too, but sound most natural at 150).
+The global tempo (header, 40 to 400 BPM; beyond that it is brought back to the limit and a message says so) drives every loop. For a song that changes tempo, see [tempo points](timeline.md#tempo-points). Each loop starts on the next bar and stays in sync when you change the tempo. For your own loops, enter their original tempo in the editor, or click **Auto**: this assumes the file lasts a whole number of bars. Set the tempo to 190 for the Gabber, Hardcore, Oldschool, Mainstream and New wave banks: their loops share the same key (F minor) and lengths, so they stay in sync with each other. The **Hardstyle** and **Hardstyle melodies** banks are made at **150 BPM**, the tempo of the style (their loops follow the global tempo too, but sound most natural at 150).
 
 **Tap**: click it in rhythm, at least twice; each click flashes and the tempo found (average of the last clicks) is shown on the button.
 

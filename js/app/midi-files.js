@@ -10,6 +10,7 @@ import { gmPreset, presetGm } from '../gm.js';
 import { clipEvents } from '../notes.js';
 import { presetById } from '../presets.js';
 import { readMidi, writeMidi } from '../smf.js';
+import { tempoMap } from '../tempo-map.js';
 import { BEATS_PER_BAR, MAX_TRACKS, newTrack } from '../timeline.js';
 import { state, timeline } from './core.js';
 import { toast } from './misc.js';
@@ -47,7 +48,12 @@ export function timelineMidiTracks() {
 export function exportMidi() {
   const tracks = timelineMidiTracks();
   if (!tracks.length) { toast(t('midi.noNotes'), 3500); return; }
-  download(new Blob([writeMidi(tracks, state.bpm)], { type: 'audio/midi' }), exportName('.mid'));
+  // Points de tempo : un changement par point, et par quart de temps dans une rampe ; chaque intervalle reçoit le tempo
+  // fixe de même durée (les notes tombent au même instant que dans le morceau, rampes comprises).
+  const T = tempoMap(state.bpm, state.tl.tempo);
+  const marks = T.constant ? [] : T.changes(0, timeline.length, 0.25);   // (0 compris : une rampe peut partir du début)
+  const changes = marks.map((b, i) => { const end = marks[i + 1] ?? b + 1; return { b, bpm: 60 * (end - b) / T.span(b, end) }; });
+  download(new Blob([writeMidi(tracks, state.bpm, changes)], { type: 'audio/midi' }), exportName('.mid'));
   toast(t('midi.exported', { n: tracks.length }), 3000);
 }
 

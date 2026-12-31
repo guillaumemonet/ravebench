@@ -23,8 +23,10 @@ export const buildupDrop = () => Math.floor(state.tl.playhead / BEATS_PER_BAR) *
 async function parts() {
   const b = state.buildup, sr = engine.ctx.sampleRate;
   const kick = b.kickroll ? await synthKick(state.kick.params, sr) : null;
-  return buildupParts(b, state.bpm, sr, kick);
+  return buildupParts(b, buildupBpm(), sr, kick);
 }
+// Tempo de la montée : celui du projet, ou (points de tempo) celui du début de la montée.
+const buildupBpm = () => timeline.tempo.bpmAt(Math.max(0, buildupDrop() - state.buildup.bars * BEATS_PER_BAR));
 
 // ---- Écouter : les éléments mélangés, du début de la montée à 2 s après le drop ----
 
@@ -39,7 +41,7 @@ export function stopBuildupPreview() {
 export async function previewBuildup() {
   if (stopBuildupPreview()) return;
   const list = await parts();
-  const bd = 60 / state.bpm, t0 = engine.ctx.currentTime + 0.05, lead = state.buildup.bars * BEATS_PER_BAR * bd;
+  const bd = 60 / buildupBpm(), t0 = engine.ctx.currentTime + 0.05, lead = state.buildup.bars * BEATS_PER_BAR * bd;
   preview = list.map(p => {
     const src = engine.ctx.createBufferSource();
     src.buffer = p.buffer;
@@ -63,7 +65,7 @@ export async function generateBuildup() {
   const playing = tracks.map((tr, i) => i).filter(i => tracks[i].clips.some(c => c.start < drop && c.start + timeline.clipBeats(c) > start));
   toast(t('bu.rendering'), 30000);
   const list = await parts();
-  const bd = 60 / state.bpm, sr = engine.ctx.sampleRate, made = [];
+  const bpm = buildupBpm(), bd = 60 / bpm, sr = engine.ctx.sampleRate, made = [];
   for (const p of list) {
     const at = drop + p.start, len = Math.max(1, Math.ceil(p.buffer.duration / bd - 1e-3));
     const lanes = freeLanes(at, len, 1);
@@ -71,7 +73,7 @@ export async function generateBuildup() {
     const id = `rec:${crypto.randomUUID()}`, name = t(`bu.part.${p.id}`);
     bufferCache.set(id, p.buffer);
     store.saveSample(id, { name, data: encodeWav([0, 1].map(c => p.buffer.getChannelData(c)), sr) }).then(renderLibrary).catch(err => console.warn('Montée', err));
-    const clip = { id: crypto.randomUUID(), start: at, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm: state.bpm, loop: false };
+    const clip = { id: crypto.randomUUID(), start: at, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm, loop: false };
     const tr = tracks[lanes[0]];
     tr.clips.push(clip);
     if (!tr.name) tr.name = name.slice(0, 24);

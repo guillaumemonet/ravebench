@@ -46,16 +46,17 @@ export function previewTexture() {
 // Générer : un bloc audio à la tête de lecture, sur la première piste libre.
 export function generateTextureClip() {
   stopTexturePreview();
-  const s = state.texture, bd = 60 / state.bpm;
+  const s = state.texture, bd = 60 / state.bpm, T = timeline.tempo;
   const buf = textureBuffer(s);
-  const start = Math.max(0, state.tl.playhead), len = Math.max(1, Math.ceil(buf.duration / bd - 1e-3));
+  // (points de tempo : longueur mesurée sur la carte, le son garde sa vitesse)
+  const start = Math.max(0, state.tl.playhead), len = Math.max(1, Math.ceil((T.constant ? buf.duration / bd : T.beat(T.sec(start) + buf.duration) - start) - 1e-3));
   const lanes = freeLanes(start, len, 1);
   if (!lanes) return null;
   const j = lanes[0];
   const id = `rec:${crypto.randomUUID()}`;
   const name = `${t(`tex.kind.${s.kind}`)} #${s.seed}`.slice(0, 24);
   bufferCache.set(id, buf);
-  const clip = { id: crypto.randomUUID(), start, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm: state.bpm, loop: false };
+  const clip = { id: crypto.randomUUID(), start, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm: T.constant ? state.bpm : 0, loop: false };
   const dst = state.tl.tracks[j];
   if (!dst.clips.length) dst.name = t('tex.trackName');
   dst.clips.push(clip);

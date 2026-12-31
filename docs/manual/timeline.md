@@ -55,6 +55,18 @@ Make a track setting move along the song: a filter opening during the build-up, 
 - **Delete**: what those bars contain goes away (blocks across the edges are cut there), and everything after moves left.
 - The song gets longer or shorter by as much. Ctrl+Z undoes it.
 
+### Tempo points
+
+A song can change tempo along the way (120, then 150, then an acceleration up to 300 for a speedcore passage…). The **Tempo** row, at the bottom of the ruler, holds the **tempo points** and a line showing the tempo along the song. The tempo in the header stays the tempo at the start.
+
+- **+ Tempo** (corner of the ruler) adds a point at the start of the playhead's bar and opens its settings; a **double-click in the Tempo row** adds one at that bar.
+- **Click** a point: its tempo (40 to 400 BPM) and **Ramp**. Without a ramp the tempo changes at once at the point; with a ramp it gets there gradually from the previous point (acceleration or slow-down). **Drag**: move it, snapped to the bar (Shift = to the beat). **Right-click**: delete it.
+- The grid stays in bars and beats: blocks stay where they are, they just play faster or slower. The elapsed time shown, the **metronome**, the **sidechain** "every beat", the tempo-synced delays and LFOs (effect boxes, oscillator synth), rhythmic track effects and the echo follow the current tempo.
+- An **audio block that has a tempo** (library loop, pad) is sped up or slowed down by the tempo where it plays, ramps included. With **Keep pitch**, the sound is computed for the tempo at its start. Sounds created in a song with tempo points (voice, textures, recorded takes, render to audio) already follow the map: they keep their speed.
+- A track effect block keeps the tempo at its start.
+- WAV **export**, **stems**, **freeze**, **render to audio** and **MIDI** (a tempo change per point, and per quarter beat in a ramp) land at the same moments as playback. Points are saved with the project, undoable with Ctrl+Z, and follow inserted or removed bars (a bar inserted in a ramp holds a plateau there).
+- A project without tempo points sounds exactly as before.
+
 ### Markers
 
 [![Timeline of demo 3 with Intro, Build-up and Drop 1 markers under the bar numbers](../screenshots/markers-en.png)](../screenshots/markers-en.png)

@@ -72,7 +72,8 @@ function buildBox(ctx, engine, box) {
   const input = ctx.createGain();
   const output = ctx.createGain();
   const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
-  const now = () => ctx.currentTime;
+  let at = null;   // instant d'un changement de tempo programmé d'avance (sinon maintenant)
+  const now = () => at ?? ctx.currentTime;
   const smooth = (param, v) => param.setTargetAtTime(v, now(), 0.02);
   const dryWet = () => {
     const dry = gain(0), wet = gain(1);
@@ -116,6 +117,18 @@ function buildBox(ctx, engine, box) {
         const p = cur;
         const e = engine;
         if (!p || e.origin === null) return;
+        if (e.tempo) {   // carte de tempo : les doubles-croches de la carte (k = rang de la double-croche)
+          const pat = PCF_PATTERNS[p.pattern] ?? PCF_PATTERNS.eighths;
+          const peak = Math.min(18000, p.freq * (1 + p.amt * 14));
+          let k = next === null || next < t0 - 0.05 || next > t1 + 0.5 ? Math.ceil(e.beatAt(t0) * 4 - 1e-6) : Math.round(e.beatAt(next) * 4);
+          for (let tk = e.timeAt(k / 4); tk < t1; tk = e.timeAt(++k / 4)) {
+            if (pat[((k % 16) + 16) % 16] !== 'x') continue;
+            f.frequency.setValueAtTime(peak, tk);
+            f.frequency.setTargetAtTime(p.freq, tk + 0.001, p.dec / 3);
+          }
+          next = e.timeAt(k / 4);
+          return;
+        }
         const step = 60 / e.bpm / 4;
         if (next === null || next < t0 - 0.05 || next > t1 + step) next = e.origin + Math.ceil((t0 - e.origin) / step - 1e-6) * step;
         const pat = PCF_PATTERNS[p.pattern] ?? PCF_PATTERNS.eighths;
@@ -213,7 +226,9 @@ function buildBox(ctx, engine, box) {
       break;
     }
   }
-  return { input, output, update, schedule };
+  // Delay et filtre (LFO) calés sur le tempo : remis au tempo à l'instant `t` (les autres boîtes ne bougent pas).
+  const retempo = box.type === 'delay' || box.type === 'filter' ? (p, t) => { at = Math.max(t, ctx.currentTime); try { update(p); } finally { at = null; } } : null;
+  return { input, output, update, schedule, retempo };
 }
 
 export class Patch {
@@ -255,8 +270,15 @@ export class Patch {
     if (b) this.boxes.get(id)?.update(b.p);
   }
 
-  // Tempo changé : les delays et LFO calés sur le tempo suivent.
-  tempoChanged() { for (const b of this.st.boxes) this.boxes.get(b.id)?.update(b.p); }
+  // Tempo changé (à l'instant `at`, programmé d'avance par la timeline, sinon maintenant) : les delays et LFO calés sur
+  // le tempo suivent ; seules ces boîtes-là sont reprogrammées.
+  tempoChanged(at) {
+    for (const b of this.st.boxes) {
+      const box = this.boxes.get(b.id);
+      if (!box) continue;
+      if (at === undefined) box.update(b.p); else box.retempo?.(b.p, at);
+    }
+  }
 
   tick() {
     const t = this.ctx.currentTime;

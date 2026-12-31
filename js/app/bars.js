@@ -3,6 +3,7 @@
 // deux (un bloc d'effet est allongé ou raccourci) ; « Annuler » revient en arrière.
 import { t } from '../i18n.js';
 import { BEATS_PER_BAR, autoAt } from '../timeline.js';
+import { cleanTempo, tempoMap } from '../tempo-map.js';
 import { state, timeline } from './core.js';
 import { canSplit, splitClip } from './clip-menu.js';
 import { save } from './save.js';
@@ -47,6 +48,14 @@ export function insertBars(bar, n) {
     }
   }
   for (const m of tl.markers) if (m.beat >= at - 1e-6) m.beat = r4(m.beat + d);
+  // Points de tempo décalés ; les mesures insérées gardent le tempo de l'endroit (une rampe coupée y fait un palier).
+  if (tl.tempo?.length) {
+    const v = tempoMap(state.bpm, tl.tempo).bpmAt(at);
+    const crossed = !!tl.tempo.find(p => p.b > at + 1e-6)?.ramp;   // une rampe passe par l'endroit inséré
+    for (const p of tl.tempo) if (p.b >= at - 1e-6) p.b = r4(p.b + d);
+    if (crossed) tl.tempo.push({ b: at, bpm: v, ramp: true }, { b: r4(at + d), bpm: v });
+    tl.tempo = cleanTempo(tl.tempo);
+  }
   if (tl.playhead >= at) tl.playhead = r4(tl.playhead + d);
   tl.bars += n;
   tlSelect(null, null);
@@ -86,6 +95,15 @@ export function removeBars(bar, n) {
     }
   }
   tl.markers = tl.markers.filter(m => !(m.beat >= at - 1e-6 && m.beat < end - 1e-6));
+  // Points de tempo des mesures retirées supprimés, les suivants décalés ; le tempo de la fin du passage retiré reprend à
+  // l'endroit de la coupe.
+  if (tl.tempo?.length) {
+    const T = tempoMap(state.bpm, tl.tempo), before = T.bpmAt(Math.max(0, at - 1e-6)), vEnd = T.bpmAt(end);
+    tl.tempo = tl.tempo.filter(p => !(p.b >= at - 1e-6 && p.b < end - 1e-6));
+    for (const p of tl.tempo) if (p.b >= end - 1e-6) p.b = r4(p.b - d);
+    if (Math.abs(vEnd - before) > 1e-6 && at > 0 && !tl.tempo.some(p => Math.abs(p.b - at) < 1e-6)) tl.tempo.push({ b: at, bpm: vEnd });
+    tl.tempo = cleanTempo(tl.tempo);
+  }
   for (const m of tl.markers) if (m.beat >= end - 1e-6) m.beat = r4(m.beat - d);
   if (tl.playhead >= end) tl.playhead = r4(tl.playhead - d); else if (tl.playhead > at) tl.playhead = at;
   tl.bars = Math.max(1, tl.bars - n);

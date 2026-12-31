@@ -17,13 +17,20 @@ function chunk(id, data) { return [...text(id), ...u32(data.length), ...data]; }
  * program : son General MIDI (0..127) envoyé au début de la piste (Program Change), avec sa banque éventuelle.
  * @param {{ name: string, channel?: number, program?: number, bank?: number, notes: { t: number, len: number, note: number, vel?: number }[] }[]} tracks
  * @param {number} bpm
+ * @param {{ b: number, bpm: number }[]} [changes] changements de tempo suivants (en temps, triés) : points de tempo, et
+ *   rampes découpées en petits sauts (un fichier MIDI ne connaît que des sauts)
  * @returns {Uint8Array}
  */
-export function writeMidi(tracks, bpm) {
-  const tempo = Math.round(60000000 / bpm);
-  const head = [...vlq(0), 0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255,
-    ...vlq(0), 0xff, 0x58, 4, 4, 2, 24, 8,   // 4/4
-    ...vlq(0), 0xff, 0x2f, 0];
+export function writeMidi(tracks, bpm, changes = []) {
+  const setTempo = v => { const tempo = Math.round(60000000 / v); return [0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255]; };
+  const head = [...vlq(0), ...setTempo(bpm), ...vlq(0), 0xff, 0x58, 4, 4, 2, 24, 8];   // 4/4
+  let lastTick = 0;
+  for (const c of changes) {
+    const tick = Math.max(lastTick, Math.round(c.b * PPQ));
+    head.push(...vlq(tick - lastTick), ...setTempo(c.bpm));
+    lastTick = tick;
+  }
+  head.push(...vlq(0), 0xff, 0x2f, 0);
   const out = [...chunk('MThd', [...u16(1), ...u16(tracks.length + 1), ...u16(PPQ)]), ...chunk('MTrk', head)];
   for (const tr of tracks) {
     const ch = (tr.channel ?? 0) & 15;

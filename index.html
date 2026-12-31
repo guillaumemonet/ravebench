@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-kV0Pb8oL/iwOcR+P3AC5F2S36jgiAqiIFFssObXNlWo=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-xnsei52lijTNcLwIK6rfhL3UBNl8GmFvOvY6ETBOojk=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Guillaume Monet">
   <title>Ravebench</title>
@@ -28,7 +28,7 @@
     <div id="cpu" class="cpu"><span class="cpu-name">CPU</span><span class="cpu-bars"><span class="cpu-row" data-k="audio"><b data-i18n="cpu.audio"></b><i><em></em></i><small></small></span><span class="cpu-row" data-k="ui"><b data-i18n="cpu.ui"></b><i><em></em></i><small></small></span></span></div>
     <div class="spacer"></div>
     <label class="tempo" data-i18n-title="tempo.title">
-      <input id="bpm" type="number" min="40" max="240" step="1" value="120"> BPM
+      <input id="bpm" type="number" min="40" max="400" step="1" value="120"> BPM
     </label>
     <button id="tap" data-icon="tap" data-i18n-title="tap.title">Tap</button>
     <span class="metro-box"><button id="metro" data-icon="metro" data-i18n-title="metro.title" data-i18n-aria="metro.name"><span class="metro-dots"><i></i><i></i><i></i><i></i></span></button><button id="metro-opts" class="icon-only" data-icon="caret" data-i18n-title="metro.opts" data-i18n-aria="metro.opts"></button></span>
@@ -697,6 +697,8 @@
       "./js/voice.js": "./js/voice.js?v=168",
       "./js/textures.js": "./js/textures.js?v=168",
       "./js/foley.js": "./js/foley.js?v=168",
+      "./js/tempo-map.js": "./js/tempo-map.js?v=168",
+      "./js/app/tempo-points.js": "./js/app/tempo-points.js?v=168",
       "./js/psola.js": "./js/psola.js?v=168",
       "./js/autotune.js": "./js/autotune.js?v=168",
       "./js/melody.js": "./js/melody.js?v=168",

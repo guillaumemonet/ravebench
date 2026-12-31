@@ -1,7 +1,9 @@
 // Tempo : champ BPM, tap tempo.
 import { t } from '../i18n.js';
 import { PAGES, toValue } from '../params.js';
+import { BPM_MAX, BPM_MIN, clampBpm } from '../tempo-map.js';
 import { $, currentPad, decks, engine, patch, state } from './core.js';
+import { toast } from './misc.js';
 import { renderDecks } from './decks-ui.js';
 import { renderEditor } from './pads.js';
 import { save } from './save.js';
@@ -10,8 +12,10 @@ import { requestWarps } from './warp.js';
 // ---------- Tempo ----------
 
 export function setBpm(bpm) {
-  bpm = Math.round(Math.min(240, Math.max(40, bpm)) * 100) / 100;
-  if (!bpm) return;
+  if (!Number.isFinite(bpm)) return;
+  const asked = bpm;
+  bpm = clampBpm(bpm);   // 40 à 400 BPM (speedcore) ; hors limites : ramené, et on le dit
+  if (Math.abs(asked - bpm) > 0.5) toast(t('tempo.clamped', { asked: Math.round(asked), bpm: Math.round(bpm), min: BPM_MIN, max: BPM_MAX }), 4000);
   state.bpm = bpm;
   engine.setBpm(bpm);
   if (decks) { decks.update(); renderDecks(); }   // les decks synchronisés suivent le tempo
@@ -38,7 +42,7 @@ export function bindTempo() {
     tap.classList.add('tapped');
     if (taps.length >= 2) {
       const bpm = 60000 * (taps.length - 1) / (now - taps[0]);
-      if (bpm >= 40 && bpm <= 240) { setBpm(bpm); tap.textContent = t('tap.bpm', { bpm: Math.round(bpm) }); }
+      if (bpm >= BPM_MIN && bpm <= BPM_MAX) { setBpm(bpm); tap.textContent = t('tap.bpm', { bpm: Math.round(bpm) }); }
     } else tap.textContent = t('tap.first');
     clearTimeout(tapTimer);
     tapTimer = setTimeout(() => { taps.length = 0; tap.textContent = 'Tap'; }, 2500);

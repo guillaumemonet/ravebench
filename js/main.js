@@ -24,7 +24,7 @@ import { buildAcid } from './app/acid-ui.js';
 import { onPadState, setPage } from './app/actions.js';
 import { bindController, renderLeds, setStatus } from './app/controller.js';
 import {
-  $, acid, apc, decks, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, performer, provide, sidechain, state, stepSeq, timeline,
+  $, acid, apc, decks, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
   viz, wm
 } from './app/core.js';
 import { buildCurve } from './app/curve-ui.js';
@@ -53,6 +53,7 @@ import { buildMasking } from './app/masking-ui.js';
 import { buildInput } from './app/audio-input.js';
 import { buildLauncher } from './app/launcher.js';
 import { buildMarkers } from './app/markers.js';
+import { buildTempoPoints } from './app/tempo-points.js';
 import { buildMaster } from './app/master-ui.js';
 import { exportMidi } from './app/midi-files.js';
 import { initMidi } from './app/midi-ui.js';
@@ -161,7 +162,7 @@ async function start() {
   sidechain.loopKicks = padLoopKicks;
   provide({ acid: new Acid303(engine, () => state.acid) });
   acid.out.connect(sidechain.acid).connect(mixer.input('acid'));
-  provide({ oscSynth: new OscSynth(engine.ctx, () => state.bpm) });
+  provide({ oscSynth: new OscSynth(engine.ctx, t => engine.bpmAtTime(t)) });
   oscSynth.setValues(oscValues(state.osc.params));
   oscSynth.out.connect(sidechain.osc).connect(mixer.input('osc'));
   await Decks.load(engine.ctx);
@@ -171,6 +172,7 @@ async function start() {
   decks.updateXfade();
   decks.masterOut = new MasterOut(engine.ctx, engine.speakers);   // master sur une autre carte (casque sur la sortie de Windows)
   provide({ patch: new Patch(engine, mixer, () => state.patch) });   // sorties des voies -> master ou boîtes à effets
+  engine.tempoHooks.push(at => patch.tempoChanged(at));   // points de tempo en lecture : delays et LFO des boîtes suivent
   drum.setDestinations(Object.fromEntries(['bd', 'snare', 'toms', 'hats', 'cym'].map(g => [g, mixer.input('tr')])));
   drum808.setDestinations({ all: mixer.input('tr8') });
   provide({ timeline: new Timeline(engine, () => state.tl, clipBuffer, mixer.input('tl')) });
@@ -243,6 +245,7 @@ async function start() {
   buildFreeze();
   buildMidiOut();
   buildMarkers();
+  buildTempoPoints();
   $('#tl-midi').addEventListener('click', exportMidi);   // blocs de notes -> fichier .mid
   buildRoll();
   initHistory();
