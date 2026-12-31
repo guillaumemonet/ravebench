@@ -877,7 +877,7 @@ async function renderNatural(text, syls, opts) {
     if (opts.mode === 'rap') {
       const track = analyzePitch(x, sr), natural = 69 + 12 * Math.log2((medianF0(pitchTrack(x, sr)) || 160) / 440);
       const punch = opts.punch ?? MC_PUNCH, shout = Math.round(Math.max(0, Math.min(10, MC_SHOUT_MIDI - natural)) * Math.min(1, punch / MC_PUNCH) * 2) / 2;
-      if (shout > 0) [x] = psolaShift([x], sr, track, Math.pow(2, shout / 12));
+      if (shout > 0) { const k = Math.pow(2, shout / 12); [x] = psolaShift([x], sr, track, () => k); }   // (rapport demandé : une fonction de l'instant)
     }
     if (opts.mode === 'whisper') x = whisper(x, sr, (opts.seed ?? 1) * 31 + k);
     let pk = 0;

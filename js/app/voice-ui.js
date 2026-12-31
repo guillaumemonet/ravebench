@@ -8,6 +8,7 @@ import { encodeWav } from '../recorder.js';
 import * as store from '../storage.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { MAX_VOICE_PARTS, MC_ECHOES, MC_FLOWS, MC_PUNCH, VOICE_CHOIR, VOICE_MODELS, VOICE_MODES, VOICE_PACES, VOICE_RATE, loadVoice, mcVoice, renderVoice, voiceCached } from '../voice.js';
+import { CROWD_DEFAULTS, CROWD_PEOPLE, VOICE_FIT, crowdVoice, fitVoice } from '../crowd.js';
 import { $, engine, state, timeline } from './core.js';
 import { freeLanes } from './gen.js';
 import { renderLibrary } from './library-ui.js';
@@ -20,7 +21,7 @@ import { noteLabel } from './tl-record.js';
 
 export const VOICE_OCTAVES = ['auto', -2, -1, 0, 1, 2];
 export const defaultVoiceState = () => ({ text: '', src: null, mode: 'sing', model: 'fr-siwis', speaker: 0, octave: 'auto', formant: 1, choir: 1, harmony: false, fill: false,
-  punch: MC_PUNCH, echo: '8d', flow: '16', pace: 'notes', rate: 1 });
+  punch: MC_PUNCH, echo: '8d', flow: '16', pace: 'notes', rate: 1, ...CROWD_DEFAULTS });
 export const NO_BLOCK = 'none';   // aucun bloc suivi : la voix est scandée en rythme à partir de la tête de lecture
 
 export function mergeVoiceState(saved) {
@@ -41,6 +42,9 @@ export function mergeVoiceState(saved) {
   if (MC_FLOWS.includes(saved.flow)) v.flow = saved.flow;
   if (VOICE_PACES.includes(saved.pace)) v.pace = saved.pace;
   if (Number.isFinite(saved.rate)) v.rate = Math.min(VOICE_RATE[1], Math.max(VOICE_RATE[0], saved.rate));
+  if (CROWD_PEOPLE.includes(saved.crowd)) v.crowd = saved.crowd;
+  for (const k of ['crowdSize', 'crowdLate', 'crowdWidth', 'crowdDist', 'crowdDrive']) if (Number.isFinite(saved[k])) v[k] = Math.min(1, Math.max(0, saved[k]));
+  if (VOICE_FIT.includes(saved.fit)) v.fit = saved.fit;
   return v;
 }
 
@@ -114,14 +118,23 @@ export async function voiceTake() {
     node.buffer = b;
     node.connect(off.destination);
     node.start();
-    let buffer = await off.startRendering();
+    let buffer = await off.startRendering(), pre = res.pre;
+    // Faire tenir en n temps (même hauteur), puis la foule ; rien de tout ça (aucun calcul) avec les réglages par défaut.
+    if (v.fit || v.crowd > 1) {
+      let ch = [buffer.getChannelData(0), buffer.getChannelData(1)];
+      if (v.fit) { const f = fitVoice(ch, sr, timeline.tempo.span(input.start, input.start + v.fit), pre); ch = f.channels; pre = f.pre; }
+      if (v.crowd > 1) { const c = crowdVoice(ch, sr, { people: v.crowd, size: v.crowdSize, late: v.crowdLate, width: v.crowdWidth, distance: v.crowdDist, drive: v.crowdDrive, seed: 7 }); ch = [c.left, c.right]; }
+      buffer = engine.ctx.createBuffer(2, ch[0].length, sr);
+      buffer.copyToChannel(ch[0], 0);
+      buffer.copyToChannel(ch[1], 1);
+    }
     if (v.mode === 'rap') {   // scandé : la chaîne d'une voix d'MC (cri, présence, saturation, compression, écho)
       const [l, r] = mcVoice([buffer.getChannelData(0), buffer.getChannelData(1)], sr, ti.echoBpm, { punch: v.punch, echo: v.echo });
       buffer = engine.ctx.createBuffer(2, l.length, sr);
       buffer.copyToChannel(l, 0);
       buffer.copyToChannel(r, 1);
     }
-    last = { key, buffer, pre: res.pre, syllables: res.syllables };
+    last = { key, buffer, pre, syllables: res.syllables };
     renderVoiceSyllables();
     return last;
   } catch (err) {
@@ -261,6 +274,18 @@ export function buildVoiceWin() {
   const rate = el('input', { id: 'voice-rate', type: 'range', min: VOICE_RATE[0], max: VOICE_RATE[1], step: VOICE_RATE[2], title: t('voice.rate.title') });
   rate.addEventListener('change', () => { state.voice.rate = +rate.value; onVoiceChange(); });
   rate.addEventListener('dblclick', () => { state.voice.rate = VOICE_RATE[3]; onVoiceChange(); });
+  // Foule : combien de personnes, puis (avec une foule) taille, écarts, distance, saturation ; faire tenir en n temps.
+  const slider = key => {
+    const r = el('input', { type: 'range', min: 0, max: 1, step: 0.01 });
+    r.dataset.key = key;
+    r.addEventListener('change', () => { state.voice[key] = +r.value; onVoiceChange(); });
+    r.addEventListener('dblclick', () => { state.voice[key] = CROWD_DEFAULTS[key]; onVoiceChange(); });
+    return el('label', { className: 'voice-crowd', title: t(`voice.${key}.title`) }, el('span', { textContent: t(`voice.${key}`) }), r);
+  };
+  const crowd = vSelect('crowd', CROWD_PEOPLE.map(n => [n, n === 1 ? t('voice.crowdOff') : t('voice.people', { n })]), Number);
+  crowd.title = t('voice.crowd.title');
+  const fit = vSelect('fit', VOICE_FIT.map(n => [n, n ? t('voice.fitBeats', { n }) : t('voice.fitOff')]), Number);
+  fit.title = t('voice.fit.title');
   const listen = el('button', { id: 'voice-listen', textContent: t('gen.listen') });
   listen.dataset.icon = 'play';
   listen.addEventListener('click', previewVoice);
@@ -286,6 +311,8 @@ export function buildVoiceWin() {
       field(t('voice.formant'), timbre),
       field(t('voice.choir'), vSelect('choir', VOICE_CHOIR.map(n => [n, n === 1 ? t('voice.solo') : `×${n}`]), Number)),
       check('harmony', t('voice.harmony'))),
+    row(field(t('voice.crowd'), crowd), slider('crowdSize'), slider('crowdLate'), slider('crowdWidth'), slider('crowdDist'), slider('crowdDrive'),
+      field(t('voice.fit'), fit)),
     actions,
     el('div', { className: 'voice-status' }, el('span', { className: 'hint', id: 'voice-status' }), el('progress', { id: 'voice-progress', max: 1, hidden: true })),
     el('div', { className: 'voice-syls', id: 'voice-syls' }),
@@ -312,6 +339,7 @@ export function renderVoiceWin() {
   for (const s of box.querySelectorAll('select[data-key]')) if (s.dataset.key !== 'speaker') s.value = String(v[s.dataset.key]);
   for (const c of box.querySelectorAll('input[type=checkbox][data-key]')) c.checked = !!v[c.dataset.key];
   $('#voice-formant').value = v.formant;
+  for (const l of box.querySelectorAll('.voice-crowd')) { l.hidden = v.crowd <= 1; l.querySelector('input').value = v[l.querySelector('input').dataset.key]; }
   $('#voice-punch').value = v.punch;
   for (const e of box.querySelectorAll('.voice-mc')) e.hidden = v.mode !== 'rap';   // réglages de la voix d'MC
   const spoken = v.mode === 'rap' || v.mode === 'whisper', natural = spoken && v.pace === 'natural';
