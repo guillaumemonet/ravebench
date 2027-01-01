@@ -40,6 +40,15 @@ Right-click a sound or a pattern of the library › **Information…**: its **ki
 - **Used in** answers “where did my sound go?”: the timeline blocks (track, bar), the pads (bank, number), the launcher slots, the decks, the slicer and the patterns that play it. For a pattern: the blocks placed from it. A click on a line takes you there (the block is selected, the bank and pad chosen, the window opened).
 - **Listen**, **Duplicate** (a pattern: the copy is filed right after it) and **Remove from the library** (your sounds and your patterns). If it is still used, Ravebench says so and asks to confirm: the blocks and pads that use it keep it, and its file is not erased.
 
+### Editing a sound made by a tool
+
+A sound made by the **kick designer** (to the library or to a pad), the **texture** or the **build-up** (each of its elements) keeps the settings that made it. **Edit in: …** (block menu, right-click in the library, **Edit** button of the information panel) reopens the tool with these settings; an **Editing “name”** band shows at the top of its window.
+
+- Change the settings, listen, then **Apply**: the sound is recalculated. If it is used in several places, Ravebench asks **Change it everywhere** (all blocks, pads, slots and patterns) or **Only in this block** (a new sound; from the library, a variant that joins your sounds).
+- **Cancel**: the sound does not change, and the tool gets back the settings you were working on.
+- Ctrl+Z gives the blocks and pads their previous sound back. An edited build-up only recalculates the chosen element, at the tempo it was made at.
+- Sounds made before this version have no kept settings: they play as before, without **Edit**.
+
 ### Patterns in the library
 
 A good pattern can be kept in the library, **with the instrument that plays it**, and found again in every project: a TR-909 or TR-808 beat with its kit, a TB-303 line with its sound, a step sequencer grid with its sounds, notes (piano roll, generator, breizh) with their synth or sample instrument.

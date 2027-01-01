@@ -4,6 +4,7 @@ import { PALETTE } from '../apc.js';
 import { exportName } from './project-name.js';
 import { parseProgression } from '../chords.js';
 import { t } from '../i18n.js';
+import { onRecipeLoad, recordRecipe } from './recipes.js';
 import { KICK_BASE_NOTE, KICK_LAYERS, KICK_PARAMS, KICK_PRESETS, KICK_SIMPLE, kickDefaults, kickFmt, kickNoteName, kickSteps, kickTailNote, renderKick as synthKick } from '../kickdesign.js';
 import { prepareKickClips } from '../kicksynth.js';
 import { MY_SOUNDS, catColor } from '../library.js';
@@ -66,6 +67,7 @@ function kickKnob(id) {
 }
 
 export function buildKick() {
+  onRecipeLoad('kick', () => { renderKick(); kickRender(); });
   const presets = $('#kick-presets');
   for (const id of Object.keys(KICK_PRESETS)) {
     const b = document.createElement('button');
@@ -265,15 +267,23 @@ export function kickMelody() {
 // Le kick devient le son du pad sélectionné (banque affichée).
 // « Envoyer vers… » : le kick sur un pad choisi, dans la banque choisie (la même grille que pour les blocs de la timeline).
 export function sendKickTo(x, y) {
-  openSendTo(null, null, x, y, { name: kickName(), toPad: async (b, i) => { const buf = await kickRender(); return bufferToPad(buf, kickName(), catColor('kick'), b, i); } });
+  openSendTo(null, null, x, y, { name: kickName(), toPad: async (b, i) => {
+    const buf = await kickRender(), pad = bufferToPad(buf, kickName(), catColor('kick'), b, i);
+    recordRecipe(state.banks[b][i]?.sampleId, 'kick', kickRecipe());
+    return pad;
+  } });
 }
 
 export async function kickToPad() {
   const buf = await kickRender();
   const wav = encodeWav([buf.getChannelData(0), buf.getChannelData(0)], buf.sampleRate);
   await loadFileIntoPad(new File([wav], `${kickName()}.wav`, { type: 'audio/wav' }), state.selected);
+  recordRecipe(state.banks[state.bank][state.selected]?.sampleId, 'kick', kickRecipe());
   toast(t('kick.toPadDone', { n: state.selected + 1, bank: state.bank + 1 }), 3000);
 }
+
+// Recette d'un kick envoyé (js/app/recipes.js) : ses réglages, pour le rouvrir dans le designer.
+const kickRecipe = () => ({ params: { ...state.kick.params }, expert: !!state.kick.expert });
 
 // Le kick rejoint la bibliothèque (catégorie Kicks) : on peut le glisser sur la timeline.
 export async function kickToLibrary() {
@@ -285,6 +295,7 @@ export async function kickToLibrary() {
   await store.saveSample(sampleId, { name, data: wav });
   bufferCache.set(sampleId, buf);
   state.userSounds.push({ sampleId, name, cat: 'kick', from: 'kick' });
+  recordRecipe(sampleId, 'kick', kickRecipe());
   showLibrary('sounds', MY_SOUNDS, '');
   save();
   toast(t('kick.toLibDone', { name }), 3000);

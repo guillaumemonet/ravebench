@@ -126,6 +126,8 @@ The block is a recording like an audio take: saved with the project, named "Voic
 
 **Synthesised** natural sounds (nothing recorded), for intros, breaks and dark atmospheres. Choose a texture, **Listen**, then **Generate**: the texture becomes an **audio block at the playhead**, on a free track, saved with the project.
 
+The block keeps its settings: **Edit in: Organic textures…** (block menu) reopens the window with them (see [Editing a sound made by a tool](timeline.md#editing-a-sound-made-by-a-tool)).
+
 - **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead). **Surf**: waves on a shore, with their **Wave period** (4 to 20 s, a little irregular), **Strength** (the wave breaks louder and brighter), **Pebbles** (the backwash rolling the pebbles) and the **Distance**. **Wind** has a **Foliage** setting: leaves rustling with the gusts (0 = the wind as before).
 - **Seed**: the same seed and settings always give the same sound (two renders are identical); the dice draws another one.
 - **Duration** (1 to 60 s), **Density** (how many events: bubbles, drops, creaks, cries, insects; pace of the breathing), **Pitch** (−12 to +12 semitones: breathing at −7 turns monstrous), **Distance** (moving away: fewer highs, quieter, more room; cries are always a little far away).
@@ -144,6 +146,8 @@ The block keeps its settings and its original sound: select it, the window shows
 ## Build-up designer
 
 [![Build-up designer window: length, silence before the drop, build-up and drop elements](../screenshots/buildup-en.png)](../screenshots/buildup-en.png)
+
+The block keeps its settings: **Edit in: Build-up designer…** (menu of each element) reopens the window with them (see [Editing a sound made by a tool](timeline.md#editing-a-sound-made-by-a-tool)).
 
 The **Build-up designer** window (Tools group) makes the build-up before a drop. Put the **playhead on the drop bar**, choose the elements, **Listen**, then **Generate**.
 

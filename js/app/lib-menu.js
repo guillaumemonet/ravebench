@@ -21,6 +21,7 @@ import { armedTrack, ensureBuffer, growSong, renderTl, tlPlaceItem, trackName } 
 import { tlSelect } from './tl-select.js';
 import { motifToPlayhead, motifToSlot, renameMotif } from './motifs-ui.js';
 import { duplicateMotif, openSoundInfo, removeOwnMotif, removeOwnSound } from './sound-info.js';
+import { editRecipe, recipeOf, toolName } from './recipes.js';
 
 let menu = null;
 function closeMenu() { menu?.remove(); menu = null; window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', onKey, true); }
@@ -130,6 +131,8 @@ export function openLibMenu(item, x, y) {
   const sep = label => { const h = document.createElement('div'); h.className = 'lm-sep'; h.textContent = label; menu.appendChild(h); };
   add(t('bm.listen'), 'play', () => previewSample(item));
   add(t('info.open'), 'lib', () => openSoundInfo(item, x, y));
+  const rec = !item.motif && recipeOf(item.sampleId);
+  if (rec) add(t('recipe.edit', { tool: toolName(rec.tool) }), 'editor', () => editRecipe(item.sampleId, item.name));
   if (item.motif) {
     // Un motif : sur la timeline ou dans le lanceur ; renommer et ranger ; retirer.
     add(t('lib.menu.timeline'), 'tr', () => motifToPlayhead(item.motifId));

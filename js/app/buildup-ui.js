@@ -3,6 +3,7 @@
 // (au choix) un filtre qui monte et un silence juste avant le drop sur les pistes qui jouent pendant la montée.
 import { BU_BARS, BU_GAPS, BU_REV_LENS, BU_ROLL_FROM, BU_SUB_LENS, buildupParts } from '../buildup.js';
 import { t } from '../i18n.js';
+import { onRecipeLoad, recordRecipe } from './recipes.js';
 import { renderKick as synthKick } from '../kickdesign.js';
 import { catColor } from '../library.js';
 import { encodeWav } from '../recorder.js';
@@ -72,6 +73,7 @@ export async function generateBuildup() {
     if (!lanes) break;
     const id = `rec:${crypto.randomUUID()}`, name = t(`bu.part.${p.id}`);
     bufferCache.set(id, p.buffer);
+    recordRecipe(id, 'buildup', { ...b, bpm, kick: b.kickroll ? { ...state.kick.params } : null, part: p.id });
     store.saveSample(id, { name, data: encodeWav([0, 1].map(c => p.buffer.getChannelData(c)), sr) }).then(renderLibrary).catch(err => console.warn('Montée', err));
     const clip = { id: crypto.randomUUID(), start: at, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm, loop: false };
     const tr = tracks[lanes[0]];
@@ -121,6 +123,7 @@ function range(key, min, max, step) {
 }
 
 export function buildBuildup() {
+  onRecipeLoad('buildup', () => { stopBuildupPreview(); renderBuildup(); });
   const box = $('#buildup');
   if (!box) return;
   const row = (...els) => el('div', { className: 'gen-row' }, ...els);

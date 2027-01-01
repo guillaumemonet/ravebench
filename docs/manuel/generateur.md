@@ -125,6 +125,8 @@ Le bloc posé est un enregistrement comme une prise audio : enregistré avec le 
 
 Des sons naturels **synthétisés** (rien d'enregistré), pour les intros, les breaks et les ambiances sombres. Choisissez une texture, **Écouter**, puis **Générer** : la texture devient un **bloc audio à la tête de lecture**, sur une piste libre, enregistré avec le projet.
 
+Le bloc garde ses réglages : **Modifier dans : Textures organiques…** (menu du bloc) rouvre la fenêtre avec eux (voir [Modifier un son fait par un outil](timeline.md#modifier-un-son-fait-par-un-outil)).
+
 - **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture). **Ressac** : des vagues sur une côte, avec leur **Période des vagues** (4 à 20 s, un peu irrégulière), leur **Force** (la vague se brise plus fort et plus clair), les **Galets** (le retrait qui roule les galets) et la **Distance**. Le **Vent** a un réglage **Feuillage** : des feuilles qui bruissent avec les bourrasques (0 = le vent d'avant).
 - **Graine** : la même graine et les mêmes réglages donnent toujours le même son (deux rendus sont identiques) ; le dé en tire une autre.
 - **Durée** (1 à 60 s), **Densité** (nombre d'évènements : bulles, gouttes, grincements, cris, insectes ; rythme du souffle), **Hauteur** (−12 à +12 demi-tons : un souffle à −7 devient monstrueux), **Distance** (en s'éloignant : moins d'aigus, moins fort, plus de salle ; les cris sont toujours un peu au loin).
@@ -143,6 +145,8 @@ Le bloc garde ses réglages et son son d'origine : sélectionnez-le, la fenêtre
 ## Designer de montée
 
 [![Fenêtre Designer de montée : longueur, silence avant le drop, éléments de la montée et du drop](../screenshots/buildup-fr.png)](../screenshots/buildup-fr.png)
+
+Le bloc garde ses réglages : **Modifier dans : Designer de montée…** (menu de chaque élément) rouvre la fenêtre avec eux (voir [Modifier un son fait par un outil](timeline.md#modifier-un-son-fait-par-un-outil)).
 
 La fenêtre **Designer de montée** (groupe Outils) fabrique la montée avant un drop. Placez la **tête de lecture sur la mesure du drop**, choisissez les éléments, **Écouter**, puis **Générer**.
 

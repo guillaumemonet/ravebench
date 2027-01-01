@@ -101,7 +101,7 @@ Le mode d'emploi complet est dans [docs/manuel](docs/manuel/README.md) ; chaque 
 1. **[Premiers pas](docs/manuel/demarrage.md)** : Prérequis, Installation, Lancement, Production et Live, Nouveau morceau, Langue, Compatibilité matérielle
 2. **[Le contrôleur APC Key 25](docs/manuel/apc.md)** : Commandes sur l'APC, Potentiomètres, Effets de performance, Autres claviers MIDI et MIDI learn
 3. **[Pads et banques](docs/manuel/pads.md)** : Banques, Tempo et boucles, Découpeur de breaks
-4. **[Timeline, bibliothèque et piano roll](docs/manuel/timeline.md)** : Timeline et bibliothèque de sons, Fiche d'un son, Motifs dans la bibliothèque, Automation, Points de tempo, Marqueurs, Effets de piste, Geler une piste, Piano roll, Démo
+4. **[Timeline, bibliothèque et piano roll](docs/manuel/timeline.md)** : Timeline et bibliothèque de sons, Fiche d'un son, Modifier un son fait par un outil, Motifs dans la bibliothèque, Automation, Points de tempo, Marqueurs, Effets de piste, Geler une piste, Piano roll, Démo
 5. **[Instruments](docs/manuel/instruments.md)** : TR-909, TR-808, Séquenceur pas à pas, TB-303, Synthé, Synthé à oscillateurs, Designer de kick
 6. **[Générateur : accords, mélodie et basse](docs/manuel/generateur.md)**
 7. **[Mixage et effets](docs/manuel/mixage.md)** : Designer d'effet, Table de mixage, Bus, Chaîne master et sonie, Câblage

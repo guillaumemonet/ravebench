@@ -19,6 +19,7 @@ import { bufferCache } from './sounds.js';
 import { ensureBuffer, renderTl, trackName } from './tl.js';
 import { stopTlPreview } from './tl-listen.js';
 import { tlSelect } from './tl-select.js';
+import { editRecipe, recipeOf } from './recipes.js';
 
 const usesSample = (c, id) => c && (c.sampleId === id || c.tune?.src === id || c.grain?.src === id);
 
@@ -171,6 +172,8 @@ export function openSoundInfo(item, x = innerWidth / 2, y = innerHeight / 3) {
     return b;
   };
   btn(t('bm.listen'), 'play', () => previewSample(item)).classList.add('info-listen');
+  const rec = !item.motif && recipeOf(item.sampleId);
+  if (rec) btn(t('recipe.editShort'), 'editor', () => { closeSoundInfo(); editRecipe(item.sampleId, item.name); }).classList.add('info-edit');
   if (item.motif) btn(t('info.duplicate'), 'plus', () => { closeSoundInfo(); duplicateMotif(item.motifId); }).classList.add('info-dup');
   if (item.own) btn(t('lib.menu.remove'), 'trash', () => { if (item.motif ? removeOwnMotif(item) : removeOwnSound(item)) closeSoundInfo(); }, 'info-remove');
   box.appendChild(foot);

@@ -101,7 +101,7 @@ The complete guide is in [docs/manual](docs/manual/README.md); every window in t
 1. **[Getting started](docs/manual/getting-started.md)**: Requirements, Installation, Starting, Production and Live, New song, Language, Hardware compatibility
 2. **[The APC Key 25 controller](docs/manual/controller.md)**: Controls on the APC, Knobs, Performance effects, Other MIDI keyboards and MIDI learn
 3. **[Pads and banks](docs/manual/pads.md)**: Banks, Tempo and loops, Break slicer
-4. **[Timeline, library and piano roll](docs/manual/timeline.md)**: Timeline and sound library, Sound information, Patterns in the library, Automation, Tempo points, Markers, Track effects, Freeze a track, Piano roll, Demo
+4. **[Timeline, library and piano roll](docs/manual/timeline.md)**: Timeline and sound library, Sound information, Editing a sound made by a tool, Patterns in the library, Automation, Tempo points, Markers, Track effects, Freeze a track, Piano roll, Demo
 5. **[Instruments](docs/manual/instruments.md)**: TR-909, TR-808, Step sequencer, TB-303, Synth, Oscillator synth, Kick designer
 6. **[Generator: chords, melody and bass](docs/manual/generator.md)**
 7. **[Mixing and effects](docs/manual/mixing.md)**: Effect designer, Mixer, Buses, Master chain and loudness, Patch

@@ -40,6 +40,15 @@ Clic droit sur un son ou un motif de la bibliothèque › **Informations…** : 
 - **Utilisé dans** répond à « où est passé mon son ? » : les blocs de la timeline (piste, mesure), les pads (banque, numéro), les cases du lanceur, les platines, le découpeur et les motifs qui le jouent. Pour un motif : les blocs posés depuis lui. Un clic sur une ligne y mène (le bloc est sélectionné, la banque et le pad choisis, la fenêtre ouverte).
 - **Écouter**, **Dupliquer** (un motif : la copie est rangée juste après) et **Retirer de la bibliothèque** (vos sons et vos motifs). S'il sert encore, Ravebench le dit et demande confirmation : les blocs et les pads qui l'utilisent le gardent, et son fichier n'est pas effacé.
 
+### Modifier un son fait par un outil
+
+Un son fait par le **designer de kick** (vers la bibliothèque ou vers un pad), la **texture** ou la **montée** (chacun de ses éléments) garde les réglages qui l'ont fait. **Modifier dans : …** (menu du bloc, clic droit dans la bibliothèque, bouton **Modifier** de la fiche) rouvre l'outil avec ces réglages ; un bandeau **En modification : « nom »** s'affiche en haut de sa fenêtre.
+
+- Changez les réglages, écoutez, puis **Appliquer** : le son est recalculé. S'il sert à plusieurs endroits, Ravebench demande **Modifier partout** (tous les blocs, pads, cases et motifs) ou **Seulement dans ce bloc** (un nouveau son ; depuis la bibliothèque, une variante qui rejoint vos sons).
+- **Annuler** : le son ne change pas, et l'outil reprend les réglages sur lesquels vous travailliez.
+- Ctrl+Z rend aux blocs et aux pads leur ancien son. Une montée modifiée ne recalcule que l'élément choisi, au tempo où elle a été faite.
+- Les sons faits avant cette version n'ont pas de réglages gardés : ils se jouent comme avant, sans **Modifier**.
+
 ### Motifs dans la bibliothèque
 
 Un motif réussi se garde dans la bibliothèque, **avec l'instrument qui le joue**, et se retrouve dans tous vos projets : un beat de TR-909 ou de TR-808 avec son kit, une ligne de TB-303 avec son son, une grille du séquenceur pas à pas avec ses sons, des notes (piano roll, générateur, breizh) avec leur synthé ou leur instrument échantillon.

@@ -2,6 +2,7 @@
 // d'une graine. Écouter, puis Générer : la texture devient un bloc audio sur une piste libre, à la tête de lecture,
 // enregistré avec le projet comme une prise.
 import { t } from '../i18n.js';
+import { onRecipeLoad, recordRecipe } from './recipes.js';
 import { catColor } from '../library.js';
 import { encodeWav } from '../recorder.js';
 import * as store from '../storage.js';
@@ -57,6 +58,7 @@ export function generateTextureClip() {
   const id = `rec:${crypto.randomUUID()}`;
   const name = `${t(`tex.kind.${s.kind}`)} #${s.seed}`.slice(0, 24);
   bufferCache.set(id, buf);
+  recordRecipe(id, 'texture', { ...state.texture, bpm: timeline.tempo.bpmAt(Math.max(0, state.tl.playhead)) });
   const clip = { id: crypto.randomUUID(), start, len, sampleId: id, name, cat: 'fx', color: catColor('fx'), bpm: T.constant ? state.bpm : 0, loop: false };
   const dst = state.tl.tracks[j];
   if (!dst.clips.length) dst.name = t('tex.trackName');
@@ -78,6 +80,7 @@ const field = (label, input) => el('label', {}, el('span', { textContent: label 
 function onChange() { stopTexturePreview(); save(); renderTextureWin(); }
 
 export function buildTextureWin() {
+  onRecipeLoad('texture', () => { stopTexturePreview(); renderTextureWin(); });
   const box = $('#texture');
   if (!box) return;
   const row = (...els) => el('div', { className: 'gen-row' }, ...els);

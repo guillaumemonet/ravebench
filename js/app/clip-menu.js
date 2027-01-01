@@ -21,6 +21,7 @@ import { openSlicer } from './slicer-ui.js';
 import { openTune } from './tune-ui.js';
 import { openGrain } from './grain-ui.js';
 import { openMotifDialog } from './motifs-ui.js';
+import { editRecipe, recipeOf, toolName } from './recipes.js';
 
 export const FADES = [0, 0.25, 0.5, 1, 2, 4, 8, 16];   // durées de fondu proposées (en temps)
 const dbOf = g => (g > 0 ? 20 * Math.log10(g) : -60);
@@ -254,6 +255,8 @@ export function openClipMenu(track, clip, x, y, at = null) {
   }
   // Un bloc de notes (batterie, 303, séquenceur, notes) : enregistré comme motif dans la bibliothèque.
   if (notes && clips.length === 1) item(t('cm.toLib'), () => { closeClipMenu(); openMotifDialog({ clip, x, y }); }, '', 'star').title = t('cm.toLibTitle');
+  // Son fait par un outil (kick, texture, montée) : le rouvrir dans cet outil avec ses réglages.
+  if (audio && clips.length === 1 && recipeOf(clip.sampleId)) item(t('recipe.edit', { tool: toolName(recipeOf(clip.sampleId).tool) }), () => { closeClipMenu(); editRecipe(clip.sampleId, clip.name, clip.id); }, '', 'editor').title = t('recipe.editTitle');
   // Autotune : la voix du bloc recalée sur une gamme ou sur une mélodie (fenêtre Autotune).
   if (audio && clips.length === 1 && clip.sampleId && !state.tl.tracks[track].frozen) item(clip.tune ? t('cm.tuneOn') : t('cm.tune'), () => { closeClipMenu(); openTune(track, clip); }, '', 'tune').title = t('cm.tuneTitle');
   if (audio && clips.length === 1 && clip.sampleId) item(clip.grain ? t('cm.grainOn') : t('cm.grain'), () => { closeClipMenu(); openGrain(track, clip); }, '', 'grain').title = t('cm.grainTitle');

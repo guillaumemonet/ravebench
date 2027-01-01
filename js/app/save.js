@@ -22,7 +22,7 @@ import { mergeTr8State } from '../tr808.js';
 import { mergeTrState } from '../tr909.js';
 import { mergeWindows } from '../windows.js';
 import { $, BANKS, kit, newPad, setLibAdded, state, tlHistory } from './core.js';
-import { PAD_QUANTS } from './files.js';
+import { PAD_QUANTS, sampleIdsOf } from './files.js';
 import { defaultBreizh, mergeBreizh } from './breizh-ui.js';
 import { cleanDevices } from './devices.js';
 import { cleanBankNames } from './banks-ui.js';
@@ -32,6 +32,7 @@ import { mergeGrainState } from './grain-ui.js';
 import { cleanToolPresets } from './tool-presets.js';
 import { mySnapshot, restoreMine } from './mine.js';
 import { cleanMotifs } from '../motifs.js';
+import { cleanRecipes } from './recipes.js';
 import { mergeVoiceState } from './voice-ui.js';
 import { mergeTuneState } from './tune-ui.js';
 import { defaultGen, mergeGen } from './gen.js';
@@ -112,6 +113,9 @@ export async function restore() {
     state.padQuant = PAD_QUANTS.includes(saved.padQuant) ? saved.padQuant : 0;
     state.curves = (Array.isArray(saved.curves) ? saved.curves : []).map(cleanCurve).filter(c => c?.id?.startsWith('u:'));
     state.userMotifs = cleanMotifs(saved.userMotifs);
+    // (au chargement, seules les recettes des sons encore utilisés restent : l'historique d'annulation est vide)
+    const used = new Set(sampleIdsOf(saved));
+    state.recipes = Object.fromEntries(Object.entries(cleanRecipes(saved.recipes)).filter(([id]) => used.has(id)));
     state.userSounds = Array.isArray(saved.userSounds) ? saved.userSounds.filter(s => typeof s?.sampleId === 'string' && s.sampleId.startsWith('user:')).map(s => ({ ...s, name: String(s.name ?? '').slice(0, 64) })) : [];
     for (let b = 0; b < BANKS; b++) {
       for (let i = 0; i < 40; i++) {
@@ -231,6 +235,7 @@ export function stateSnapshot() {
     patch: state.patch,
     userSounds: state.userSounds,
     userMotifs: state.userMotifs,
+    recipes: state.recipes,
     curves: state.curves,
     padQuant: state.padQuant,
     roll: state.roll,
