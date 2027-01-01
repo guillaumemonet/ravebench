@@ -61,4 +61,22 @@ export default async function (t, A) {
   unplug(access.inputs, 'in2');
   unplug(access.outputs, 'out2');
   await t.until(() => hub.inputs.length === 0, 3000);
+
+  // Firefox : aucun événement au branchement, seule une nouvelle demande d'accès voit l'appareil.
+  const fresh = new EventTarget();
+  fresh.inputs = new Map([['in3', port('in3', 'Party Mix MIDI', 'input')]]);
+  fresh.outputs = new Map([['out3', port('out3', 'Party Mix MIDI', 'output')]]);
+  const real = Object.getOwnPropertyDescriptor(navigator, 'requestMIDIAccess');
+  let calls = 0;
+  Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => { calls++; return calls === 1 ? Object.assign(new EventTarget(), { inputs: new Map(), outputs: new Map() }) : fresh; } });
+  t.ok(!(await A.pollMidi()), 'liste inchangée : l\'accès en place est gardé');
+  sent.length = 0;
+  t.ok(await A.pollMidi(), 'liste changée : le nouvel accès remplace l\'ancien');
+  await t.until(() => hub.inputs.length === 1 && sent.some(m => m[0] === 0x94 && m[1] === 0x00 && m[2] === 0x7f), 3000);
+  t.ok(hub.inputs[0].id === 'in3' && hub.inputs[0].connection === 'open', 'contrôleur vu sans événement (Firefox) : reconnu et ouvert');
+  t.ok(sent.length > 0, 'et initialisé (LED)');
+  if (real) Object.defineProperty(navigator, 'requestMIDIAccess', real); else delete navigator.requestMIDIAccess;
+  for (const m of [fresh.inputs, fresh.outputs]) for (const id of [...m.keys()]) { m.get(id).state = 'disconnected'; m.delete(id); }
+  fresh.dispatchEvent(new Event('statechange'));
+  await t.until(() => hub.inputs.length === 0, 3000);
 }

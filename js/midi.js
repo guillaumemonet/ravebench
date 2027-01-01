@@ -5,7 +5,7 @@
 //   button { port, ch, note, on }  (note assignée à une commande par le MIDI learn, ou note reçue pendant l'apprentissage)
 //   realtime { port, byte, ms }  (horloge 0xF8, Start 0xFA, Continue 0xFB, Stop 0xFC)
 //   raw { port, data }   connection { inputs: [noms], outputs: [noms] }
-import { connectedPorts, midiAccess, onPortsChange, portFamily, rescanPorts } from './midi-ports.js';
+import { connectedPorts, midiAccess, onPortsChange, portFamily, portKey, rescanPorts } from './midi-ports.js';
 
 export class MidiHub extends EventTarget {
   constructor() {
@@ -32,7 +32,7 @@ export class MidiHub extends EventTarget {
     const ports = connectedPorts();
     const ins = ports.inputs.filter(p => portFamily(p.name) === 'midi');
     const outs = ports.outputs.filter(p => portFamily(p.name) === 'midi');
-    const sig = list => list.map(p => `${p.id}|${p.name}`).join();
+    const sig = list => list.map(portKey).join();
     if (sig(ins) === sig(this.inputs) && sig(outs) === sig(this.outputs)) return;
     this.outputs = outs;
     for (const p of this.inputs) p.onmidimessage = null;

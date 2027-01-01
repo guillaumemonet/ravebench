@@ -69,7 +69,7 @@ The indicator at the top left, next to the title, counts the connected devices: 
 
 The instruments are saved with the project, under each device's name: they come back the next time it is plugged in.
 
-**Plugging and unplugging while it runs**: every device (APC, DJ controller, keyboard, other controller) can be plugged in or unplugged while the application is running. Each one is recognised by its name and takes its role on its own: the DJ controller starts up (LEDs, light show) as soon as its ports are ready, even when they appear in several steps, a few seconds after plugging it in. A message tells you each device plugged in or unplugged, and the held notes of an unplugged device are released.
+**Plugging and unplugging while it runs**: every device (APC, DJ controller, keyboard, other controller) can be plugged in or unplugged while the application is running. Each one is recognised by its name and takes its role on its own: the DJ controller starts up (LEDs, light show) as soon as its ports are ready, even when they appear in several steps, a few seconds after plugging it in. A message tells you each device plugged in or unplugged, and the held notes of an unplugged device are released. Firefox does not say when a device is plugged in: there the application checks the list every 2 seconds, with no need to reload the page.
 
 ## Performance effects
 

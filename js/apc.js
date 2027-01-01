@@ -1,7 +1,7 @@
 // Couche matérielle APC Key 25 (mk1 et mk2) : détection, lecture des messages, LEDs.
 // Référence mk2 : "APC Key 25 mk2 - Communication Protocol v1.1" (Akai).
 import { t } from './i18n.js';
-import { connectedPorts, midiAccess, onPortsChange, portFamily, rescanPorts } from './midi-ports.js';
+import { connectedPorts, midiAccess, onPortsChange, portFamily, portKey, rescanPorts } from './midi-ports.js';
 
 // Palette officielle mk2 : vélocité -> couleur RGB.
 export const PALETTE = [
@@ -88,8 +88,8 @@ export class APC extends EventTarget {
     const ports = connectedPorts();
     const ins = ports.inputs.filter(p => portFamily(p.name) === 'apc');
     const outs = ports.outputs.filter(p => portFamily(p.name) === 'apc');
-    const changed = ins.map(p => p.id).join() !== this.inputs.map(p => p.id).join()
-      || outs.map(p => p.id).join() !== this.outputs.map(p => p.id).join();
+    const changed = ins.map(portKey).join() !== this.inputs.map(portKey).join()
+      || outs.map(portKey).join() !== this.outputs.map(portKey).join();
     if (!changed && !force) return;
 
     for (const p of this.inputs) p.onmidimessage = null;
