@@ -6,7 +6,7 @@
 import { DECK_IDS, HOT_CUES, secFromTurns } from '../decks.js';
 import { t } from '../i18n.js';
 import { everyFrame } from '../ticker.js';
-import { decks, engine, state } from './core.js';
+import { decks, drum, drum808, engine, state, stepSeq, timeline } from './core.js';
 import { cancelAuto, loadDeck, onDecksRender, padLit, padPress, renderDecks, setPadMode } from './decks-ui.js';
 import { renderKnobs, renderPages } from './knobs.js';
 import { libSelected, libStep } from './library-ui.js';
@@ -235,23 +235,35 @@ class PartyMix {
 
   // Jeu de lumières (réglage Lumières de la liste des appareils) :
   // - tempo : un éclair sur chaque temps du deck qu'on entend, une couleur par mesure ;
-  // - musique : lumière 1 = basses, 2 = médiums, 3 = aigus de la sortie générale (montée immédiate, retombée douce) ;
+  //   (sans deck qui joue : sur les temps du projet, quand la timeline, une boîte à rythmes ou le séquenceur jouent) ;
+  // - musique : lumière 1 = basses, 2 = médiums, 3 = aigus de la sortie générale. Chaque lumière s'allume quand sa bande
+  //   dépasse sa propre moyenne récente (un kick, un charley, une attaque), puis retombe : elle bat avec la musique au lieu
+  //   de rester allumée sur un morceau fort ;
   // - éteint.
   lights() {
     if (!this.out) return;
     const mode = state.decks.lights;
     if (mode === 'off') return this.setLights([0, 0, 0]);
     if (mode === 'music') {
-      const lv = bandLevels();
-      this.env = (this.env ?? [0, 0, 0]).map((e, k) => Math.max(lv[k], e * 0.86));
-      return this.setLights(this.env.map(e => Math.round((e ** 1.5 * 0x60) / 8) * 8));
+      const db = bandLevels();
+      this.avg ??= BANDS.map(b => b[2]);
+      this.env ??= [0, 0, 0];
+      const vals = db.map((d, k) => {
+        const rise = d - this.avg[k];
+        this.avg[k] += (d - this.avg[k]) * (rise > 0 ? 0.03 : 0.08);   // moyenne récente (≈ 0,5 s)
+        const x = d < BANDS[k][2] ? 0 : Math.max(0, Math.min(1, (rise - 1.5) / 8));
+        this.env[k] = Math.max(x, this.env[k] * 0.8);
+        return Math.round((this.env[k] ** 1.5 * 0x60) / 8) * 8;
+      });
+      return this.setLights(vals);
     }
     const x = state.decks.xfade;
     const order = x <= 0.5 ? ['A', 'B'] : ['B', 'A'];
     const id = order.find(d => decks.decks[d].playing && state.decks[d].bpm);
     const vals = [0, 0, 0];
-    if (id) {
-      const beats = decks.decks[id].posAt() * state.decks[id].bpm / 60;
+    const project = !id && engine.origin !== null && (timeline.playing || drum.running || drum808.running || stepSeq?.running);
+    if (id || project) {
+      const beats = id ? decks.decks[id].posAt() * state.decks[id].bpm / 60 : engine.beatAt(engine.ctx.currentTime);
       const phase = beats - Math.floor(beats);
       vals[Math.floor(beats / 4) % 3] = Math.round(((1 - phase) ** 2 * 0x60) / 8) * 8;
     }
@@ -263,25 +275,24 @@ class PartyMix {
   }
 }
 
-// Niveau (0..1) des basses (30-250 Hz), des médiums (250 Hz-2 kHz) et des aigus (2-12 kHz) de la sortie générale :
+// Niveau en dB des basses (30-250 Hz), des médiums (250 Hz-2 kHz) et des aigus (2-12 kHz) de la sortie générale :
 // l'analyseur du master (déjà là pour les vumètres), lu une fois par image seulement en mode Musique, contrôleur branché.
-// Plancher et plafond propres à chaque bande : les aigus ont naturellement moins d'énergie que les basses.
-const BANDS = [[30, 250, -62, -22], [250, 2000, -70, -32], [2000, 12000, -80, -42]];
-let spec = null, specAt = -1, levels = [0, 0, 0];
+// Le troisième nombre : en dessous, la bande est considérée comme silencieuse (lumière éteinte).
+const BANDS = [[30, 250, -50], [250, 2000, -58], [2000, 12000, -66]];
+let spec = null, specAt = -1, levels = [-100, -100, -100];
 function bandLevels() {
   const an = engine.analyser;
-  if (!an) return [0, 0, 0];
+  if (!an) return [-100, -100, -100];
   const now = performance.now();
   if (now - specAt < 8) return levels;   // plusieurs contrôleurs : une seule lecture par image
   specAt = now;
   if (spec?.length !== an.frequencyBinCount) spec = new Float32Array(an.frequencyBinCount);
   an.getFloatFrequencyData(spec);
   const hz = engine.ctx.sampleRate / an.fftSize;
-  levels = BANDS.map(([lo, hi, floor, top]) => {
+  levels = BANDS.map(([lo, hi]) => {
     let sum = 0, n = 0;
     for (let i = Math.max(1, Math.round(lo / hz)); i <= Math.min(spec.length - 1, Math.round(hi / hz)); i++, n++) sum += 10 ** (spec[i] / 10);
-    const db = 10 * Math.log10(sum / Math.max(1, n) + 1e-12);
-    return Math.max(0, Math.min(1, (db - floor) / (top - floor)));
+    return 10 * Math.log10(sum / Math.max(1, n) + 1e-12);
   });
   return levels;
 }
