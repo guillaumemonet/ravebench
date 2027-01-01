@@ -5,7 +5,7 @@
 //   button { port, ch, note, on }  (note assignée à une commande par le MIDI learn, ou note reçue pendant l'apprentissage)
 //   realtime { port, byte, ms }  (horloge 0xF8, Start 0xFA, Continue 0xFB, Stop 0xFC)
 //   raw { port, data }   connection { inputs: [noms], outputs: [noms] }
-const APC_RE = /apc\s*key|apc\s*25|apckey/i;
+import { connectedPorts, midiAccess, onPortsChange, portFamily, rescanPorts } from './midi-ports.js';
 
 export class MidiHub extends EventTarget {
   constructor() {
@@ -22,15 +22,18 @@ export class MidiHub extends EventTarget {
 
   async init() {
     if (!navigator.requestMIDIAccess) return;
-    this.access = await navigator.requestMIDIAccess({ sysex: false });
-    this.access.addEventListener('statechange', () => this.scan());
+    this.access = await midiAccess();   // accès partagé avec l'APC (js/midi-ports.js) : branchements suivis à chaud
+    onPortsChange(() => this.scan());
+    await rescanPorts();
     this.scan();
   }
 
   scan() {
-    const ins = [...this.access.inputs.values()].filter(p => !APC_RE.test(p.name) && p.state === 'connected');
-    const outs = [...this.access.outputs.values()].filter(p => !APC_RE.test(p.name) && p.state === 'connected');
-    if (ins.map(p => p.id).join() === this.inputs.map(p => p.id).join() && outs.map(p => p.id).join() === this.outputs.map(p => p.id).join()) return;
+    const ports = connectedPorts();
+    const ins = ports.inputs.filter(p => portFamily(p.name) === 'midi');
+    const outs = ports.outputs.filter(p => portFamily(p.name) === 'midi');
+    const sig = list => list.map(p => `${p.id}|${p.name}`).join();
+    if (sig(ins) === sig(this.inputs) && sig(outs) === sig(this.outputs)) return;
     this.outputs = outs;
     for (const p of this.inputs) p.onmidimessage = null;
     this.inputs = ins;
@@ -47,6 +50,7 @@ export class MidiHub extends EventTarget {
     for (const p of [...this.inputs, ...this.outputs]) { if (p.onmidimessage) p.onmidimessage = null; try { await p.close(); } catch { /* déjà fermé */ } }
     this.inputs = [];
     this.outputs = [];
+    await rescanPorts();
     this.scan();
   }
 

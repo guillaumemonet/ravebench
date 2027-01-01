@@ -1,6 +1,7 @@
 // Couche matérielle APC Key 25 (mk1 et mk2) : détection, lecture des messages, LEDs.
 // Référence mk2 : "APC Key 25 mk2 - Communication Protocol v1.1" (Akai).
 import { t } from './i18n.js';
+import { connectedPorts, midiAccess, onPortsChange, portFamily, rescanPorts } from './midi-ports.js';
 
 // Palette officielle mk2 : vélocité -> couleur RGB.
 export const PALETTE = [
@@ -47,7 +48,6 @@ const BUTTON_NAMES = new Map([
 
 const KNOB_CC0 = 0x30;
 const SUSTAIN_CC = 0x40;
-const APC_RE = /apc\s*key|apc\s*25|apckey/i;
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -78,14 +78,16 @@ export class APC extends EventTarget {
 
   async init() {
     if (!navigator.requestMIDIAccess) throw new Error(t('status.noWebMidi'));
-    this.access = await navigator.requestMIDIAccess({ sysex: false });
-    this.access.onstatechange = () => this.scan();
+    this.access = await midiAccess();   // accès partagé avec les autres appareils (js/midi-ports.js)
+    onPortsChange(() => this.scan());
+    await rescanPorts();
     this.scan(true);
   }
 
   scan(force = false) {
-    const ins = [...this.access.inputs.values()].filter(p => APC_RE.test(p.name) && p.state === 'connected');
-    const outs = [...this.access.outputs.values()].filter(p => APC_RE.test(p.name) && p.state === 'connected');
+    const ports = connectedPorts();
+    const ins = ports.inputs.filter(p => portFamily(p.name) === 'apc');
+    const outs = ports.outputs.filter(p => portFamily(p.name) === 'apc');
     const changed = ins.map(p => p.id).join() !== this.inputs.map(p => p.id).join()
       || outs.map(p => p.id).join() !== this.outputs.map(p => p.id).join();
     if (!changed && !force) return;
@@ -145,6 +147,7 @@ export class APC extends EventTarget {
   async reconnect() {
     if (!this.access) return;
     for (const p of [...this.inputs, ...this.outputs]) { p.onmidimessage = null; try { await p.close(); } catch { /* déjà fermé */ } }
+    await rescanPorts();
     this.scan(true);
   }
 

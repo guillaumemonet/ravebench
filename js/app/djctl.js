@@ -159,17 +159,19 @@ class PartyMix {
     this.leds.clear();
     this.light = [-1, -1, -1];
     if (!out) return;
-    out.open?.().catch(() => {});
+    // Branché à chaud : les LED partent une fois la sortie ouverte (sinon elles seraient perdues).
+    Promise.resolve(out.open?.()).catch(() => {}).then(() => { if (this.out === out) { this.leds.clear(); this.refresh(); } });
     this.refresh();   // LED des modes des pads, des decks
   }
 
-  send(st, n, v) { try { this.out?.send([st, n, v]); } catch { /* appareil débranché */ } }
+  // false : rien n'est parti (port pas encore prêt, appareil débranché) ; la LED sera renvoyée au prochain rafraîchissement.
+  send(st, n, v) { try { if (!this.out) return false; this.out.send([st, n, v]); return true; } catch { return false; } }
   // offNote : éteinte par une note-off (bouton casque, qui bascule de lui-même), sinon tamisée.
   led(st, n, on, offNote = false) {
     const v = on ? ON : offNote ? 0 : DIM, key = st * 128 + n;
     if (this.leds.get(key) === v) return;
-    this.leds.set(key, v);
-    this.send(on || !offNote ? st : st - 0x10, n, v);
+    if (this.send(on || !offNote ? st : st - 0x10, n, v)) this.leds.set(key, v);
+    else this.leds.delete(key);
   }
 
   input(data) {
@@ -240,7 +242,7 @@ class PartyMix {
       const phase = beats - Math.floor(beats);
       vals[Math.floor(beats / 4) % 3] = Math.round(((1 - phase) ** 2 * 0x60) / 8) * 8;
     }
-    [0x40, 0x42, 0x43].forEach((cc, k) => { if (this.light[k] !== vals[k]) { this.light[k] = vals[k]; this.send(0xb0, cc, vals[k]); } });
+    [0x40, 0x42, 0x43].forEach((cc, k) => { if (this.light[k] !== vals[k] && this.send(0xb0, cc, vals[k])) this.light[k] = vals[k]; });
   }
 }
 

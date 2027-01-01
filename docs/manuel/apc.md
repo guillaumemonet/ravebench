@@ -69,6 +69,8 @@ L'indicateur en haut à gauche, à côté du titre, compte les appareils branch�
 
 Les associations sont enregistrées avec le projet, sous le nom de chaque appareil : on les retrouve au prochain branchement.
 
+**Brancher et débrancher en cours de route** : tous les appareils (APC, contrôleur DJ, clavier, autre contrôleur) peuvent être branchés ou débranchés pendant que l'application tourne. Chacun est reconnu d'après son nom et prend son rôle tout seul : le contrôleur DJ s'initialise (LED, jeu de lumières) dès que ses ports sont prêts, même s'ils apparaissent en plusieurs fois, quelques secondes après le branchement. Un message signale chaque appareil branché ou débranché, et les notes tenues d'un appareil débranché sont relâchées.
+
 ## Effets de performance
 
 - **Rolls** (répétition) calés sur la grille : la répétition démarre sur la double-croche suivante.

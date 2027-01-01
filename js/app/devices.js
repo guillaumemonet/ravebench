@@ -338,6 +338,22 @@ export function buildDevices() {
   box.addEventListener('click', toggleDevices);
   box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDevices(); } });
   midiHub.addEventListener('raw', e => deviceActivity(e.detail.port));
-  midiHub.addEventListener('connection', renderDevices);
+  quietUntil = performance.now() + 3000;
+  midiHub.addEventListener('connection', onDevicesChange);
+  apc?.addEventListener('connection', onDevicesChange);
+  renderDevices();
+}
+
+// Branchement et débranchement, pour tous les appareils de la même façon : un message, les notes tenues d'un appareil
+// débranché sont relâchées, la liste est redessinée. Les contrôleurs DJ ont leur propre message (js/app/djctl.js).
+let known = new Map();   // id -> nom des appareils branchés au dernier changement
+let quietUntil = Infinity;   // appareils déjà là au lancement : pas de message (3 s après buildDevices)
+function onDevicesChange() {
+  const now = new Map(deviceList().map(d => [d.id, d]));
+  if (performance.now() > quietUntil) {
+    for (const [id, name] of known) if (!now.has(id)) { releaseDevice(id); toast(t('dev.unplugged', { name }), 3000); }
+    for (const [id, d] of now) if (!known.has(id) && d.kind !== 'dj') toast(t('dev.plugged', { name: d.name }), 3000);
+  }
+  known = new Map([...now].map(([id, d]) => [id, d.name]));
   renderDevices();
 }
