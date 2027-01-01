@@ -6,7 +6,7 @@ import { catColor } from '../library.js';
 import { encodeWav } from '../recorder.js';
 import * as store from '../storage.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { TEXTURE_KINDS, TEXTURE_RANGES, renderTexture } from '../textures.js';
+import { TEXTURE_KINDS, TEXTURE_ONLY, TEXTURE_RANGES, renderTexture } from '../textures.js';
 import { $, engine, state, timeline } from './core.js';
 import { freeLanes } from './gen.js';
 import { renderLibrary } from './library-ui.js';
@@ -111,6 +111,8 @@ export function buildTextureWin() {
     row(field(t('tex.kind'), kind), el('label', {}, el('span', { textContent: t('tex.seed') }), seed, dice)),
     row(range('dur'), range('density')),
     row(range('pitch'), range('distance')),
+    row(range('period'), range('force')),
+    row(range('pebbles'), range('foliage')),
     actions);
   renderTextureWin();
 }
@@ -119,7 +121,8 @@ function renderTextureValues() {
   const box = $('#texture'), s = state.texture;
   for (const r of box.querySelectorAll('input[type=range][data-key]')) {
     const k = r.dataset.key, v = s[k];
-    r.nextElementSibling.textContent = k === 'dur' ? `${v} s` : k === 'pitch' ? `${v > 0 ? '+' : ''}${v}` : `${Math.round(v * 100)} %`;
+    r.nextElementSibling.textContent = k === 'dur' || k === 'period' ? `${v} s` : k === 'pitch' ? `${v > 0 ? '+' : ''}${v}` : `${Math.round(v * 100)} %`;
+    r.parentElement.hidden = !!TEXTURE_ONLY[k] && !TEXTURE_ONLY[k].includes(s.kind);   // réglages d'une seule sorte
   }
 }
 

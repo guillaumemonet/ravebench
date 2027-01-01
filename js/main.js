@@ -7,7 +7,7 @@ import { Decks } from './decks.js';
 import { CueOut, MasterOut } from './cue-out.js';
 import { lang, t } from './i18n.js';
 import { renderDefaultKit } from './kit.js';
-import { Mixer, setInsertBpm } from './mixer.js';
+import { Mixer, setInsertBpm, setInsertIr, setInsertOrigin } from './mixer.js';
 import { OscSynth, oscValues } from './osc.js';
 import { KickSynth } from './kicksynth.js';
 import { Patch } from './patch.js';
@@ -41,6 +41,7 @@ import { buildStart } from './app/start-ui.js';
 import { buildToolPresets } from './app/tool-presets.js';
 import { buildVoiceWin } from './app/voice-ui.js';
 import { buildTextureWin } from './app/texture-ui.js';
+import { buildGrainWin } from './app/grain-ui.js';
 import { buildTuneWin } from './app/tune-ui.js';
 import { buildGen, presetPatch } from './app/gen.js';
 import { buildKick } from './app/kick-ui.js';
@@ -69,7 +70,7 @@ import { buildDrumPresets, buildKickPresets } from './app/presets-bar.js';
 import { buildRoll } from './app/roll-ui.js';
 import { bindSaveFlush, restore, save } from './app/save.js';
 import { buildScenes } from './app/scenes.js';
-import { loadPad, padLayers } from './app/sounds.js';
+import { bufferCache, loadPad, loadSound, padLayers } from './app/sounds.js';
 import { needsWarp, warpedBuffer } from './app/warp.js';
 import { buildSidechain, clipKicks, isDuckedSound, padCat, padLoopKicks, soundKicks } from './app/sidechain-ui.js';
 import { buildPresets } from './app/synth-ui.js';
@@ -163,6 +164,8 @@ async function start() {
   provide({ kit: await renderDefaultKit() });
   await restore();
   setInsertBpm(() => state.bpm);   // réverbes coupées net calées sur une fraction de temps
+  setInsertOrigin(() => engine.origin ?? 0);   // LFO des inserts des voies du mixeur
+  setInsertIr(id => bufferCache.get(id) ?? null, loadSound);   // réverbe : réponse chargée (son de l'utilisateur)
   bindSaveFlush();
   applyGlobals();
   engine.setBpm(state.bpm);
@@ -297,6 +300,7 @@ async function start() {
   buildToolPresets();
   buildVoiceWin();
   buildTextureWin();
+  buildGrainWin();
   buildTuneWin();
   buildScenes();
   bindKits();

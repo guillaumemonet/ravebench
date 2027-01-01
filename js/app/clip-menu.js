@@ -19,6 +19,7 @@ import { tlPreviewClip } from './tl-listen.js';
 import { tlPicked, tlSelect } from './tl-select.js';
 import { openSlicer } from './slicer-ui.js';
 import { openTune } from './tune-ui.js';
+import { openGrain } from './grain-ui.js';
 
 export const FADES = [0, 0.25, 0.5, 1, 2, 4, 8, 16];   // durées de fondu proposées (en temps)
 const dbOf = g => (g > 0 ? 20 * Math.log10(g) : -60);
@@ -206,6 +207,16 @@ export function openClipMenu(track, clip, x, y, at = null) {
       tr.appendChild(b);
     }
     row(t('cm.transpose'), tr);
+    // Sons de pads joués en notes : jusqu'au bout du son au lieu de s'arrêter à la fin de la note (percussions).
+    if (clips.every(c => c.smps)) {
+      const full = document.createElement('input');
+      full.type = 'checkbox';
+      full.checked = !!clip.full;
+      full.addEventListener('change', () => { for (const c of clips) { if (full.checked) c.full = true; else delete c.full; } changed(); });
+      const fr = row(t('cm.fullSound'), full);
+      fr.classList.add('cm-check');
+      fr.title = t('cm.fullSoundTitle');
+    }
   }
 
   const sep = () => { const h = document.createElement('hr'); menu.appendChild(h); };
@@ -242,6 +253,7 @@ export function openClipMenu(track, clip, x, y, at = null) {
   }
   // Autotune : la voix du bloc recalée sur une gamme ou sur une mélodie (fenêtre Autotune).
   if (audio && clips.length === 1 && clip.sampleId && !state.tl.tracks[track].frozen) item(clip.tune ? t('cm.tuneOn') : t('cm.tune'), () => { closeClipMenu(); openTune(track, clip); }, '', 'tune').title = t('cm.tuneTitle');
+  if (audio && clips.length === 1 && clip.sampleId) item(clip.grain ? t('cm.grainOn') : t('cm.grain'), () => { closeClipMenu(); openGrain(track, clip); }, '', 'grain').title = t('cm.grainTitle');
   if (audio && clips.length === 1 && clip.sampleId) item(t('cm.slice'), () => { closeClipMenu(); openSlicer({ sampleId: clip.sampleId, name: clip.name, bpm: clip.bpm || 0 }); }, '', 'slice').title = t('cm.sliceTitle');
   // Rendre en audio les blocs visés de cette piste (avec ses effets) : un bloc audio sur une piste libre.
   const mine = new Set(list.filter(l => l.track === track).map(l => l.clip.id));

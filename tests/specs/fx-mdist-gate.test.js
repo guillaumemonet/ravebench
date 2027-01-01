@@ -63,7 +63,7 @@ export default async function (t, A) {
   A.setInsertBpm(() => A.state.bpm);
 
   // Ancienne réverbe (sans réglages de gate) : réglages par défaut, même réponse qu'avant.
-  t.eq(A.cleanInsert({ type: 'reverb', p: { size: 1.5, mix: 0.4 } }).p, { size: 1.5, mix: 0.4, gate: 0, sync: 0, hold: 250, close: 40 }, 'ancienne réverbe : gate éteint');
+  t.eq(A.cleanInsert({ type: 'reverb', p: { size: 1.5, mix: 0.4 } }).p, { size: 1.5, mix: 0.4, gate: 0, sync: 0, hold: 250, close: 40, shimmer: 0, shInt: 0, shTone: 6000, room: 0 }, 'ancienne réverbe : gate et shimmer éteints, la salle');
   const ctx = new OfflineAudioContext(2, 10, SR), len = Math.floor(SR * 1.5), old = A.impulse(ctx, 1.5).getChannelData(0);
   let okOld = old.length === len;
   for (let i = 0; i < len && okOld; i += 97) okOld = old[i] === old[i];

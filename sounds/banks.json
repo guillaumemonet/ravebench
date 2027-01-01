@@ -8978,6 +8978,124 @@
     null,
     null
    ]
+  },
+  {
+   "name": "Forge",
+   "library": true,
+   "pads": [
+    {
+     "file": "forge/anvil-1.flac",
+     "name": "Anvil light",
+     "color": 8,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/anvil-2.flac",
+     "name": "Anvil",
+     "color": 8,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/anvil-3.flac",
+     "name": "Anvil heavy",
+     "color": 8,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/sheet-hit.flac",
+     "name": "Sheet metal hit",
+     "color": 9,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "forge/thunder-sheet.flac",
+     "name": "Thunder sheet",
+     "color": 9,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "forge/iron-door.flac",
+     "name": "Iron door",
+     "color": 10,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "forge/rail.flac",
+     "name": "Rail",
+     "color": 10,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/pipe.flac",
+     "name": "Metal pipe",
+     "color": 10,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/chain-fall.flac",
+     "name": "Falling chain",
+     "color": 11,
+     "mode": 0,
+     "cat": "fx"
+    },
+    {
+     "file": "forge/rimshot.flac",
+     "name": "Metal rimshot",
+     "color": 11,
+     "mode": 0,
+     "cat": "drums"
+    },
+    {
+     "file": "forge/church-bell.flac",
+     "name": "Church bell",
+     "color": 3,
+     "mode": 0,
+     "cat": "keys"
+    },
+    {
+     "file": "forge/knell.flac",
+     "name": "Death knell",
+     "color": 3,
+     "mode": 0,
+     "cat": "keys"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
   }
  ]
 }

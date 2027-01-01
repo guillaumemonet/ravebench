@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-AV/RVuXJGXrphkT74dUpwFphESXpjT5D2WyCp+9Z3lA=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-5nk0elmx5BnLJwCJr2VxZTXj4vGU7C53hrhuUDWhM20=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Guillaume Monet">
   <title>Ravebench</title>
@@ -375,6 +375,13 @@
       <div id="texture" class="gen"></div>
     </section>
 
+    <section class="window gen-area" data-win="grain">
+      <div class="section-title">
+        <h2 data-i18n="grain.title"></h2>
+      </div>
+      <div id="grain" class="gen"></div>
+    </section>
+
     <section class="window gen-area" data-win="tune">
       <div class="section-title">
         <h2 data-i18n="tune.title"></h2>
@@ -630,6 +637,7 @@
       "./js/app/meters.js": "./js/app/meters.js?v=169",
       "./js/app/voice-ui.js": "./js/app/voice-ui.js?v=169",
       "./js/app/texture-ui.js": "./js/app/texture-ui.js?v=169",
+      "./js/app/grain-ui.js": "./js/app/grain-ui.js?v=169",
       "./js/app/tune-ui.js": "./js/app/tune-ui.js?v=169",
       "./js/app/buses-ui.js": "./js/app/buses-ui.js?v=169",
       "./js/app/clip-menu.js": "./js/app/clip-menu.js?v=169",
@@ -724,6 +732,7 @@
       "./js/ticker.js": "./js/ticker.js?v=169",
       "./js/voice.js": "./js/voice.js?v=169",
       "./js/textures.js": "./js/textures.js?v=169",
+      "./js/granular.js": "./js/granular.js?v=169",
       "./js/foley.js": "./js/foley.js?v=169",
       "./js/tempo-map.js": "./js/tempo-map.js?v=169",
       "./js/crowd.js": "./js/crowd.js?v=169",

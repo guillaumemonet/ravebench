@@ -1,11 +1,12 @@
 // Designer de montée : les éléments d'un build-up avant un drop, calculés hors temps réel (OfflineAudioContext) :
-// riser de bruit, uplifter (montée tonale), roulement de caisse claire qui se resserre jusqu'au drop, roulement de kick,
-// sub drop et impact au drop. Chaque élément donne un son stéréo (AudioBuffer), calé sur le tempo.
+// riser de bruit, uplifter (montée tonale), roulement de caisse claire qui se resserre jusqu'au drop, charleys qui se
+// resserrent aussi, cymbale à l'envers calée sur le drop, roulement de kick, sub drop et impact au drop. Chaque élément donne un son stéréo (AudioBuffer), calé sur le tempo.
 
 export const BU_BARS = [2, 4, 8, 16];
 export const BU_GAPS = [0, 0.5, 1, 2];   // silence avant le drop (temps)
 export const BU_SUB_LENS = [2, 4, 8];    // durée du sub drop (temps)
 export const BU_ROLL_FROM = [4, 2, 1];   // densité de départ du roulement : 4 = noires, 2 = croches, 1 = doubles croches (en 16e)
+export const BU_REV_LENS = [1, 2, 4, 8];   // durée de la cymbale à l'envers (temps)
 
 export const defaultBuildup = () => ({
   bars: 8, gap: 1,
@@ -13,6 +14,8 @@ export const defaultBuildup = () => ({
   tone: true, toneRange: 24,
   snare: true, snareFrom: 4, snarePitch: 7,
   kickroll: false,
+  hats: false, hatsOpen: 0.2, hatsLevel: 0.6,   // (éteints par défaut : les montées d'avant ne changent pas)
+  revcym: false, revLen: 4,
   sub: true, subLen: 4, subDrive: 0.3,
   impact: true,
   filter: true,
@@ -21,13 +24,14 @@ export const defaultBuildup = () => ({
 export function mergeBuildup(saved) {
   const b = defaultBuildup();
   if (!saved || typeof saved !== 'object') return b;
-  for (const k of ['noise', 'tone', 'snare', 'kickroll', 'sub', 'impact', 'filter']) if (typeof saved[k] === 'boolean') b[k] = saved[k];
+  for (const k of ['noise', 'tone', 'snare', 'kickroll', 'hats', 'revcym', 'sub', 'impact', 'filter']) if (typeof saved[k] === 'boolean') b[k] = saved[k];
+  if (BU_REV_LENS.includes(saved.revLen)) b.revLen = saved.revLen;
   if (BU_BARS.includes(saved.bars)) b.bars = saved.bars;
   if (BU_GAPS.includes(saved.gap)) b.gap = saved.gap;
   if (BU_SUB_LENS.includes(saved.subLen)) b.subLen = saved.subLen;
   if (BU_ROLL_FROM.includes(saved.snareFrom)) b.snareFrom = saved.snareFrom;
   const num = (k, lo, hi) => { if (Number.isFinite(saved[k])) b[k] = Math.min(hi, Math.max(lo, saved[k])); };
-  num('noiseLevel', 0, 1); num('toneRange', 0, 36); num('snarePitch', 0, 12); num('subDrive', 0, 1);
+  num('noiseLevel', 0, 1); num('toneRange', 0, 36); num('snarePitch', 0, 12); num('subDrive', 0, 1); num('hatsOpen', 0, 1); num('hatsLevel', 0, 1);
   return b;
 }
 
@@ -148,6 +152,89 @@ export async function snareRoll(sec, sr, bpm, { from = 4, pitch = 7 } = {}) {
   return render(ctx);
 }
 
+// Métal d'un charley ou d'une cymbale : six ondes carrées à des rapports inharmoniques, gardées dans les aigus.
+const METAL = [1, 1.483, 1.801, 2.546, 2.63, 3.897];
+function metal(ctx, f0, at, stop, out) {
+  for (const k of METAL) {
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.value = f0 * k;
+    o.connect(out);
+    o.start(at);
+    o.stop(stop);
+  }
+}
+// Bruit blanc à graine fixe (même son à chaque fois).
+function seededNoise(ctx, sec, seed) {
+  const b = ctx.createBuffer(2, Math.ceil(sec * ctx.sampleRate), ctx.sampleRate);
+  let x = seed >>> 0 || 1;
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; d[i] = (x >>> 0) / 2147483648 - 1; } }
+  return b;
+}
+
+/** Charleys : de la noire à la triple croche comme le roulement, crescendo ; `open` : de fermés (30 ms) à ouverts (0,4 s),
+ * chaque coup coupant le précédent ; `level` : volume. */
+export async function hatRoll(sec, sr, bpm, { open = 0.2, level = 0.6 } = {}) {
+  const ctx = ctxFor(sec + 0.5, sr);
+  const noise = seededNoise(ctx, 1, 0x4a7);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 7000;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 10000;
+  bp.Q.value = 0.7;
+  const out = ctx.createGain();
+  out.gain.value = level * 0.9;
+  hp.connect(bp).connect(out).connect(ctx.destination);
+  const s16 = 60 / bpm / 4, total = Math.round(sec / s16), hits = rollHits(total, 4), decay = 0.03 + open * 0.37;
+  hits.forEach((h, k) => {
+    const at = h * s16, next = k + 1 < hits.length ? hits[k + 1] * s16 : sec + 0.5, end = Math.min(next, at + decay * 4);
+    const g = ctx.createGain(), vel = 0.35 + 0.65 * (h / total);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vel, at + 0.001);
+    g.gain.setTargetAtTime(0, at + 0.002, decay / 3);
+    const cut = ctx.createGain();   // le coup suivant le coupe
+    cut.gain.setValueAtTime(1, Math.max(at + 0.003, end - 0.003));
+    cut.gain.linearRampToValueAtTime(0, end);
+    const mix = ctx.createGain();
+    mix.gain.value = 0.25;
+    metal(ctx, 540, at, end, mix);
+    const n = ctx.createBufferSource();
+    n.buffer = noise;
+    n.connect(g);
+    mix.connect(g);
+    g.connect(cut).connect(hp);
+    n.start(at, (k * 0.0137) % 0.5);
+    n.stop(end);
+  });
+  return render(ctx);
+}
+
+/** Cymbale à l'envers : une cymbale (métal et bruit, aigus) de `sec` secondes jouée à l'envers : elle monte et finit
+ * net au drop. */
+export async function reverseCymbal(sec, sr) {
+  const ctx = ctxFor(sec, sr);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 3000;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.8, 0);
+  g.gain.setTargetAtTime(0, 0.002, sec / 4);
+  hp.connect(g).connect(ctx.destination);
+  const mix = ctx.createGain();
+  mix.gain.value = 0.15;
+  metal(ctx, 380, 0, sec, mix);
+  mix.connect(hp);
+  const n = ctx.createBufferSource();
+  n.buffer = seededNoise(ctx, sec, 0xc7a1);
+  n.connect(hp);
+  n.start(0);
+  const b = await render(ctx);
+  for (let c = 0; c < 2; c++) b.getChannelData(c).reverse();
+  return b;
+}
+
 /** Roulement de kick : le son `kick` (Float32Array) répété comme le roulement, chaque coup coupant le précédent. */
 export async function kickRoll(sec, sr, bpm, kick) {
   const ctx = ctxFor(sec, sr);
@@ -229,6 +316,8 @@ export async function buildupParts(opts, bpm, sr, kick = null) {
   if (opts.noise) await add('noise', -beats, riserNoise(sec, sr, opts.noiseLevel));
   if (opts.tone) await add('tone', -beats, riserTone(sec, sr, opts.toneRange));
   if (opts.snare) await add('snare', -beats, snareRoll(sec, sr, bpm, { from: opts.snareFrom, pitch: opts.snarePitch }));
+  if (opts.hats) await add('hats', -beats, hatRoll(sec, sr, bpm, { open: opts.hatsOpen, level: opts.hatsLevel }));
+  if (opts.revcym) await add('revcym', -opts.revLen, reverseCymbal(opts.revLen * bd, sr));   // finit pile sur le drop
   if (opts.kickroll && kick) await add('kickroll', -beats, kickRoll(sec, sr, bpm, kick));
   if (opts.sub) await add('sub', 0, subDrop(opts.subLen * bd, sr, opts.subDrive));
   if (opts.impact) await add('impact', 0, impact(sr));

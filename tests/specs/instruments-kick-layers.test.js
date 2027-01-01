@@ -31,7 +31,7 @@ export default async function (t, A) {
   t.$('#kick-mode [data-mode="expert"]').click();
   await t.wait(50);
   t.ok(t.$('#kick-knobs').hidden && !t.$('#kick-layers').hidden, 'mode expert : les couches à la place des 12 potentiomètres');
-  t.eq(t.$$('#kick-layers .kick-layer').map(c => c.querySelectorAll('.knob').length), [5, 5, 16], 'clic 5, corps 5, queue 16 potentiomètres (dont Séparation, Drive haut, Forme haut)');
+  t.eq(t.$$('#kick-layers .kick-layer').map(c => c.querySelectorAll('.knob').length), [5, 5, 19], 'clic 5, corps 5, queue 19 potentiomètres (dont Séparation, Drive haut, Forme haut, Peigne)');
 
   // Réglages experts neutres : un kick d'usine n'a pas de corps ; la queue seule et le clic seul sonnent.
   const base = { ...A.kickDefaults(), ...A.KICK_PRESETS.rotterdam, tune: 0.5, length: 0.6, bend: 0, drive: 0.3, zaag: 0 };

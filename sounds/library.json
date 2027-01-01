@@ -8598,6 +8598,116 @@
     "breton",
     "pipe band"
    ]
+  },
+  {
+   "file": "forge/anvil-1.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/anvil-2.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/anvil-3.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/sheet-hit.flac",
+   "family": "FX",
+   "type": "Impacts",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/thunder-sheet.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/iron-door.flac",
+   "family": "FX",
+   "type": "Impacts",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/rail.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/pipe.flac",
+   "family": "Drums",
+   "type": "Percussion",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/chain-fall.flac",
+   "family": "FX",
+   "type": "Foley",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/rimshot.flac",
+   "family": "Drums",
+   "type": "Snares",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/church-bell.flac",
+   "family": "Keys",
+   "type": "Bells",
+   "note": "G",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
+  },
+  {
+   "file": "forge/knell.flac",
+   "family": "Keys",
+   "type": "Bells",
+   "note": "C",
+   "tags": [
+    "industrial",
+    "metal"
+   ]
   }
  ],
  "tree": {

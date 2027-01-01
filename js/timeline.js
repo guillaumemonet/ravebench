@@ -256,6 +256,11 @@ export class Timeline {
   }
 
   get st() { return this.getState(); }
+  // Peigne qui suit la note (insert comb, « Suit la note ») : la hauteur de la note qui part sur la piste `ti`.
+  followNote(ti, note, when) {
+    for (const s of this.strips.get(ti)?.values() ?? []) for (const n of s.inserts ?? []) n.note?.(note, when);
+  }
+
   sampleSynth() { return (this.sampler ??= new SampleSynth(this.ctx, this.engine.padBus)); }   // instrument échantillon
   get beatDur() { return 60 / this.engine.songBpm; }   // au tempo du projet (le tempo du moment suit les points de tempo)
   // Carte de tempo du morceau (constante sans point de tempo : les calculs d'avant, mêmes arrondis).
@@ -389,6 +394,7 @@ export class Timeline {
           const patch = ext ? undefined : kick ? kick.values : osc ? osc.values : clip.preset && !smp ? this.getPatch(clip.preset) : undefined;
           // Preset du bloc : après la saturation et le chorus du clavier (le preset a les siens, Engine.colorBus).
           const dest = kick ? kick.synth.out : osc ? osc.synth.out : smp ? this.engine.padBus : patch ? this.engine.synthPost : this.engine.synthIn;
+          const follow = !ext && track.inserts?.some(f => f.type === 'comb' && f.p.follow);   // peigne qui suit la note
           const events = (osc && osc.synth.isMono(osc.values)) || (patch?.cfg?.legato && !kick && !osc) ? monoLine(clipEvents(clip)) : clipEvents(clip);
           for (const n of events) {
             const at0 = clip.start + n.t;
@@ -411,7 +417,10 @@ export class Timeline {
             const note = clip.tune ? tunedNote(n.note, clip.tune) : n.note;   // justesse propre de l'instrument (cornemuse)
             jobs.push({ time: when, run: () => {
               this.synths.add(syn);
+              if (follow) this.followNote(ti, note, when);
               syn.noteOn(note, Math.min(1, n.vel * (clip.gain ?? 1)), when, key, V, out, n.from, ev);
+              // « Jouer le son jusqu'au bout » (clip.full, sons de pads non bouclés) : pas de fin de note, le son s'éteint seul.
+              if (smp && clip.full && !V.loop) return;
               this.offs.push({ note, key, time: when + cyc.dur(at, left) - 0.005, syn });
               this.offsDirty = true;
             } });
@@ -733,6 +742,7 @@ export class Timeline {
   // (cycle `c` : { time, beat, bd }). Les réglages fins (filtres) sont échantillonnés au quart de temps.
   automate(s, ti, c, from, at, until) {
     const tr = this.st.tracks[ti];
+    this.syncLfo(s.inserts, c, from, at);
     if (!tr?.auto) return;
     for (const [id, pts] of Object.entries(tr.auto)) {
       if (!pts.length || !(id in AUTO_PARAMS)) continue;   // (lignes des blocs 303 : lues à chaque pas, scheduleAcid)
@@ -756,6 +766,13 @@ export class Timeline {
       param.setValueAtTime(value(from), at);
       for (const b of beats) param.linearRampToValueAtTime(value(b), time(b));
     }
+  }
+  // LFO des inserts (notch, formants) calés sur les mesures du morceau : instant du temps 0 et durée d'un temps au temps
+  // `from` (joué à l'instant `at`) ; la phase au temps b est la même en direct, en boucle et à l'export.
+  syncLfo(nodes, c, from, at) {
+    if (!nodes?.some(n => n?.sync)) return;
+    const spb = c.bdAt(from), origin = c.at(from) - from * spb;
+    for (const n of nodes) n?.sync?.(origin, spb, at);
   }
   // Courbes des réglages d'insert (d'une piste ou d'un bus). Un réglage qui n'est plus automatisé reprend sa valeur.
   automateInserts(s, list, c, from, at, until) {
@@ -791,6 +808,7 @@ export class Timeline {
   automateBus(c, b, cyc, from, at, until) {
     const bus = this.buses[b];
     if (!bus) return;
+    this.syncLfo(c.inserts, cyc, from, at);
     const pts = bus.auto?.vol;
     if (pts?.length) this.scheduleCurve([[c.gain.gain, v => v]], pts, v => autoValue('vol', v), cyc, from, at, until, false);
     else if (c.volAuto) { c.gain.gain.cancelScheduledValues(0); this.applyBus(c, bus, true); }

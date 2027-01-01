@@ -208,6 +208,7 @@ The **Expert** button replaces the 12 knobs with the three layers of the kick, e
 - **Tail**: **Tail** (level), the tail and distortion settings of the simple mode, and:
   - **Split**, **Top drive**, **Top shape**: saturation in two bands. Under **Split** (60 to 900 Hz) the low end of the tail keeps **Drive** and **Shape**; above it, the top has its own amount and shape: a *tube* body under a *folded* grain, for example. **—** (fully left) = one saturation for the whole tail, as before;
   - **Deboom**: cuts the low end of the tail under the chosen frequency, to leave room for the bass or a separate sub;
+  - **Comb**, **Comb pitch**, **Comb feedback**: a comb filter on the tail (a short delay fed back into itself) which makes it ring like metal. **Comb** is its mix (**—** fully left = off, the tail unchanged), **Comb pitch** its pitch from the tail's note (−12 to +24 semitones), **Comb feedback** how long it rings (−95 to +95 %, negative sounds hollow);
   - **Tail start**: the tail fades in, the click and the body make the attack alone.
 
 ### Tail note and kick melody

@@ -126,9 +126,20 @@ The block is a recording like an audio take: saved with the project, named "Voic
 
 **Synthesised** natural sounds (nothing recorded), for intros, breaks and dark atmospheres. Choose a texture, **Listen**, then **Generate**: the texture becomes an **audio block at the playhead**, on a free track, saved with the project.
 
-- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead).
+- **Texture**: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead). **Surf**: waves on a shore, with their **Wave period** (4 to 20 s, a little irregular), **Strength** (the wave breaks louder and brighter), **Pebbles** (the backwash rolling the pebbles) and the **Distance**. **Wind** has a **Foliage** setting: leaves rustling with the gusts (0 = the wind as before).
 - **Seed**: the same seed and settings always give the same sound (two renders are identical); the dice draws another one.
 - **Duration** (1 to 60 s), **Density** (how many events: bubbles, drops, creaks, cries, insects; pace of the breathing), **Pitch** (−12 to +12 semitones: breathing at −7 turns monstrous), **Distance** (moving away: fewer highs, quieter, more room; cries are always a little far away).
+
+## Granular cloud
+
+The **Granular cloud** window (Tools group) turns a sound into a cloud of short grains: a pad, a take, a rendered block. **Source**: the selected audio block (right-click › **Granular cloud…** opens the window on it), or a pad of the played bank. **Listen**, then **Generate**: an **audio block** at the playhead, on a free track.
+
+- **Grain size** (10 to 500 ms) and **Density** (1 to 200 grains per second).
+- **Position** in the sound where the grains are taken, **Drift** (how far the position travels through the sound over the cloud, forwards or backwards; it loops) and **Position spread**.
+- **Pitch** (−24 to +24 semitones) and **Pitch spread** (± semitones, drawn for each grain); **Direction**: forwards, backwards, both.
+- **Stereo width**, **Length** (1 to 16 bars, at the tempo of the playhead) and **Seed**: the same seed and settings always give the same cloud.
+
+The block keeps its settings and its original sound: select it, the window shows its settings; change them and **Apply to the block** to compute it again. The original sound stays in the project.
 
 ## Build-up designer
 
@@ -142,6 +153,8 @@ The **Build-up designer** window (Tools group) makes the build-up before a drop.
   - **Noise riser**: filtered noise rising, with its **level**;
   - **Uplifter**: three detuned saws rising by 12, 24 or 36 semitones, the filter opening;
   - **Snare roll**: it starts in quarter, eighth or sixteenth notes and gets tighter every quarter of the build-up up to 32nd notes, with a crescendo and a **pitch rise** (0 to 12 semitones);
+  - **Hi-hats**: the same tightening from quarter notes to 32nd notes, with a crescendo, their **Opening** (from closed, 30 ms, to open, 0.4 s; each hit cuts the previous one) and **Volume**;
+  - **Reverse cymbal**: a cymbal played backwards over 1, 2, 4 or 8 beats, rising up to the drop and stopping right on it (it goes through the silence before the drop);
   - **Kick roll**: the same roll with the kick of the kick designer;
   - **Rising filter on the other tracks**: a "High-pass rise" effect block on each track playing during the build-up.
 - **On the drop**: **Sub drop** (a sine falling from 90 to 30 Hz over 2, 4 or 8 beats, with its **drive**) and **Impact** (a thud and a falling noise).

@@ -208,6 +208,7 @@ Le bouton **Expert** remplace les 12 potentiomètres par les trois couches du ki
 - **Queue** : **Queue** (niveau), les réglages de queue et de distorsion du mode simple, et :
   - **Séparation**, **Drive haut**, **Forme haut** : la saturation en deux bandes. Sous **Séparation** (60 à 900 Hz), le grave de la queue garde **Drive** et **Forme** ; au-dessus, le haut a sa quantité et sa forme : un corps *lampe* sous un grain *replié*, par exemple. **—** (tout à gauche) = une seule saturation pour toute la queue, comme avant ;
   - **Deboom** : retire le grave de la queue sous la fréquence choisie, pour laisser la place à la basse ou à un sub à part ;
+  - **Peigne**, **Hauteur peigne**, **Réinjection peigne** : un filtre en peigne sur la queue (un délai court réinjecté en lui-même) qui la fait sonner comme du métal. **Peigne** est son dosage (**—** tout à gauche = coupé, la queue inchangée), **Hauteur peigne** sa hauteur à partir de la note de la queue (−12 à +24 demi-tons), **Réinjection peigne** la durée de sa résonance (−95 à +95 %, en négatif le son devient creux) ;
   - **Départ queue** : la queue entre en fondu, le clic et le corps font seuls l'attaque.
 
 ### Note de la queue et mélodie de kick

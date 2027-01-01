@@ -1,7 +1,7 @@
 // Fenêtre Designer de montée (js/buildup.js) : la montée avant un drop, qui tombe sur la mesure de la tête de lecture.
 // Écouter joue les éléments mélangés ; Générer pose chaque élément en bloc audio sur une piste libre, et ajoute
 // (au choix) un filtre qui monte et un silence juste avant le drop sur les pistes qui jouent pendant la montée.
-import { BU_BARS, BU_GAPS, BU_ROLL_FROM, BU_SUB_LENS, buildupParts } from '../buildup.js';
+import { BU_BARS, BU_GAPS, BU_REV_LENS, BU_ROLL_FROM, BU_SUB_LENS, buildupParts } from '../buildup.js';
 import { t } from '../i18n.js';
 import { renderKick as synthKick } from '../kickdesign.js';
 import { catColor } from '../library.js';
@@ -140,6 +140,8 @@ export function buildBuildup() {
       row(check('noise'), range('noiseLevel', 0, 1, 0.01)),
       row(check('tone'), field(t('bu.toneRange'), sel('toneRange', [[12, '+12'], [24, '+24'], [36, '+36']]))),
       row(check('snare'), field(t('bu.snareFrom'), sel('snareFrom', BU_ROLL_FROM.map(n => [n, t(`bu.from.${n}`)]))), range('snarePitch', 0, 12, 1)),
+      row(check('hats'), range('hatsOpen', 0, 1, 0.01), range('hatsLevel', 0, 1, 0.01)),
+      row(check('revcym'), field(t('bu.revLen'), sel('revLen', BU_REV_LENS.map(n => [n, t('bu.beats', { n })])))),
       row(check('kickroll'), check('filter'))),
     el('div', { className: 'bu-group' }, el('b', { textContent: t('bu.dropGroup') }),
       row(check('sub'), field(t('bu.subLen'), sel('subLen', BU_SUB_LENS.map(n => [n, t('bu.beats', { n })]))), range('subDrive', 0, 1, 0.01)),

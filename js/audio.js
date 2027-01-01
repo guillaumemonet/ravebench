@@ -6,7 +6,7 @@ import { CLIP_PARAMS, OTT_PARAMS, STEREO_PARAMS, buildClipper, buildOtt, buildSt
 import { rng } from './rng.js';
 import { stringBuffer, STRING_KINDS, VARIANTS } from './guitar.js';
 import { buildAmp } from './amp.js';
-import { loadDuckWorklet } from './mixer.js';
+import { loadDuckWorklet, loadFxWorklet } from './mixer.js';
 import { loadGlitchWorklet } from './trackfx.js';
 
 const MASTER_WORKLET = 'js/master-worklet.js?v=2';
@@ -382,6 +382,7 @@ export class Engine {
   async initMaster() {
     try { await loadOttWorklet(this.ctx); } catch (err) { console.warn('Compression multibande indisponible', err); }
     try { await loadDuckWorklet(this.ctx); } catch (err) { console.warn('Baisse par une autre piste indisponible', err); }
+    try { await loadFxWorklet(this.ctx); } catch (err) { console.warn('Transitoires, peigne et shimmer indisponibles', err); }
     try { await loadGlitchWorklet(this.ctx); } catch (err) { console.warn('Bloc glitch indisponible', err); }
     try {
       await this.ctx.audioWorklet.addModule(MASTER_WORKLET);

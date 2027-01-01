@@ -1,15 +1,20 @@
 // Générateur de textures organiques (synthèse, rien d'enregistré) : bulles de boue, eau qu'on remue, gouttes, souffle
 // monstrueux, bois qui grince, cris d'animaux lointains, insectes ; et pour l'horreur (js/foley.js) : os qui craquent,
-// os qui frottent, terre qui tombe sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge. Tout vient de la graine : deux rendus des mêmes
+// os qui frottent, terre qui tombe sur un cercueil, pierre qui racle, chaînes, vent (avec ou sans feuillage), tonnerre lointain, gorge ; ressac
+// (vagues sur une côte de galets). Tout vient de la graine : deux rendus des mêmes
 // réglages sont identiques. Le résultat devient un bloc audio sur la timeline (js/app/texture-ui.js).
 import { SCENES, laughScene, stepsScene } from './foley.js';
 import { rng } from './rng.js';
 
 // Les nouvelles sortes s'ajoutent à la fin : la graine d'une texture dépend du rang de sa sorte.
-export const TEXTURE_KINDS = ['mud', 'water', 'drops', 'breath', 'wood', 'cries', 'insects', 'bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat', 'laugh', 'steps'];
-// Réglages : graine, durée (s), densité (0-1), hauteur (demi-tons), distance (0 = tout près, 1 = au loin).
-export const TEXTURE_RANGES = { dur: [1, 60, 0.5], density: [0, 1, 0.01], pitch: [-12, 12, 1], distance: [0, 1, 0.01] };
-export const textureDefaults = () => ({ kind: 'mud', seed: 1, dur: 8, density: 0.5, pitch: 0, distance: 0.3 });
+export const TEXTURE_KINDS = ['mud', 'water', 'drops', 'breath', 'wood', 'cries', 'insects', 'bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat', 'laugh', 'steps', 'surf'];
+// Réglages : graine, durée (s), densité (0-1), hauteur (demi-tons), distance (0 = tout près, 1 = au loin) ; ressac :
+// période des vagues (s), force, galets (0-1) ; vent : feuillage (0 = aucun, le vent d'avant).
+export const TEXTURE_RANGES = { dur: [1, 60, 0.5], density: [0, 1, 0.01], pitch: [-12, 12, 1], distance: [0, 1, 0.01],
+  period: [4, 20, 0.5], force: [0, 1, 0.01], pebbles: [0, 1, 0.01], foliage: [0, 1, 0.01] };
+// Réglages propres à certaines sortes (les autres ne les montrent pas).
+export const TEXTURE_ONLY = { period: ['surf'], force: ['surf'], pebbles: ['surf'], foliage: ['wind'], density: TEXTURE_KINDS.filter(k => k !== 'surf') };
+export const textureDefaults = () => ({ kind: 'mud', seed: 1, dur: 8, density: 0.5, pitch: 0, distance: 0.3, period: 9, force: 0.6, pebbles: 0.4, foliage: 0 });
 
 export function mergeTexture(saved) {
   const d = textureDefaults();
@@ -201,6 +206,59 @@ const KINDS = {
 
 // Scènes d'horreur (js/foley.js) : mêmes réglages (densité, hauteur ; la distance et la durée viennent ensuite).
 for (const kind of ['bones', 'grind', 'dirt', 'stone', 'chains', 'wind', 'thunder', 'throat']) KINDS[kind] = (r, sr, s, L, R, k) => SCENES[kind](r, sr, L, R, s.density, k);
+// Vent dans le feuillage : des feuilles qui bruissent avec les bourrasques (mêmes bourrasques que le vent), par
+// frémissements rapides ; tirées d'une autre suite de la graine : le vent lui-même ne change pas.
+const windPlain = KINDS.wind;
+KINDS.wind = (r, sr, s, L, R, k) => {
+  windPlain(r, sr, s, L, R, k);
+  if (!(s.foliage > 0)) return;
+  const q = rng(s.seed * 104723 + 17), TAU = 2 * Math.PI;
+  [L, R].forEach((o, c) => {
+    const ph = c ? 1.7 : 0, a = biquad('bp', 3800 * k, 0.9, sr), b = biquad('hp', 1800, 0.7, sr);
+    let fl = 0, target = 0, next = 0;
+    for (let i = 0; i < o.length; i++) {
+      const t = i / sr, gust = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(TAU * 0.07 * t + ph) * Math.sin(TAU * 0.031 * t + 0.6)) ** 1.6;
+      if (i >= next) { target = q() ** 2; next = i + Math.round(sr * (0.03 + 0.09 * q())); }   // frémissements
+      fl += (target - fl) * 0.004;
+      o[i] += run(b, run(a, q() * 2 - 1)) * gust * gust * (0.3 + 0.7 * fl) * s.foliage * 0.9;
+    }
+  });
+};
+// Ressac : des vagues toutes les `period` s (un peu irrégulières) : la houle qui gonfle (grondement grave), la vague qui
+// se brise (souffle large, plus clair et plus fort avec la force), l'écume qui s'étale, puis le retrait qui roule les
+// galets (petits chocs secs de plus en plus serrés).
+KINDS.surf = (r, sr, s, L, R, k) => {
+  const dur = L.length / sr, F = s.force;
+  for (let t0 = -s.period * r() * 0.6; t0 < dur; t0 += s.period * (0.8 + 0.4 * r())) {
+    const crash = t0 + s.period * (0.3 + 0.15 * r()), len = s.period * 1.2, n = Math.round(len * sr), pan = r() * 0.6 - 0.3;
+    const swellL = new Float32Array(n), body = new Float32Array(n), wash = new Float32Array(n);
+    const lo = biquad('lp', 180 * k, 0.7, sr), lo2 = biquad('lp', 180 * k, 0.7, sr), hs = biquad('hp', 900, 0.7, sr);
+    let cut = biquad('lp', 5000, 0.7, sr);
+    const tc = crash - t0;
+    for (let i = 0; i < n; i++) {
+      const u = i / sr, x = r() * 2 - 1;
+      const sw = Math.min(1, u / tc) ** 2 * (u < tc ? 1 : Math.exp(-(u - tc) / 1.2));
+      swellL[i] = run(lo2, run(lo, x)) * sw * (1.5 + 2.5 * F);
+      if (i % 256 === 0 && u > tc) cut = Object.assign(biquad('lp', (1500 + 7000 * F) * Math.exp(-(u - tc) / 1.5) * k + 400, 0.7, sr), { x1: cut.x1, x2: cut.x2, y1: cut.y1, y2: cut.y2 });
+      const br = u < tc ? 0 : Math.min(1, (u - tc) / (0.08 + 0.2 * (1 - F))) * Math.exp(-(u - tc) / (0.9 + 0.6 * F));
+      body[i] = u < tc ? 0 : run(cut, x) * br * (0.4 + 0.9 * F);
+      const wsh = u < tc ? 0 : Math.min(1, (u - tc) / 0.6) * Math.exp(-(u - tc) / (len * 0.35));
+      wash[i] = run(hs, x) * wsh * 0.25 * (0.3 + 0.7 * F);
+    }
+    place(L, R, swellL, Math.round(t0 * sr), 0, 1);
+    place(L, R, body, Math.round(t0 * sr), pan - 0.35, 0.8); place(L, R, body, Math.round(t0 * sr), pan + 0.35, 0.8);
+    place(L, R, wash, Math.round(t0 * sr), -pan, 1);
+    // Galets roulés par le retrait : chocs brefs (deux résonances aiguës), de plus en plus serrés puis qui s'arrêtent.
+    if (s.pebbles > 0) {
+      const from = crash + 0.8, to = crash + len * 0.75, rate = 20 + 160 * s.pebbles;
+      for (let t = from; t < to; t += -Math.log(1 - r()) / (rate * Math.sin(Math.PI * (t - from) / (to - from)) ** 2 + 1)) {
+        const m = Math.round(sr * 0.012), c = new Float32Array(m), f1 = (2200 + 3800 * r()) * k, f2 = f1 * (1.4 + 0.5 * r());
+        for (let i = 0; i < m; i++) { const u = i / sr, e = Math.exp(-u / 0.0022); c[i] = (Math.sin(2 * Math.PI * f1 * u) + 0.6 * Math.sin(2 * Math.PI * f2 * u)) * e; }
+        place(L, R, c, Math.round(t * sr), r() * 1.6 - 0.8, (0.1 + 0.25 * r()) * (0.4 + 0.6 * s.pebbles));
+      }
+    }
+  }
+};
 // Petites créatures : ricanements ; petits pas calés sur le tempo (120 BPM si la fenêtre n'en donne pas).
 KINDS.laugh = (r, sr, s, L, R, k) => laughScene(r, sr, L, R, s.density, k);
 KINDS.steps = (r, sr, s, L, R, k) => stepsScene(r, sr, L, R, s.density, k, 60 / (s.bpm ?? 120));

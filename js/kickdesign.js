@@ -7,6 +7,7 @@
 // valeur neutre par défaut : un kick fait en mode simple sonne pareil dans les deux modes.
 import { t } from './i18n.js';
 import { distCurve, SHAPES, shapeIndex } from './drummachine.js';
+import { loadFxWorklet } from './mixer.js';
 
 const expMap = (lo, hi) => p => lo * Math.pow(hi / lo, p);
 const ms = v => (v < 1 ? `${Math.round(v * 1000)} ms` : `${v.toFixed(2)} s`);
@@ -47,6 +48,11 @@ const PARAMS = {
   split: { def: 0, val: p => (p < 0.01 ? 0 : 60 * Math.pow(15, p)), fmt: v => (v ? `${Math.round(v)} Hz` : '—') },
   topDrive: { def: 0.5, val: p => p, fmt: pct },
   topShape: { def: 0.75, steps: SHAPES.length, val: p => shapeIndex(p), fmt: v => t('tr.shapes')[v] },
+  // Peigne dans la queue (grain métallique, caverneux) : accordé sur la note de la queue (± demi-tons), réinjection.
+  // Peigne à zéro : rien n'est branché (kicks d'avant inchangés).
+  comb: { def: 0, val: p => p, fmt: v => (v ? pct(v) : '—') },
+  combTune: { def: 1 / 3, steps: 37, val: p => Math.round(-12 + p * 36), fmt: v => `${v > 0 ? '+' : ''}${v} ${t('fmt.semitones')}` },
+  combFb: { def: 0.85, val: p => -0.95 + p * 1.9, fmt: v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%` },
   // Sens : 0 = normal, 1 = inversé (tout le kick à l'envers), 2 = queue inversée (reverse kick : la queue à l'envers
   // qui monte, puis l'impact). Un bouton à trois positions, pas un potentiomètre.
   rev: { def: 0, steps: 3, val: p => Math.round(p * 2), fmt: v => t(`kick.rev.${v}`) },
@@ -57,7 +63,7 @@ export const KICK_SIMPLE = ['tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 
 export const KICK_LAYERS = {
   click: ['click', 'clickTone', 'clickDecay', 'top', 'topPitch'],
   body: ['body', 'bodyPitch', 'bodySweep', 'bodyDecay', 'bodyDrive'],
-  tail: ['tail', 'tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 'drive', 'shape', 'split', 'topDrive', 'topShape', 'tone', 'bite', 'deboom', 'tailDelay'],
+  tail: ['tail', 'tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 'drive', 'shape', 'split', 'topDrive', 'topShape', 'tone', 'bite', 'deboom', 'tailDelay', 'comb', 'combTune', 'combFb'],
 };
 // Note de la queue (MIDI) réglée par le potentiomètre « Note ».
 export const kickTailNote = positions => KICK_BASE_NOTE + kickValue('tune', positions.tune ?? PARAMS.tune.def);
@@ -226,6 +232,13 @@ async function renderKickRaw(positions, sampleRate, note, only = null) {
       env.connect(hi[0]).connect(hi[1]).connect(topPre).connect(topSh).connect(formant);
       node = formant.connect(lp);
     } else node = env.connect(pre).connect(shaper).connect(formant).connect(lp);
+    if (v('comb') > 0) {   // peigne accordé sur la note de la queue
+      await loadFxWorklet(ctx);
+      const comb = new AudioWorkletNode(ctx, 'gk-comb', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      const set = (k, x) => { comb.parameters.get(k).value = x; };
+      set('freq', Math.min(2000, Math.max(30, f0 * 2 ** (v('combTune') / 12)))); set('fb', v('combFb')); set('damp', 0.3); set('mix', v('comb'));
+      node = node.connect(comb);
+    }
     if (v('deboom') > 0) {   // deboom : passe-haut raide (deux fois deux pôles) sous la queue
       for (let k = 0; k < 2; k++) {
         const f = ctx.createBiquadFilter();

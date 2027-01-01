@@ -1,11 +1,15 @@
 // Rack d'effets d'insert (voies du mixeur, pistes de la timeline) : liste des effets avec leurs réglages,
 // menu pour en ajouter, bouton pour en retirer.
 import { t } from '../i18n.js';
-import { DUCK_BUS, FX_LOG, FX_TYPES, GATE_DIVS, PEQ_OFF, fxParamLabel, newFx, peqResponse } from '../mixer.js';
+import { DUCK_BUS, FX_LOG, FX_TYPES, GATE_DIVS, LFO_BARS, PEQ_OFF, ROOMS, SHIMMER_INTERVALS, fxParamLabel, newFx, peqResponse } from '../mixer.js';
 import { BUS_COUNT } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
 import { engine, state } from './core.js';
 import { save } from './save.js';
+import { guessCat } from '../library.js';
+import * as store from '../storage.js';
+import { decodeAudio } from '../decode.js';
+import { bufferCache } from './sounds.js';
 
 export const fxOptions = (exclude = []) => Object.keys(FX_TYPES).filter(k => !exclude.includes(k)).map(k => `<option value="${k}">${t(`fx.${k}`)}</option>`).join('');
 
@@ -16,12 +20,44 @@ const BUS_LETTERS = 'ABCDEFGH';
 function choicesOf(type, key, owner) {
   if (type === 'reverb' && key === 'gate') return [[0, t('fx.reverb.gateOff')], [1, t('fx.reverb.gateOn')]];
   if (type === 'reverb' && key === 'sync') return GATE_DIVS.map((_, k) => [k, t(`fx.reverb.sync.${k}`)]);
+  if (type === 'reverb' && key === 'shInt') return SHIMMER_INTERVALS.map((n, k) => [k, t(`fx.reverb.int.${n}`)]);
+  if (type === 'reverb' && key === 'room') return [...ROOMS.map((_, k) => [k, fxParamLabel('reverb', 'room', k)]), [ROOMS.length, t('fx.reverb.roomIr')]];
+  if (type === 'echo' && key === 'ping') return [[0, t('fx.echo.pingOff')], [1, t('fx.echo.pingOn')]];
+  if (type === 'formant' && key === 'mouth') return t('fx.formant.mouths').map((l, k) => [k, l]);
+  if ((type === 'notch' || type === 'formant') && key === 'rate') return LFO_BARS.map((b, k) => [k, fxParamLabel(type, 'rate', k)]);
+  if (type === 'comb' && key === 'follow') return [[0, t('fx.comb.followOff')], [1, t('fx.comb.followOn')]];
+  if ((type === 'duck' || type === 'trans') && key === 'band') return [[0, t('fx.duck.bandOff')], [1, t('fx.duck.bandOn')]];
   if (type !== 'duck') return null;
-  if (key === 'band') return [[0, t('fx.duck.bandOff')], [1, t('fx.duck.bandOn')]];
   if (key !== 'src') return null;
   const tracks = state.tl.tracks.map((tr, i) => [i, tr.name || t('tl.track', { n: i + 1 })]).filter(([i]) => i !== owner?.track);
   const buses = Array.from({ length: BUS_COUNT }, (_, b) => [DUCK_BUS + b, `${t('fx.duck.bus')} ${BUS_LETTERS[b]}${state.tl.buses[b]?.name ? ` · ${state.tl.buses[b].name}` : ''}`]).filter(([k]) => k !== DUCK_BUS + (owner?.bus ?? -9));
   return [[-1, t('fx.duck.none')], ...tracks, ...buses];
+}
+
+// Réverbe à réponse chargée : bouton pour choisir un WAV (gardé comme son de l'utilisateur, il est sauvé avec le projet).
+function irRow(fx, changed) {
+  const row = document.createElement('div');
+  row.className = 'fx-param fx-ir';
+  row.title = t('fx.reverb.irTitle');
+  row.innerHTML = `<button type="button" data-icon="folder"></button><em></em><input type="file" accept="audio/*,.wav" hidden>`;
+  const [btn, em, inp] = row.children;
+  btn.textContent = t('fx.reverb.irLoad');
+  em.textContent = fx.p.irName || t('fx.reverb.irNone');
+  btn.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', async () => {
+    const file = inp.files?.[0];
+    if (!file) return;
+    const data = await file.arrayBuffer();
+    let buffer;
+    try { buffer = await decodeAudio(engine.ctx, data.slice(0)); } catch { alert(t('editor.unreadable', { name: file.name })); return; }
+    const sampleId = `user:${crypto.randomUUID()}`, name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
+    await store.saveSample(sampleId, { name, data });
+    bufferCache.set(sampleId, buffer);
+    state.userSounds.push({ sampleId, name, cat: guessCat(name) });
+    fx.p.ir = sampleId; fx.p.irName = name;
+    changed();
+  });
+  return row;
 }
 
 /**
@@ -41,7 +77,8 @@ export function renderInsertRack(box, add, list, o) {
     item.innerHTML = `<div class="fx-head"><b>${t(`fx.${fx.type}`)}</b><button class="fx-del" title="${t('mix.removeFx')}">✕</button></div>`;
     if (fx.type === 'peq') peqEditor(item, fx, k, o);
     else for (const [key, [min, max, step]] of Object.entries(FX_TYPES[fx.type])) {
-      if (fx.type === 'duck' && (key === 'lo' || key === 'hi') && !fx.p.band) continue;   // plage : seulement avec une bande
+      if ((fx.type === 'duck' || fx.type === 'trans') && (key === 'lo' || key === 'hi') && !fx.p.band) continue;   // plage : seulement avec une bande
+      if ((fx.type === 'notch' || fx.type === 'formant') && key === 'lfo' && !fx.p.rate) continue;   // balayage : seulement avec un LFO
       // Réverbe : réglages de la coupure seulement avec le gate ; la durée en ms seulement hors fraction de temps.
       if (fx.type === 'reverb' && ((['sync', 'hold', 'close'].includes(key) && !fx.p.gate) || (key === 'hold' && fx.p.sync))) continue;
       const row = document.createElement('label');
@@ -51,6 +88,7 @@ export function renderInsertRack(box, add, list, o) {
         row.innerHTML = `<span>${paramLabel(fx.type, key)}</span><select>${choices.map(([v, l]) => `<option value="${v}"${v === fx.p[key] ? ' selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
         row.querySelector('select').addEventListener('change', e => { fx.p[key] = +e.target.value; o.update(k); renderInsertRack(box, add, list, o); save(); });
         item.appendChild(row);
+        if (fx.type === 'reverb' && key === 'room' && fx.p.room === ROOMS.length) item.appendChild(irRow(fx, () => { o.update(k); renderInsertRack(box, add, list, o); save(); }));
         continue;
       }
       const log = FX_LOG[fx.type]?.has(key);

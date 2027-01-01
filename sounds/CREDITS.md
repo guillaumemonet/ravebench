@@ -11,6 +11,7 @@ The Anthem banks (sounds/anthem-*) were made with the free and open-source synth
 The War drums bank (sounds/war-drums) is fully synthesised by tools/war_drums.py (no external samples).
 The Tomb bank (sounds/tomb) is fully synthesised by tools/tomb_kit.mjs with js/foley.js (no external samples).
 The Bagad bank (sounds/bagad) is fully synthesised by tools/bagad_kit.mjs (no external samples).
+The Forge bank (sounds/forge) is fully synthesised by tools/forge_kit.mjs (modal synthesis, no external samples).
 
 The Early hardcore bank (sounds/early-hardcore) is fully synthesised (no external samples) and was processed (distortion, reverb, levels) outside this repository.
 

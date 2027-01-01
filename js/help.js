@@ -127,6 +127,7 @@ export const HELP = {
         <li><b>Grid</b> from 1/4 to 1/32 (and triplets); <b>Quantize</b> snaps the start and end of the notes. Rows of the F minor scale (the key of the banks) are tinted.</li>
         <li><b>Length</b> −/+: length of the pattern. The block repeats it over its whole length on the timeline (drag its right edge there). Notes drawn after the end lengthen the pattern.</li>
         <li><b>Sound</b>: a synth preset of its own, or the sound currently played on the keyboard (a block imported from a tracker module plays <b>Module samples (pads)</b>). <b>Merge</b> gathers the neighbouring note blocks of the track (same sound) into this one.</li>
+        <li><b>Play the sound to the end</b> (right-click the block on the timeline, block played by a sampled sound): each note plays its sound to its end instead of stopping with the note (short percussion notes, bells). Off by default.</li>
         <li><b>Step input</b>: the notes you play on the APC keyboard (or the computer keyboard) go in at the cursor (chords too), which moves on by one grid step.</li>
       </ul>`,
     curve: `
@@ -149,7 +150,7 @@ export const HELP = {
         <li><b>Attack</b>: <b>Click</b> (noise) and <b>Attack</b> (short punchy layer).</li>
         <li><b>Auto-listen</b> plays the kick each time you release a knob. The waveform and the length are shown below the knobs.</li>
         <li><b>Send to…</b> puts it on the pad of your choice (any bank), <b>→ Library</b> adds it to the library (My Sounds › Kicks) (drag it onto the timeline; right-click it there to load it elsewhere or remove it), <b>⤓ WAV</b> downloads it.</li>
-        <li><b>Expert</b>: the kick in three layers set apart, each in its color on the waveform, <b>Solo</b> to hear one alone. <b>Click</b> (noise and attack blip), <b>Body</b> (a clean sine diving an octave under the tail: the punch; off in the factory kicks), <b>Tail</b> (tuned and distorted) with <b>Split</b> (saturation in two bands: <b>Top drive</b> and <b>Top shape</b> for the top), <b>Deboom</b> (cuts the low end of the tail) and <b>Tail start</b> (the tail fades in). The expert settings are neutral by default: switching modes doesn't change the sound.</li>
+        <li><b>Expert</b>: the kick in three layers set apart, each in its color on the waveform, <b>Solo</b> to hear one alone. <b>Click</b> (noise and attack blip), <b>Body</b> (a clean sine diving an octave under the tail: the punch; off in the factory kicks), <b>Tail</b> (tuned and distorted) with <b>Split</b> (saturation in two bands: <b>Top drive</b> and <b>Top shape</b> for the top), <b>Deboom</b> (cuts the low end of the tail), <b>Comb</b> (the tail rings like metal, at a pitch from its note) and <b>Tail start</b> (the tail fades in). The expert settings are neutral by default: switching modes doesn't change the sound.</li>
         <li>The tail note is shown above the knobs. <b>Tune to the key</b> tunes it to the first chord of the Generator.</li>
         <li><b>Kick melody</b> lays a note block played by this kick (one per beat, on the Generator chords if any) and opens it in the piano roll: each note retunes the tail, each kick cuts the previous one. In the piano roll, the sound <b>Kick of the designer</b> gives a block the current kick.</li>
       </ul>`,
@@ -232,6 +233,14 @@ export const HELP = {
         <li><b>Texture</b>: mud bubbles, stirred water, drops, monstrous breathing, creaking wood, distant animal cries, insects. For horror: cracking bones, grinding bones, earth on a coffin, scraping stone, chains, wind, distant thunder, throat (growls, choking). Little creatures: cackles (laughers, more of them with the density; the pitch sets the size, from a man to an imp) and little steps (a crowd of feet on the eighth notes of the song's tempo at the playhead).</li>
         <li><b>Seed</b>: the same seed and settings always give the same sound; the dice draws another one.</li>
         <li><b>Duration</b> (1 to 60 s), <b>Density</b> (how many events), <b>Pitch</b> (−12 to +12 semitones), <b>Distance</b> (duller, quieter and more room as it moves away).</li>
+        <li><b>Surf</b>: waves on a shore: <b>Wave period</b> (4 to 20 s), <b>Strength</b>, <b>Pebbles</b> rolled by the backwash. <b>Wind</b>: <b>Foliage</b> adds leaves rustling with the gusts.</li>
+      </ul>`,
+    grain: `
+      <p>Turns a sound into a cloud of short grains. <b>Source</b>: the selected audio block (right-click › <b>Granular cloud…</b>) or a pad of the played bank. <b>Listen</b>, then <b>Generate</b>: an audio block at the playhead, on a free track.</p>
+      <ul>
+        <li><b>Grain size</b> (10 to 500 ms), <b>Density</b> (grains per second), <b>Position</b> in the sound, <b>Drift</b> (how far it travels through the sound), <b>Position spread</b>.</li>
+        <li><b>Pitch</b> and <b>Pitch spread</b>, <b>Direction</b> (forwards, backwards, both), <b>Stereo width</b>, <b>Length</b> in bars, <b>Seed</b> (same seed, same cloud).</li>
+        <li>The block keeps its settings and its original sound: select it, change the settings, <b>Apply to the block</b>.</li>
       </ul>`,
     tune: `
       <p>Puts a recorded voice in tune: an audio block of the timeline (a take recorded with REC, an imported sound, a rendered voice).</p>
@@ -250,7 +259,7 @@ export const HELP = {
         <li><b>List</b>: click a bank to show it (its number is lit when it is the played bank). A bank takes the name of its library bank until you give it your own.</li>
         <li><b>Drag a pad</b> onto another pad to swap them (<b>Alt</b> = copy), or onto a bank of the list to move it there (first free pad).</li>
         <li><b>Click</b> a pad to listen to it; <b>right-click</b>: listen, name, colour, open in the pad editor, empty.</li>
-        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open); <b>Load a library bank…</b> puts all the pads of a library bank (such as <b>War drums</b>) into this bank (<b>War drums</b>, <b>Tomb</b>: horror hits).</li>
+        <li><b>Play</b> makes it the played bank; <b>Duplicate</b> copies it into the first empty bank; <b>Clear</b>, <b>Export</b>, <b>Import</b> (bank files .ravebench; old .apckit files still open); <b>Load a library bank…</b> puts all the pads of a library bank (such as <b>War drums</b>) into this bank (<b>War drums</b>, <b>Tomb</b>: horror hits, <b>Forge</b>: anvils, sheet metal, chain, church bells that play in tune as notes).</li>
         <li>Everything is undone with Ctrl+Z. To put a timeline block on a pad: right-click the block › <b>Send to…</b>.</li>
       </ul>`,
     start: `
@@ -265,7 +274,7 @@ export const HELP = {
       <p>Makes the build-up before a drop. Put the playhead on the drop bar, choose the elements, <b>Listen</b>, then <b>Generate</b>.</p>
       <ul>
         <li><b>Length</b> (2 to 16 bars) and <b>Silence before the drop</b> (half a beat to 2 beats: the tracks playing are cut just before the drop).</li>
-        <li><b>Build-up</b>: noise riser, uplifter (saws rising by 12 to 36 semitones), snare roll getting tighter up to 32nd notes (with crescendo and pitch rise), kick roll with the kick of the designer, rising filter on the tracks that play.</li>
+        <li><b>Build-up</b>: noise riser, uplifter (saws rising by 12 to 36 semitones), snare roll getting tighter up to 32nd notes (with crescendo and pitch rise), <b>hi-hats</b> getting denser the same way (opening, volume), a <b>reverse cymbal</b> of 1 to 8 beats ending right on the drop, kick roll with the kick of the designer, rising filter on the tracks that play.</li>
         <li><b>On the drop</b>: sub drop (sine falling from 90 to 30 Hz) and impact.</li>
         <li>Each element becomes an audio block on a free track (saved with the project), easy to mix or delete. Ctrl+Z undoes it.</li>
       </ul>`,
@@ -328,7 +337,7 @@ export const HELP = {
     mix: `
       <p>One channel per tool (Pads, Synth, TR-909, Timeline), then the master.</p>
       <ul>
-        <li>Each channel: insert effects (<b>+ FX</b>, up to 4: distortion, <b>multiband distortion</b> (3 bands, a shape, amount and level each), filter, compressor, reverb (with <b>Gate</b>: cut short after a length in ms or a fraction of a beat), EQ, parametric EQ (curve, spectrum, low and high cut, 4 bands), ducking by another track (on timeline tracks and buses), multiband, clipper, stereo, guitar amp), reverb and delay sends, pan, fader, <b>M</b>ute, <b>S</b>olo, meter. Double-click = reset.</li>
+        <li>Each channel: insert effects (<b>+ FX</b>, up to 4: distortion (with <b>Mix</b> for parallel distortion and <b>Asymmetry</b>), <b>multiband distortion</b> (3 bands, a shape, amount and level each), filter, compressor, reverb (with <b>Gate</b>: cut short after a length in ms or a fraction of a beat, and <b>Shimmer</b>: the tail shifted an octave or a fifth and fed back, size up to 10 s; <b>Place</b>: hall, dolmen, cave, nave, plate, or a loaded WAV response), <b>transients</b> (attack and body, in dB, on the whole sound or a band), <b>comb</b> (rings at a pitch or follows the notes played), EQ, <b>moving notch</b> (down to −60 dB, LFO in bars), <b>formants</b> (vowels A E I O U, mouth, LFO), <b>short echo</b> (10 to 500 ms, ping-pong), parametric EQ (curve, spectrum, low and high cut, 4 bands), ducking by another track (on timeline tracks and buses), multiband, clipper, stereo, guitar amp), reverb and delay sends, pan, fader, <b>M</b>ute, <b>S</b>olo, meter. Double-click = reset.</li>
         <li><b>Delay / Reverb steps back while playing</b> (under the global effect knobs): the return goes down while what is sent to it plays and comes back in the gaps.</li>
         <li><b>Master chain</b>: <b>stereo</b> (bass in mono below <b>Mono below</b>, 120 Hz by default; <b>Width</b> of the rest, 0 % = mono, 200 % = wider) → compressor → <b>multiband</b> (OTT-style compression in 3 bands: quiet parts come up, loud parts are held; <b>Depth</b> 0 = untouched, <b>Time</b> scales attack and release, <b>Up</b> / <b>Down</b> dose each direction) → <b>clipper</b> (shaves the peaks at the <b>ceiling</b>; <b>drive</b> pushes into it, <b>softness</b> rounds the corner) → limiter, then the LUFS loudness and the <b>phase</b> correlation (below 0, in red: parts of the sound cancel out in mono). Stereo, multiband and clipper are off by default.</li>
         <li><b>Sidechain</b> (top): every kick ducks the synth and the melodic sounds (bass, pads, leads, keys, voices), which come back up smoothly. Triggered by <b>the kicks</b> (909, kick pads and blocks, kicks of the Ravebench loops) or on <b>every beat</b> (for other loops). Depth, release, targets; the meter shows the ducking.</li>
@@ -480,6 +489,7 @@ export const HELP = {
         <li><b>Grille</b> de 1/4 à 1/32 (et triolets) ; <b>Quantifier</b> cale le début et la fin des notes. Les lignes de la gamme de fa mineur (la tonalité des banques) sont teintées.</li>
         <li><b>Longueur</b> −/+ : longueur du motif. Le bloc le répète sur toute sa longueur dans la timeline (tirer son bord droit). Des notes posées après la fin allongent le motif.</li>
         <li><b>Son</b> : un preset du synthé rien qu'à lui, ou le son joué en ce moment au clavier (un bloc importé d'un module de tracker joue les <b>Samples du module (pads)</b>). <b>Regrouper</b> rassemble dans ce bloc les blocs de notes voisins de la piste (même son).</li>
+        <li><b>Jouer le son jusqu'au bout</b> (clic droit sur le bloc dans la timeline, bloc joué par un son échantillonné) : chaque note joue son son jusqu'à la fin au lieu de s'arrêter avec la note (notes de percussion courtes, cloches). Éteint par défaut.</li>
         <li><b>Pas à pas</b> : les notes jouées au clavier de l'APC (ou de l'ordinateur) sont posées au curseur (accords compris), qui avance d'une case.</li>
       </ul>`,
     curve: `
@@ -502,7 +512,7 @@ export const HELP = {
         <li><b>Attaque</b> : <b>Clic</b> (bruit) et <b>Attaque</b> (couche courte et percutante).</li>
         <li><b>Écoute auto</b> joue le kick à chaque potentiomètre relâché. La forme d'onde et la longueur s'affichent sous les potentiomètres.</li>
         <li><b>Envoyer vers…</b> le met sur le pad de votre choix (n'importe quelle banque), <b>→ Bibliothèque</b> l'ajoute à la bibliothèque (My Sounds › Kicks) (à glisser sur la timeline ; clic droit dessus pour le charger ailleurs ou le retirer), <b>⤓ WAV</b> le télécharge.</li>
-        <li><b>Expert</b> : le kick en trois couches réglées à part, chacune dans sa couleur sur la forme d'onde, <b>Solo</b> pour en écouter une seule. <b>Clic</b> (bruit et blip d'attaque), <b>Corps</b> (un sinus propre qui plonge une octave sous la queue : le punch ; coupé dans les kicks d'usine), <b>Queue</b> (accordée et saturée) avec <b>Séparation</b> (saturation en deux bandes : <b>Drive haut</b> et <b>Forme haut</b> pour le haut), <b>Deboom</b> (retire le grave de la queue) et <b>Départ queue</b> (la queue entre en fondu). Les réglages experts sont neutres par défaut : changer de mode ne change pas le son.</li>
+        <li><b>Expert</b> : le kick en trois couches réglées à part, chacune dans sa couleur sur la forme d'onde, <b>Solo</b> pour en écouter une seule. <b>Clic</b> (bruit et blip d'attaque), <b>Corps</b> (un sinus propre qui plonge une octave sous la queue : le punch ; coupé dans les kicks d'usine), <b>Queue</b> (accordée et saturée) avec <b>Séparation</b> (saturation en deux bandes : <b>Drive haut</b> et <b>Forme haut</b> pour le haut), <b>Deboom</b> (retire le grave de la queue), <b>Peigne</b> (la queue sonne comme du métal, à une hauteur prise sur sa note) et <b>Départ queue</b> (la queue entre en fondu). Les réglages experts sont neutres par défaut : changer de mode ne change pas le son.</li>
         <li>La note de la queue s'affiche au-dessus des potentiomètres. <b>Accorder sur la tonalité</b> l'accorde sur le premier accord du Générateur.</li>
         <li><b>Mélodie de kick</b> pose un bloc de notes joué par ce kick (un par temps, sur les accords du Générateur s'il y en a) et l'ouvre dans le piano roll : chaque note accorde la queue, chaque kick coupe le précédent. Dans le piano roll, le son <b>Kick du designer</b> donne à un bloc le kick actuel.</li>
       </ul>`,
@@ -585,6 +595,14 @@ export const HELP = {
         <li><b>Texture</b> : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture).</li>
         <li><b>Graine</b> : la même graine et les mêmes réglages donnent toujours le même son ; le dé en tire une autre.</li>
         <li><b>Durée</b> (1 à 60 s), <b>Densité</b> (nombre d'évènements), <b>Hauteur</b> (−12 à +12 demi-tons), <b>Distance</b> (plus sourd, moins fort et plus de salle en s'éloignant).</li>
+        <li><b>Ressac</b> : des vagues sur une côte : <b>Période des vagues</b> (4 à 20 s), <b>Force</b>, <b>Galets</b> roulés par le retrait. <b>Vent</b> : <b>Feuillage</b> ajoute des feuilles qui bruissent avec les bourrasques.</li>
+      </ul>`,
+    grain: `
+      <p>Change un son en nuage de grains courts. <b>Source</b> : le bloc audio sélectionné (clic droit › <b>Nuage de grains…</b>) ou un pad de la banque jouée. <b>Écouter</b>, puis <b>Générer</b> : un bloc audio à la tête de lecture, sur une piste libre.</p>
+      <ul>
+        <li><b>Taille des grains</b> (10 à 500 ms), <b>Densité</b> (grains par seconde), <b>Position</b> dans le son, <b>Dérive</b> (le chemin parcouru dans le son), <b>Dispersion de la position</b>.</li>
+        <li><b>Hauteur</b> et <b>Dispersion de la hauteur</b>, <b>Sens</b> (à l'endroit, à l'envers, les deux), <b>Largeur stéréo</b>, <b>Longueur</b> en mesures, <b>Graine</b> (même graine, même nuage).</li>
+        <li>Le bloc garde ses réglages et son son d'origine : sélectionnez-le, changez les réglages, <b>Appliquer au bloc</b>.</li>
       </ul>`,
     tune: `
       <p>Corrige la justesse d'une voix enregistrée : un bloc audio de la timeline (une prise enregistrée avec REC, un son importé, une voix rendue).</p>
@@ -603,7 +621,7 @@ export const HELP = {
         <li><b>Liste</b> : clic sur une banque pour l'afficher (son numéro est allumé quand c'est la banque jouée). Une banque prend le nom de sa banque de la bibliothèque tant que vous ne lui en donnez pas un.</li>
         <li><b>Glisser un pad</b> sur un autre pad pour les échanger (<b>Alt</b> = copier), ou sur une banque de la liste pour l'y déplacer (premier pad libre).</li>
         <li><b>Clic</b> sur un pad pour l'écouter ; <b>clic droit</b> : écouter, nom, couleur, ouvrir dans l'éditeur de pad, vider.</li>
-        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours) ; <b>Charger une banque de la bibliothèque…</b> met tous les pads d'une banque de la bibliothèque (comme <b>War drums</b>, ou <b>Tomb</b> : coups d'horreur) dans cette banque.</li>
+        <li><b>Jouer</b> en fait la banque jouée ; <b>Dupliquer</b> la copie dans la première banque vide ; <b>Vider</b>, <b>Exporter</b>, <b>Importer</b> (fichiers de banque .ravebench ; les anciens .apckit s'ouvrent toujours) ; <b>Charger une banque de la bibliothèque…</b> met tous les pads d'une banque de la bibliothèque (comme <b>War drums</b>, <b>Tomb</b> : coups d'horreur, ou <b>Forge</b> : enclumes, tôles, chaîne, cloches d'église qui jouent juste en notes) dans cette banque.</li>
         <li>Tout s'annule avec Ctrl+Z. Pour mettre un bloc de la timeline sur un pad : clic droit sur le bloc › <b>Envoyer vers…</b>.</li>
       </ul>`,
     start: `
@@ -618,7 +636,7 @@ export const HELP = {
       <p>Fabrique la montée avant un drop. Placez la tête de lecture sur la mesure du drop, choisissez les éléments, <b>Écouter</b>, puis <b>Générer</b>.</p>
       <ul>
         <li><b>Longueur</b> (2 à 16 mesures) et <b>Silence avant le drop</b> (un demi-temps à 2 temps : les pistes qui jouent sont coupées juste avant le drop).</li>
-        <li><b>Montée</b> : riser de bruit, uplifter (scies qui montent de 12 à 36 demi-tons), roulement de caisse claire qui se resserre jusqu'aux triples croches (crescendo, montée de hauteur), roulement de kick avec le kick du designer, filtre qui monte sur les pistes qui jouent.</li>
+        <li><b>Montée</b> : riser de bruit, uplifter (scies qui montent de 12 à 36 demi-tons), roulement de caisse claire qui se resserre jusqu'aux triples croches (crescendo, montée de hauteur), des <b>charleys</b> qui se resserrent de même (ouverture, volume), une <b>cymbale à l'envers</b> de 1 à 8 temps qui finit pile sur le drop, roulement de kick avec le kick du designer, filtre qui monte sur les pistes qui jouent.</li>
         <li><b>Sur le drop</b> : sub drop (sinus qui tombe de 90 à 30 Hz) et impact.</li>
         <li>Chaque élément devient un bloc audio sur une piste libre (enregistré avec le projet), facile à mixer ou à supprimer. Ctrl+Z annule.</li>
       </ul>`,
@@ -681,7 +699,7 @@ export const HELP = {
     mix: `
       <p>Une voie par outil (Pads, Synthé, TR-909, Timeline), puis le master.</p>
       <ul>
-        <li>Chaque voie : effets d'insert (<b>+ FX</b>, jusqu'à 4 : distorsion, <b>distorsion multibande</b> (3 bandes, chacune avec sa forme, sa quantité et son niveau), filtre, compresseur, reverb (avec <b>Gate</b> : coupée net après une durée en ms ou une fraction de temps), égaliseur, égaliseur paramétrique (courbe, spectre, coupe-bas et coupe-haut, 4 bandes), baisse par une autre piste (sur les pistes et bus de la timeline), multibande, écrêteur, stéréo, ampli de guitare), envois reverb et delay, panoramique, fader, <b>M</b>uet, <b>S</b>olo, vumètre. Double-clic = remise à zéro.</li>
+        <li>Chaque voie : effets d'insert (<b>+ FX</b>, jusqu'à 4 : distorsion (avec <b>Mix</b> pour la distorsion parallèle et <b>Asymétrie</b>), <b>distorsion multibande</b> (3 bandes, chacune avec sa forme, sa quantité et son niveau), filtre, compresseur, reverb (avec <b>Gate</b> : coupée net après une durée en ms ou une fraction de temps, et <b>Shimmer</b> : la queue décalée d'une octave ou d'une quinte et réinjectée, taille jusqu'à 10 s ; <b>Lieu</b> : salle, dolmen, grotte, nef, plaque, ou une réponse WAV chargée), <b>transitoires</b> (attaque et corps, en dB, sur tout le son ou une bande), <b>peigne</b> (sonne à une hauteur ou suit les notes jouées), égaliseur, <b>notch mobile</b> (jusqu'à −60 dB, LFO en mesures), <b>formants</b> (voyelles A E I O U, bouche, LFO), <b>écho court</b> (10 à 500 ms, ping-pong), égaliseur paramétrique (courbe, spectre, coupe-bas et coupe-haut, 4 bandes), baisse par une autre piste (sur les pistes et bus de la timeline), multibande, écrêteur, stéréo, ampli de guitare), envois reverb et delay, panoramique, fader, <b>M</b>uet, <b>S</b>olo, vumètre. Double-clic = remise à zéro.</li>
         <li><b>Le delay / La reverb s'efface pendant le jeu</b> (sous les potentiomètres des effets globaux) : le retour baisse tant que ce qui y est envoyé joue, et revient dans les silences.</li>
         <li><b>Chaîne master</b> : <b>stéréo</b> (graves en mono sous la fréquence <b>Mono sous</b>, 120 Hz par défaut ; <b>Largeur</b> du reste, 0 % = mono, 200 % = élargie) → compresseur → <b>multibande</b> (compression multibande façon OTT, en 3 bandes : les passages faibles remontent, les passages forts sont tenus ; <b>Dosage</b> à 0 = son intact, <b>Temps</b> règle ensemble attaque et relâche, <b>Vers le haut</b> / <b>Vers le bas</b> dosent chaque sens) → <b>écrêteur</b> (rase les crêtes au <b>plafond</b> ; le <b>gain d'entrée</b> pousse le son contre lui, la <b>douceur</b> arrondit l'angle) → limiteur, puis la sonie en LUFS et la corrélation de <b>phase</b> (sous 0, en rouge : des parties du son s'annulent en mono). Stéréo, multibande et écrêteur sont coupés par défaut.</li>
         <li><b>Sidechain</b> (en haut) : chaque kick fait baisser le synthé et les sons mélodiques (basses, nappes, leads, claviers, voix), qui remontent en douceur. Déclenché par <b>les kicks</b> (909, pads et blocs de kick, kicks des boucles Ravebench) ou à <b>chaque temps</b> (pour les autres boucles). Profondeur, relâche, cibles ; le témoin montre la baisse.</li>

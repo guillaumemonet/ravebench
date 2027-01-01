@@ -125,9 +125,20 @@ Le bloc posé est un enregistrement comme une prise audio : enregistré avec le 
 
 Des sons naturels **synthétisés** (rien d'enregistré), pour les intros, les breaks et les ambiances sombres. Choisissez une texture, **Écouter**, puis **Générer** : la texture devient un **bloc audio à la tête de lecture**, sur une piste libre, enregistré avec le projet.
 
-- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture).
+- **Texture** : bulles de boue, eau remuée, gouttes, souffle monstrueux, bois qui grince, cris d'animaux lointains, insectes. Pour l'horreur : os qui craquent, os qui frottent, terre sur un cercueil, pierre qui racle, chaînes, vent, tonnerre lointain, gorge (grognements, étranglement). Petites créatures : ricanements (des rieurs, de plus en plus nombreux avec la densité ; la hauteur fait la taille, de l'homme au lutin) et petits pas (une foule de pieds sur les croches du tempo du morceau à la tête de lecture). **Ressac** : des vagues sur une côte, avec leur **Période des vagues** (4 à 20 s, un peu irrégulière), leur **Force** (la vague se brise plus fort et plus clair), les **Galets** (le retrait qui roule les galets) et la **Distance**. Le **Vent** a un réglage **Feuillage** : des feuilles qui bruissent avec les bourrasques (0 = le vent d'avant).
 - **Graine** : la même graine et les mêmes réglages donnent toujours le même son (deux rendus sont identiques) ; le dé en tire une autre.
 - **Durée** (1 à 60 s), **Densité** (nombre d'évènements : bulles, gouttes, grincements, cris, insectes ; rythme du souffle), **Hauteur** (−12 à +12 demi-tons : un souffle à −7 devient monstrueux), **Distance** (en s'éloignant : moins d'aigus, moins fort, plus de salle ; les cris sont toujours un peu au loin).
+
+## Nuage de grains
+
+La fenêtre **Nuage de grains** (groupe Outils) change un son en nuage de grains courts : un pad, une prise, un bloc rendu. **Source** : le bloc audio sélectionné (clic droit › **Nuage de grains…** ouvre la fenêtre sur lui), ou un pad de la banque jouée. **Écouter**, puis **Générer** : un **bloc audio** à la tête de lecture, sur une piste libre.
+
+- **Taille des grains** (10 à 500 ms) et **Densité** (1 à 200 grains par seconde).
+- **Position** dans le son où les grains sont pris, **Dérive** (le chemin parcouru dans le son pendant le nuage, en avant ou en arrière ; il reboucle) et **Dispersion de la position**.
+- **Hauteur** (−24 à +24 demi-tons) et **Dispersion de la hauteur** (± demi-tons, tirée pour chaque grain) ; **Sens** : à l'endroit, à l'envers, les deux.
+- **Largeur stéréo**, **Longueur** (1 à 16 mesures, au tempo de la tête de lecture) et **Graine** : la même graine et les mêmes réglages donnent toujours le même nuage.
+
+Le bloc garde ses réglages et son son d'origine : sélectionnez-le, la fenêtre reprend ses réglages ; changez-les et **Appliquer au bloc** le recalcule. Le son d'origine reste dans le projet.
 
 ## Designer de montée
 
@@ -141,6 +152,8 @@ La fenêtre **Designer de montée** (groupe Outils) fabrique la montée avant un
   - **Riser de bruit** : un bruit filtré qui monte, son **niveau** réglable ;
   - **Uplifter** : trois scies désaccordées qui montent de 12, 24 ou 36 demi-tons, le filtre qui s'ouvre ;
   - **Roulement de caisse claire** : il commence en noires, croches ou doubles croches et se resserre à chaque quart de la montée jusqu'aux triples croches, avec un crescendo et une **montée de hauteur** (0 à 12 demi-tons) ;
+  - **Charleys** : le même resserrement de la noire à la triple croche, avec un crescendo, leur **Ouverture** (de fermés, 30 ms, à ouverts, 0,4 s ; chaque coup coupe le précédent) et leur **Volume** ;
+  - **Cymbale à l'envers** : une cymbale jouée à l'envers sur 1, 2, 4 ou 8 temps, qui monte jusqu'au drop et s'arrête pile dessus (elle traverse le silence d'avant le drop) ;
   - **Roulement de kick** : le même roulement avec le kick du designer de kick ;
   - **Filtre qui monte sur les autres pistes** : un bloc d'effet « Passe-haut qui monte » sur chaque piste qui joue pendant la montée.
 - **Sur le drop** : **Sub drop** (un sinus qui tombe de 90 à 30 Hz sur 2, 4 ou 8 temps, avec sa **saturation**) et **Impact** (coup sourd et souffle qui retombe).

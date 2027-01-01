@@ -2,7 +2,7 @@
 // les croches du tempo ; les textures d'avant gardent leur place.
 export default async function (t, A) {
   const sr = 48000;
-  t.eq(A.TEXTURE_KINDS.slice(-2), ['laugh', 'steps'], 'deux textures ajoutées à la fin (les graines des autres ne bougent pas)');
+  t.eq(A.TEXTURE_KINDS.slice(-3, -1), ['laugh', 'steps'], 'deux textures ajoutées à la fin, avant le ressac (les graines des autres ne bougent pas)');
   const rms = d => Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length);
   const bad = [];
   for (const kind of ['laugh', 'steps']) {
