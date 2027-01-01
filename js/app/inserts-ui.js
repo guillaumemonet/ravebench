@@ -53,7 +53,7 @@ function irRow(fx, changed) {
     const sampleId = `user:${crypto.randomUUID()}`, name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
     await store.saveSample(sampleId, { name, data });
     bufferCache.set(sampleId, buffer);
-    state.userSounds.push({ sampleId, name, cat: guessCat(name) });
+    state.userSounds.push({ sampleId, name, cat: guessCat(name), from: 'ir' });
     fx.p.ir = sampleId; fx.p.irName = name;
     changed();
   });

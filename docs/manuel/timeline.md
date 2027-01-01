@@ -33,6 +33,13 @@ L'écran principal : la **bibliothèque de sons** à gauche, la **timeline** à 
   - **■ Arrêter rec** (ou REC à nouveau) termine l'enregistrement.
 - **Lire** : ▶ (ou PLAY sur l'APC, ou la **barre d'espace** partout sauf dans un champ de saisie ou une liste déroulante) joue depuis la tête de lecture, et le même bouton arrête ; la vue suit la tête de lecture. Les boucles faites à un autre tempo suivent le tempo global. La timeline a sa propre voie dans la table de mixage.
 
+### Fiche d'un son
+
+Clic droit sur un son ou un motif de la bibliothèque › **Informations…** : sa **nature** (audio : coup ou boucle ; motif et son instrument), où il est **rangé** (famille › type), son tempo, sa tonalité, sa longueur, ses étiquettes et son **origine** (bibliothèque d'usine et sa banque, kit de départ, fichier importé, designer de kick, réponse de réverbe, enregistrement, motif).
+
+- **Utilisé dans** répond à « où est passé mon son ? » : les blocs de la timeline (piste, mesure), les pads (banque, numéro), les cases du lanceur, les platines, le découpeur et les motifs qui le jouent. Pour un motif : les blocs posés depuis lui. Un clic sur une ligne y mène (le bloc est sélectionné, la banque et le pad choisis, la fenêtre ouverte).
+- **Écouter**, **Dupliquer** (un motif : la copie est rangée juste après) et **Retirer de la bibliothèque** (vos sons et vos motifs). S'il sert encore, Ravebench le dit et demande confirmation : les blocs et les pads qui l'utilisent le gardent, et son fichier n'est pas effacé.
+
 ### Motifs dans la bibliothèque
 
 Un motif réussi se garde dans la bibliothèque, **avec l'instrument qui le joue**, et se retrouve dans tous vos projets : un beat de TR-909 ou de TR-808 avec son kit, une ligne de TB-303 avec son son, une grille du séquenceur pas à pas avec ses sons, des notes (piano roll, générateur, breizh) avec leur synthé ou leur instrument échantillon.

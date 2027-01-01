@@ -84,7 +84,7 @@ export default async function (t, A) {
   fam.dispatchEvent(new Event('change'));
   d2.querySelector('.motif-ok').click();
   t.ok(mel.name === 'Thème' && mel.family === 'Keys' && A.libManifest.catalog.tree.Keys.includes(mel.type), 'renommé et rangé ailleurs');
-  A.removeMotif(grid.id);
+  A.removeOwnMotif(A.motifItems().find(i => i.motifId === grid.id));
   t.ok(!S.userMotifs.some(m => m.id === grid.id), 'retiré de la bibliothèque');
 
   // Gardés avec vos éléments ; un motif abîmé est refusé ; les sons de leurs pads sont gardés.

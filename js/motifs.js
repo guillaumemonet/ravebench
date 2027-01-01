@@ -53,6 +53,7 @@ export function motifFromClip(clip, { id, name, family, type, bpm = 0, pads = ()
   const c = clone(clip);
   delete c.id;
   delete c.start;
+  delete c.motif;
   const place = motifPlace(c);
   const snaps = padRefs(c).map(r => {
     const p = pads(r.bank, r.pad);
@@ -71,6 +72,7 @@ export function cleanMotif(m) {
   const clip = clone(c);
   delete clip.id;
   delete clip.start;
+  delete clip.motif;
   if (clip.acid) { const a = cleanAcidBlock(clip.acid); if (!a) return null; clip.acid = a; }
   if (clip.drum) { const d = cleanDrumBlock(clip.drum); if (!d) return null; clip.drum = d; }
   if (clip.seqp) { const d = cleanSeqBlock(clip.seqp); if (!d) return null; clip.seqp = d; }
@@ -94,7 +96,7 @@ export function cleanMotif(m) {
 export const cleanMotifs = list => (Array.isArray(list) ? list : []).map(cleanMotif).filter(Boolean);
 
 /** Nouveau bloc de la timeline qui joue le motif, à `start` (en temps) : une copie indépendante. */
-export const motifClip = (m, start) => ({ ...clone(m.clip), id: crypto.randomUUID(), start });
+export const motifClip = (m, start) => ({ ...clone(m.clip), id: crypto.randomUUID(), start, motif: m.id });   // (motif : d'où vient le bloc)
 
 /** Sons cités par les motifs (pour les garder dans le navigateur et les emporter dans un fichier projet). */
 export const motifSampleIds = list => (Array.isArray(list) ? list : []).flatMap(m => (m?.pads ?? []).map(p => p?.snap?.sampleId)).filter(Boolean);

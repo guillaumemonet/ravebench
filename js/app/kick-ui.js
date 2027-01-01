@@ -13,7 +13,7 @@ import { BEATS_PER_BAR } from '../timeline.js';
 import { loadFileIntoPad } from './actions.js';
 import { $, engine, sidechain, state } from './core.js';
 import { arcPath } from './knobs.js';
-import { renderLibrary, showLibrary } from './library-ui.js';
+import { showLibrary } from './library-ui.js';
 import { toast } from './misc.js';
 import { kickPresets } from './presets-bar.js';
 import { openRoll } from './roll-ui.js';
@@ -284,20 +284,10 @@ export async function kickToLibrary() {
   const name = same ? `${kickName()} ${same + 1}` : kickName();
   await store.saveSample(sampleId, { name, data: wav });
   bufferCache.set(sampleId, buf);
-  state.userSounds.push({ sampleId, name, cat: 'kick' });
+  state.userSounds.push({ sampleId, name, cat: 'kick', from: 'kick' });
   showLibrary('sounds', MY_SOUNDS, '');
   save();
   toast(t('kick.toLibDone', { name }), 3000);
-}
-
-// Retire un son créé dans l'application de la bibliothèque (s'il ne sert plus nulle part, son fichier est effacé).
-export function removeUserSound(item) {
-  if (!confirm(t('lib.removeConfirm', { name: item.name }))) return;
-  state.userSounds = state.userSounds.filter(s => s.sampleId !== item.sampleId);
-  const used = state.tl.tracks.some(tr => tr.clips.some(c => c.sampleId === item.sampleId)) || state.banks.flat().some(p => p?.sampleId === item.sampleId);
-  if (!used) { store.deleteSample(item.sampleId).catch(() => {}); bufferCache.delete(item.sampleId); }
-  renderLibrary();
-  save();
 }
 
 export function renderKickKnobs() {

@@ -33,6 +33,13 @@ The main screen: the **sound library** on the left, the **timeline** on the righ
   - **■ Stop rec** (or REC again) ends the recording.
 - **Play**: ▶ (or PLAY on the APC, or the **space bar** anywhere except in a text field or a drop-down list) plays from the playhead, and the same button stops; the view follows the playhead. Loops recorded at another tempo follow the global tempo. The timeline has its own channel in the mixer.
 
+### Sound information
+
+Right-click a sound or a pattern of the library › **Information…**: its **kind** (audio: one-shot or loop; pattern and its instrument), where it is **filed** (family › type), its tempo, key, length, tags and **origin** (factory library and its bank, starter kit, imported file, kick designer, reverb response, recording, pattern).
+
+- **Used in** answers “where did my sound go?”: the timeline blocks (track, bar), the pads (bank, number), the launcher slots, the decks, the slicer and the patterns that play it. For a pattern: the blocks placed from it. A click on a line takes you there (the block is selected, the bank and pad chosen, the window opened).
+- **Listen**, **Duplicate** (a pattern: the copy is filed right after it) and **Remove from the library** (your sounds and your patterns). If it is still used, Ravebench says so and asks to confirm: the blocks and pads that use it keep it, and its file is not erased.
+
 ### Patterns in the library
 
 A good pattern can be kept in the library, **with the instrument that plays it**, and found again in every project: a TR-909 or TR-808 beat with its kit, a TB-303 line with its sound, a step sequencer grid with its sounds, notes (piano roll, generator, breizh) with their synth or sample instrument.

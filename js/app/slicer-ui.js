@@ -58,7 +58,7 @@ export async function loadSlicerFile(file) {
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
   await store.saveSample(sampleId, { name, data });
   bufferCache.set(sampleId, buffer);
-  state.userSounds.push({ sampleId, name, cat: guessCat(name) });
+  state.userSounds.push({ sampleId, name, cat: guessCat(name), from: 'import' });
   renderLibrary();
   await openSlicer({ sampleId, name, bpm: 0 });
 }

@@ -221,12 +221,6 @@ export async function motifToSlot(id, row, col) {
   padsToast(res);
 }
 
-export function removeMotif(id) {
-  if (motifPlaying(id)) stopTlPreview();
-  state.userMotifs = state.userMotifs.filter(m => m.id !== id);
-  save();
-  renderLibrary();
-}
 export const renameMotif = (id, x, y) => { const m = motifById(id); if (m) openMotifDialog({ motif: m, x, y }); };
 
 // Boutons « ☆ Dans la bibliothèque » des fenêtres.

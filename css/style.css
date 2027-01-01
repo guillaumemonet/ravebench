@@ -576,6 +576,15 @@ main.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px m
 .motif-dlg input, .motif-dlg select { flex: 1; min-width: 0; }
 .motif-dlg .hint { margin: 6px 10px; max-width: 320px; }
 .motif-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 0 10px; }
+/* Fiche d'un son (clic droit › Informations…). */
+.sound-info { width: 340px; padding-bottom: 10px; }
+.sound-info dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 6px 10px; font-size: 12px; }
+.sound-info dt { color: var(--muted); }
+.sound-info dd { margin: 0; overflow-wrap: anywhere; }
+.info-uses { max-height: 220px; overflow: auto; }
+.info-uses .hint { margin: 4px 10px; }
+.info-use { font-size: 12px; }
+.info-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 8px 10px 0; }
 .library > .hint { margin: 8px 0 0; }
 .lib-ghost { --c: #888; position: fixed; z-index: 100; pointer-events: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #fff;
   background: color-mix(in srgb, var(--c) 80%, #000); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }

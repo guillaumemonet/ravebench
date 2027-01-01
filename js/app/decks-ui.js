@@ -54,7 +54,7 @@ export async function loadDeckFile(id, file) {
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
   await store.saveSample(sampleId, { name, data });
   bufferCache.set(sampleId, buffer);
-  state.userSounds.push({ sampleId, name, cat: guessCat(name) });
+  state.userSounds.push({ sampleId, name, cat: guessCat(name), from: 'import' });
   renderLibrary();
   await loadDeck(id, { sampleId, name, loop: buffer.duration > 8, bpm: 0 });
 }
