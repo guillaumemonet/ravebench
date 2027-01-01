@@ -92,6 +92,24 @@ const FREEZE = (+process.env.TEST_FREEZE || 60) * 1000;
 // figée au clic sur Démarrer. Au-delà de START_FREEZE, le navigateur est relancé tout de suite (comme une page jamais
 // ouverte), au lieu d'attendre FREEZE puis de rejouer le test à la fin.
 const startAt = new Map();
+// Un démarrage d'application à la fois : la page demande la main (/__go) avant de cliquer Démarrer et la rend quand
+// l'application a démarré (/__started), ou au plus tard au bout de START_FREEZE (page figée, fermée, relancée).
+let goHolder = null, goTimer = null;
+const goQueue = [];
+function goNext() {
+  clearTimeout(goTimer);
+  goHolder = null;
+  const next = goQueue.shift();
+  if (!next) return;
+  goHolder = next.spec;
+  goTimer = setTimeout(goNext, START_FREEZE);
+  next.res.end('go');
+}
+function goRelease(spec) {
+  const i = goQueue.findIndex(w => w.spec === spec);
+  if (i >= 0) goQueue.splice(i, 1)[0].res.end('go');
+  if (goHolder === spec) goNext();
+}
 const START_FREEZE = (+process.env.TEST_START_FREEZE || 20) * 1000;
 
 // Serveur : fichiers du dépôt + pages générées + réception des résultats.
@@ -111,6 +129,12 @@ function serve(results) {
       });
       return;
     }
+    if (url.pathname === '/__go') {
+      goQueue.push({ spec: url.searchParams.get('spec'), res });
+      if (goHolder === null) goNext();
+      return;
+    }
+    if (url.pathname === '/__started') { goRelease(url.searchParams.get('spec')); res.end('ok'); return; }
     if (req.method === 'POST' && url.pathname === '/__result') {
       let body = '';
       req.on('data', c => { body += c; });
@@ -177,6 +201,7 @@ async function launchSpec(spec, port, waiters, watch) {
   const r = await result;
   for (const id of timers) { clearTimeout(id); clearInterval(id); }
   waiters.delete(spec);
+  goRelease(spec);   // page fermée : la main passe au suivant
   killTree(child);
   await new Promise(res => setTimeout(res, 500));
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Firefox garde parfois un fichier ouvert un instant */ }

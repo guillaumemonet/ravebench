@@ -23,6 +23,7 @@ export default async function (t, A) {
       e.noteOn(n.note, 0.8, n.at, `k${i}`, { ...A.presetPatch(id), seed: 21 + i, hold: n.len }, out);
       e.noteOff(n.note, false, n.at + n.len, `k${i}`);
     });
+    await new Promise(r => setTimeout(r, 30));   // réponse de la réverbe (posée juste après la création du moteur), comme l'export
     const buf = await ctx.startRendering();
     return { data: buf.getChannelData(0), e, made };
   }

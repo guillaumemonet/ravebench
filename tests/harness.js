@@ -58,6 +58,10 @@ export default async function run(spec) {
       step('attente du bouton Démarrer');
       const btn = await t.until(() => document.querySelector('#start-btn'), 10000);
       await t.wait(300);
+      // Un démarrage à la fois (le lanceur donne la main) : deux navigateurs qui ouvrent leur carte son en même temps
+      // restent parfois figés sur GitHub.
+      step('attente de la main pour démarrer');
+      await fetch(`/__go?spec=${encodeURIComponent(spec)}`).catch(() => {});
       step('démarrage de l’application');
       btn.click();
       const ready = await t.until(() => window.__app?.apc && window.__app?.libManifest && window.__app?.wm, 90000, 100);
@@ -65,6 +69,7 @@ export default async function run(spec) {
       await t.wait(400);
     }
     step('test en cours');
+    fetch(`/__started?spec=${encodeURIComponent(spec)}`, { method: 'POST' }).catch(() => {});
     await mod.default(t, window.__app);
     t.ok(!errors.length, 'aucune erreur JavaScript', errors.slice(0, 3).join(' | '));
   } catch (e) {
