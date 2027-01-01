@@ -2,7 +2,8 @@
 // Pour chaque test (tests/specs/*.test.js) : sert l'application, ouvre Firefox sans fenêtre sur une page de test
 // générée en mémoire (l'application + un accès à ses variables internes + le test), attend le résultat, ferme Firefox.
 // Variables : FIREFOX = chemin de Firefox ; TEST_TIMEOUT = délai par test en secondes (180 par défaut) ; TEST_JOBS = tests en parallèle (2) ;
-// TEST_FREEZE = secondes sans nouvelles de la page avant de l’abandonner (60).
+// TEST_FREEZE = secondes sans nouvelles de la page avant de l’abandonner (60) ; TEST_START_FREEZE = secondes de démarrage de
+// l'application avant de relancer le navigateur (20) ; TEST_SHARD = « i/n » : seulement le i-ème groupe de n (CI en parallèle).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,6 +88,11 @@ const START_TRIES = 3;
 // (au lieu d'attendre TEST_TIMEOUT) et le test est refait seul à la fin. TEST_FREEZE en secondes (60 par défaut).
 const beatAt = new Map();
 const FREEZE = (+process.env.TEST_FREEZE || 60) * 1000;
+// Démarrage bloqué : l'application démarre en 2 ou 3 s ; sur GitHub, il arrive (environ une page sur vingt) qu'elle reste
+// figée au clic sur Démarrer. Au-delà de START_FREEZE, le navigateur est relancé tout de suite (comme une page jamais
+// ouverte), au lieu d'attendre FREEZE puis de rejouer le test à la fin.
+const startAt = new Map();
+const START_FREEZE = (+process.env.TEST_START_FREEZE || 20) * 1000;
 
 // Serveur : fichiers du dépôt + pages générées + réception des résultats.
 function serve(results) {
@@ -95,7 +101,14 @@ function serve(results) {
     if (req.method === 'POST' && url.pathname === '/__step') {
       let body = '';
       req.on('data', c => { body += c; });
-      req.on('end', () => { progress.set(url.searchParams.get('spec'), body.slice(0, 200)); beatAt.set(url.searchParams.get('spec'), Date.now()); res.end('ok'); });
+      req.on('end', () => {
+        const spec = url.searchParams.get('spec');
+        progress.set(spec, body.slice(0, 200));
+        beatAt.set(spec, Date.now());
+        if (!body.startsWith('démarrage de l’application')) startAt.delete(spec);
+        else if (!startAt.has(spec)) startAt.set(spec, Date.now());
+        res.end('ok');
+      });
       return;
     }
     if (req.method === 'POST' && url.pathname === '/__result') {
@@ -126,7 +139,7 @@ async function runSpec(spec, port, waiters) {
   for (let k = 1; ; k++) {
     const r = await launchSpec(spec, port, waiters, k < START_TRIES);
     if (!r.noStart) return { ...r, secs: ((Date.now() - started) / 1000).toFixed(1), starts: k };
-    console.log(`    … ${spec.replace('.test.js', '')} : le navigateur n'a pas ouvert la page en ${START_TIMEOUT / 1000} s, relance (${k})`);
+    console.log(`    … ${spec.replace('.test.js', '')} : ${r.frozen ? `application figée au démarrage (${START_FREEZE / 1000} s)` : `le navigateur n'a pas ouvert la page en ${START_TIMEOUT / 1000} s`}, relance (${k})`);
   }
 }
 
@@ -135,6 +148,7 @@ async function launchSpec(spec, port, waiters, watch) {
   opened.delete(spec);
   progress.delete(spec);
   beatAt.delete(spec);
+  startAt.delete(spec);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-test-'));
   fs.writeFileSync(path.join(profile, 'user.js'), [
     'user_pref("media.autoplay.default", 0);', 'user_pref("media.autoplay.blocking_policy", 0);', 'user_pref("intl.accept_languages", "fr-FR, fr");',
@@ -148,11 +162,12 @@ async function launchSpec(spec, port, waiters, watch) {
     if (watch) timers.push(setTimeout(() => { if (!opened.has(spec)) resolve({ spec, noStart: true }); }, START_TIMEOUT));
     const t0 = Date.now();
     timers.push(setInterval(() => {
+      if (watch && startAt.has(spec) && Date.now() - startAt.get(spec) > START_FREEZE) resolve({ spec, noStart: true, frozen: true });
       const last = beatAt.get(spec) ?? (opened.has(spec) ? t0 : null);
       if (last !== null && Date.now() - last > FREEZE) {
         resolve({ spec, ok: false, checks: [], error: `page figée (plus de nouvelles depuis ${FREEZE / 1000} s, au bout de ${((Date.now() - t0) / 1000).toFixed(0)} s${progress.get(spec) ? `, dernière étape : ${progress.get(spec)}` : ''})` });
       }
-    }, 5000));
+    }, 2000));
   });
   const url = `http://127.0.0.1:${port}/__test.html?spec=${encodeURIComponent(spec)}`;
   const args = BROWSER === 'firefox' ? ['-headless', '-no-remote', '-profile', profile, '--width', '1600', '--height', '1000', url]
@@ -168,10 +183,17 @@ async function launchSpec(spec, port, waiters, watch) {
   return r;
 }
 
+// TEST_SHARD=i/n : un test sur n, à partir du i-ème (ordre alphabétique : les tests lents d'une même famille sont répartis).
+function shardOf(_, k) {
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.TEST_SHARD ?? '');
+  return !m || k % +m[2] === +m[1] - 1;
+}
+
 async function main() {
   const filters = process.argv.slice(2);
   const specs = fs.readdirSync(SPECS).filter(f => f.endsWith('.test.js')).sort()
-    .filter(f => !filters.length || filters.some(x => f.includes(x)));
+    .filter(f => !filters.length || filters.some(x => f.includes(x)))
+    .filter(shardOf);
   if (!specs.length) { console.log('Aucun test.'); return; }
   const waiters = new Map();
   const server = await serve(r => waiters.get(r.spec)?.(r));

@@ -8,17 +8,37 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Un nouvel envoi annule le passage précédent encore en cours : seul le dernier état est testé et publié.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  tests:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Vérifications statiques
         run: node tests/check.js
+
+  # Les tests dans Firefox, en quatre groupes sur quatre machines en même temps (un test sur quatre chacune).
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: tests (${{ matrix.shard }}/4)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Carte son virtuelle (PulseAudio, sortie nulle)
         run: |
           sudo apt-get update -qq
@@ -30,11 +50,12 @@ jobs:
         env:
           TEST_JOBS: 2
           TEST_TIMEOUT: 300
+          TEST_SHARD: ${{ matrix.shard }}/4
         run: node tests/run.js
 
   # Le site : l'application et ce qu'elle charge (sons, démos), plus le manuel ; sans les tests ni les outils de fabrication.
   deploy:
-    needs: tests
+    needs: [check, tests]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -49,14 +70,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fichiers du site
         run: |
           mkdir _site
           cp -r index.html css js img sounds demo docs LICENSE README.md README.fr.md .nojekyll _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
