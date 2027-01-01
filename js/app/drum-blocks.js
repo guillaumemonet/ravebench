@@ -8,7 +8,7 @@ import { clipEvents, patLen } from '../notes.js';
 import { download } from '../recorder.js';
 import { writeMidi } from '../smf.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { $, drum, drum808, drumBlock, drumEdit, drumSt, state, timeline, wm } from './core.js';
+import { $, drum, drum808, drumBlock, drumEdit, drumSt, state, timeline, tlHistory, wm } from './core.js';
 import { freeTracks } from './midi-files.js';
 import { toast } from './misc.js';
 import { save } from './save.js';
@@ -30,7 +30,8 @@ export function syncDrumNotes(clip) {
 export function buildDrumBlockUi(id) {
   $(`#${id}-to-tl`).addEventListener('click', () => drumToTimeline(id));
   $(`#${id}-recmode`).addEventListener('click', () => { const st = state[id]; st.recMode = st.recMode === 'motif' ? 'audio' : 'motif'; renderAll(); save(); });
-  $(`#${id}-back`).addEventListener('click', () => closeDrumBlock(id));
+  $(`#${id}-ok`).addEventListener('click', () => closeDrumBlock(id));
+  $(`#${id}-cancel`).addEventListener('click', () => cancelDrumBlock(id));
 }
 
 export function renderDrumBlockUi(id) {
@@ -38,6 +39,7 @@ export function renderDrumBlockUi(id) {
   const block = drumBlock(id);
   $(`#${id}-patterns`).hidden = !!block;
   $(`#${id}-to-tl`).hidden = !!block;
+  $(`#${id}-cancel`).hidden = !block;
   $(`#${id}-block`).hidden = !block;
   if (block) $(`#${id}-block-name`).textContent = t('drum.blockEdit', { name: block.name, track: trackName(state.tl.tracks.findIndex(tr => tr.clips.includes(block))) });
   const rec = $(`#${id}-recmode`);
@@ -60,11 +62,16 @@ function touched(id) {
   renderTl();
 }
 
+// À l'ouverture : une copie du bloc (pour « Annuler ») et un repère dans l'historique (toute la modification = une étape).
+const opened = { tr: null, tr8: null };
 export function openDrumBlock(clip) {
   const id = clip?.drum?.machine;
   if (!id) return;
+  if (drumEdit[id] === clip.id) { wm.toggle(id, true); return; }
+  if (drumEdit[id]) closeDrumBlock(id, false);   // un autre bloc était ouvert : ses modifications sont validées
   const m = machineOf(id);
   if (m.running) m.stop();
+  opened[id] = { drum: JSON.stringify(clip.drum), mark: tlHistory?.mark() ?? 0 };
   drumEdit[id] = clip.id;
   sigs[id] = JSON.stringify([clip.drum.pattern, clip.drum.mutes, clip.drum.globals.accent]);
   wm.toggle(id, true);
@@ -72,6 +79,7 @@ export function openDrumBlock(clip) {
   renderAll();
 }
 
+// « Valider les modifications » : le bloc garde ce qui a été fait ; la fenêtre revient aux motifs.
 export function closeDrumBlock(id, render = true) {
   if (!drumEdit[id]) return;
   const m = machineOf(id);
@@ -79,7 +87,19 @@ export function closeDrumBlock(id, render = true) {
   drumEdit[id] = null;
   sigs[id] = '';
   m.setVolume(state[id].globals.volume);
+  if (opened[id]) { tlHistory?.squash(opened[id].mark); opened[id] = null; }
   if (render) renderAll();
+}
+
+// « Annuler » : le bloc redevient tel qu'il était à l'ouverture (motif, kit, réglages), puis la fenêtre revient aux motifs.
+export function cancelDrumBlock(id) {
+  const c = drumBlock(id);
+  if (c && opened[id]) {
+    c.drum = JSON.parse(opened[id].drum);
+    touched(id);
+    save();
+  }
+  closeDrumBlock(id);
 }
 
 const blockFromWindow = id => {

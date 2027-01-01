@@ -40,8 +40,17 @@ export default async function (t, A) {
   t.eq(JSON.stringify(S.seq.patterns[0]), before, 'motifs du séquenceur intacts');
   t.eq(copy.seqp.pattern.rows[1].steps[1], was, 'la copie ne change pas');
   t.ok(clip.seq.length !== copy.seq.length || JSON.stringify(clip.seq) !== JSON.stringify(copy.seq), 'notes du bloc mises à jour');
-  t.$('#seq-back').click();
-  t.eq(A.seqEdit, null, 'retour aux motifs du séquenceur');
+  t.ok(!t.$('#seq-cancel').hidden && t.$('#seq-to-tl').hidden, '« Annuler » à la place de « Poser sur la timeline »');
+  t.$('#seq-ok').click();
+  t.ok(A.seqEdit === null && clip.seqp.pattern.rows[1].steps[1] === (was + 1) % 3, 'valider : retour aux motifs, le bloc garde la case');
+  const kept = JSON.stringify(clip.seqp);
+  A.openSeqBlock(clip);
+  const cell2 = t.$$('#seq-grid .tr-cell').find(c => c.dataset.r === '0' && c.dataset.s === '3');
+  cell2.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  window.dispatchEvent(new PointerEvent('pointerup'));
+  t.ok(JSON.stringify(clip.seqp) !== kept, 'bloc modifié');
+  t.$('#seq-cancel').click();
+  t.ok(A.seqEdit === null && JSON.stringify(clip.seqp) === kept, 'annuler : le bloc comme à l’ouverture');
 
   // Coupe : la suite part du pas de la coupe.
   const second = A.splitClip(1, copy, 1);

@@ -74,8 +74,14 @@ export default async function (t, A) {
   t.ok(clip.seq.some(n => n.note === 38 && Math.abs(n.t - 1.5) < 1e-6), 'notes du bloc mises à jour');
   t.eq(JSON.stringify(S.tr.patterns[7]), before, 'motifs de la machine intacts');
   t.eq(copy.drum.pattern.sd[6], 0, 'la copie du bloc ne change pas');
-  t.$('#tr-back').click();
-  t.eq(A.drumEdit.tr, null, 'retour aux motifs de la machine');
+  t.ok(!t.$('#tr-cancel').hidden && t.$('#tr-to-tl').hidden, '« Annuler » à la place de « Vers la timeline »');
+  t.$('#tr-ok').click();
+  t.ok(A.drumEdit.tr === null && clip.drum.pattern.sd[6] === 1, 'valider : retour aux motifs, le bloc garde la case');
+  const kept = JSON.stringify(clip.drum);
+  A.openDrumBlock(clip);
+  A.drumCells.tr[sd][10].click();
+  t.$('#tr-cancel').click();
+  t.ok(A.drumEdit.tr === null && JSON.stringify(clip.drum) === kept, 'annuler : le bloc comme à l’ouverture');
 
   // Coupe au temps 1 : la suite part du 5e pas.
   const second = A.splitClip(1, copy, 1);

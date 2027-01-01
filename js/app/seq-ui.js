@@ -5,7 +5,7 @@ import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
 import { SEQ_LENS, SEQ_ROWS_MAX, cleanSeqBlock, seqBlockNotes, seqPatternUsed, seqRow, setSeqLength } from '../stepseq.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { $, engine, padKey, seqBlock, seqEdit, seqSt, setSeqEdit, sidechain, state, stepSeq, timeline, uiColor, wm } from './core.js';
+import { $, engine, padKey, seqBlock, seqEdit, seqSt, setSeqEdit, sidechain, state, stepSeq, timeline, tlHistory, uiColor, wm } from './core.js';
 import { catColor } from '../library.js';
 import { freeTracks } from './midi-files.js';
 import { buildPatternButtons, renderPatternButtons } from './drum-ui.js';
@@ -147,7 +147,8 @@ export function buildSeq() {
   $('#seq-clear').addEventListener('click', clearSeqPattern);
   $('#seq-times').addEventListener('change', e => { state.seq.times = +e.target.value; save(); });
   $('#seq-to-tl').addEventListener('click', () => seqBlockToTimeline());
-  $('#seq-back').addEventListener('click', () => closeSeqBlock());
+  $('#seq-ok').addEventListener('click', () => closeSeqBlock());
+  $('#seq-cancel').addEventListener('click', () => cancelSeqBlock());
   window.addEventListener('pointerup', () => { seqPaint = null; });
   renderSeq();
 }
@@ -159,6 +160,8 @@ export function renderSeq() {
   const st = seqSt(), p = seqPat(), block = seqBlock();
   $('#seq-patterns').hidden = !!block;
   $('#seq-to-tl').hidden = !!block;
+  $('#seq-times').parentElement.hidden = !!block;
+  $('#seq-cancel').hidden = !block;
   $('#seq-block').hidden = !block;
   if (block) $('#seq-block-name').textContent = t('drum.blockEdit', { name: block.name, track: trackName(state.tl.tracks.findIndex(tr => tr.clips.includes(block))) });
   const play = $('#seq-play');
@@ -266,9 +269,14 @@ export function seqBlockToTimeline(times = state.seq.times) {
   return { track, clip };
 }
 
+// À l'ouverture : une copie du bloc (pour « Annuler ») et un repère dans l'historique (toute la modification = une étape).
+let opened = null;
 export function openSeqBlock(clip) {
   if (!clip?.seqp) return;
+  if (seqEdit === clip.id) { wm.toggle('seq', true); return; }
+  if (seqEdit) closeSeqBlock(false);   // un autre bloc était ouvert : ses modifications sont validées
   if (stepSeq.running) stepSeq.stop();
+  opened = { seqp: JSON.stringify(clip.seqp), mark: tlHistory?.mark() ?? 0 };
   setSeqEdit(clip.id);
   seqSig = JSON.stringify([clip.seqp.pattern, clip.seqp.globals.accent]);
   state.seq.page = 0;
@@ -276,13 +284,26 @@ export function openSeqBlock(clip) {
   loadSeqPads();
   renderSeq();
 }
+// « Valider les modifications » : le bloc garde ce qui a été fait ; la fenêtre revient aux motifs.
 export function closeSeqBlock(render = true) {
   if (!seqEdit) return;
   if (stepSeq.running) stepSeq.stop();
   setSeqEdit(null);
   seqSig = '';
   state.seq.page = Math.min(state.seq.page, seqPat().len / 16 - 1);
+  if (opened) { tlHistory?.squash(opened.mark); opened = null; }
   if (render) renderSeq();
+}
+
+// « Annuler » : le bloc redevient tel qu'il était à l'ouverture (grille, lignes, longueur, accent, shuffle).
+export function cancelSeqBlock() {
+  const c = seqBlock();
+  if (c && opened) {
+    c.seqp = JSON.parse(opened.seqp);
+    seqTouched();
+    save();
+  }
+  closeSeqBlock();
 }
 
 // Bloc séquenceur -> blocs de pads (un bloc par coup, une piste par ligne, comme avant) : le bloc est retiré.

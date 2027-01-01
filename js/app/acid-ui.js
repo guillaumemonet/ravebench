@@ -8,7 +8,7 @@ import { download } from '../recorder.js';
 import { writeMidi } from '../smf.js';
 import { clipEvents, patLen } from '../notes.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { $, acid, acidBlock, acidEdit, acidSt, drum, setAcidEdit, state, timeline, wm } from './core.js';
+import { $, acid, acidBlock, acidEdit, acidSt, drum, setAcidEdit, state, timeline, tlHistory, wm } from './core.js';
 import { arcPath } from './knobs.js';
 import { freeTracks } from './midi-files.js';
 import { toast } from './misc.js';
@@ -49,7 +49,8 @@ export function buildAcid() {
   $('#acid-len').addEventListener('change', e => setAcidLen(+e.target.value));
   $('#acid-to-tl').addEventListener('click', () => acidToTimeline());
   $('#acid-recmode').addEventListener('click', () => { state.acid.recMode = state.acid.recMode === 'motif' ? 'audio' : 'motif'; renderAcid(); save(); });
-  $('#acid-back').addEventListener('click', () => closeAcidBlock());
+  $('#acid-ok').addEventListener('click', () => closeAcidBlock());
+  $('#acid-cancel').addEventListener('click', () => cancelAcidBlock());
   for (let k = 0; k < ACID_PATTERNS; k++) {
     const btn = document.createElement('button');
     btn.textContent = k + 1;
@@ -233,6 +234,7 @@ export function renderAcid() {
   $('#acid-recmode').classList.toggle('active', state.acid.recMode === 'motif');
   $('#acid-patterns').hidden = !!block;
   $('#acid-to-tl').hidden = !!block;
+  $('#acid-cancel').hidden = !block;
   $('#acid-block').hidden = !block;
   if (block) $('#acid-block-name').textContent = t('acid.blockEdit', { name: block.name, track: trackName(state.tl.tracks.findIndex(tr => tr.clips.includes(block))) });
   [...$('#acid-patterns').children].forEach((btn, k) => {
@@ -301,9 +303,14 @@ function blockTouched() {
 }
 
 // Ouvrir un bloc 303 dans la fenêtre (la 303 joue alors son motif et son son).
+// À l'ouverture : une copie du bloc (pour « Annuler ») et un repère dans l'historique (toute la modification = une étape).
+let opened = null;
 export function openAcidBlock(clip) {
   if (!clip?.acid) return;
+  if (acidEdit === clip.id) { wm.toggle('acid', true); return; }
+  if (acidEdit) closeAcidBlock(false);   // un autre bloc était ouvert : ses modifications sont validées
   if (acid.playing) acid.stop();
+  opened = { acid: JSON.stringify(clip.acid), mark: tlHistory?.mark() ?? 0 };
   setAcidEdit(clip.id);
   blockSig = JSON.stringify(clip.acid);
   acidCursor = 0;
@@ -313,13 +320,26 @@ export function openAcidBlock(clip) {
   acidPresets?.render();
 }
 
+// « Valider les modifications » : le bloc garde ce qui a été fait ; la fenêtre revient aux motifs.
 export function closeAcidBlock(render = true) {
   if (!acidEdit) return;
   if (acid.playing) acid.stop();
   setAcidEdit(null);
   blockSig = '';
   acid.update();
+  if (opened) { tlHistory?.squash(opened.mark); opened = null; }
   if (render) { renderAcid(); acidPresets?.render(); }
+}
+
+// « Annuler » : le bloc redevient tel qu'il était à l'ouverture (motif, longueur, son), puis la fenêtre revient aux motifs.
+export function cancelAcidBlock() {
+  const c = acidBlock();
+  if (c && opened) {
+    c.acid = JSON.parse(opened.acid);
+    blockTouched();   // notes, timeline et lecture suivent
+    save();
+  }
+  closeAcidBlock();
 }
 
 // Contenu d'un nouveau bloc : le motif affiché et le son de la 303 (copies : le bloc est indépendant).

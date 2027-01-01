@@ -72,7 +72,7 @@ export default async function (t, A) {
   t.ok(peak > 0.02, 'lecture : le bloc joue sur la voie TB-303', peak);
 
   // Rouvert dans la 303 (double-clic) : les changements vont dans le bloc, pas dans les motifs de la 303.
-  const copy = A.cloneBlock(clip);
+  let copy = A.cloneBlock(clip);
   S.tl.tracks[1].clips.push(copy);
   const before = JSON.stringify(S.acid.patterns[0]);
   A.tlTap(0, clip); A.tlTap(0, clip);
@@ -86,8 +86,32 @@ export default async function (t, A) {
   const sound = JSON.stringify(S.acid.params);
   A.turnKnob(1, { value: 0.123 }, 'acid');
   t.ok(Object.values(clip.acid.params).includes(0.123) && JSON.stringify(S.acid.params) === sound, 'potentiomètre de l’APC : réglage du bloc, pas de la 303');
-  t.$('#acid-back').click();
-  t.eq(A.acidEdit, null, 'retour aux motifs de la 303');
+  t.ok(!t.$('#acid-cancel').hidden && t.$('#acid-to-tl').hidden, '« Annuler » à la place de « Vers la timeline »');
+  t.$('#acid-ok').click();
+  t.ok(A.acidEdit === null && clip.acid.steps[1].gate, 'valider : retour aux motifs, le bloc garde les modifications');
+
+  // Annuler : le bloc redevient tel qu'il était à l'ouverture, sans étape dans l'historique.
+  const kept = JSON.stringify(clip.acid), past = A.tlHistory.past.length;
+  A.openAcidBlock(clip);
+  t.$$('#acid-grid .acid-cell')[(13 - 1 - 7) * 24 + 2].click();
+  A.turnKnob(1, { value: 0.456 }, 'acid');
+  t.ok(JSON.stringify(clip.acid) !== kept, 'bloc modifié');
+  t.$('#acid-cancel').click();
+  t.ok(A.acidEdit === null && JSON.stringify(clip.acid) === kept, 'annuler : le bloc comme à l’ouverture');
+  t.eq(A.tlHistory.past.length, past, 'annuler : rien dans l’historique');
+
+  // Valider : toute la modification (case et potentiomètre) = une seule étape pour « Annuler ».
+  A.tlUndo();
+  const undone = S.tl.tracks[0].clips.find(c => c.id === clip.id);
+  t.ok(!undone.acid.steps[1].gate && !Object.values(undone.acid.params).includes(0.123), 'une étape : la case et le potentiomètre défaits ensemble');
+  A.tlRedo();
+  copy = S.tl.tracks[1].clips.find(c => c.id === copy.id);
+
+  // Ouvrir un autre bloc valide le premier.
+  A.openAcidBlock(S.tl.tracks[0].clips.find(c => c.id === clip.id));
+  A.openAcidBlock(copy);
+  t.eq(A.acidEdit, copy.id, 'un autre bloc ouvert : il remplace le premier');
+  A.closeAcidBlock();
 
   // Coupe : la seconde moitié reprend le motif au pas de la coupe.
   const second = A.splitClip(1, copy, 1);

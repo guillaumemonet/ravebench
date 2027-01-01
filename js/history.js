@@ -28,6 +28,18 @@ export class History {
     this.onChange();
   }
 
+  // Une modification en plusieurs gestes (bloc ouvert dans une fenêtre) : mark() à l'ouverture, squash(m) à la fin ;
+  // les étapes prises entre les deux n'en font plus qu'une (aucune si l'état est revenu au point de départ).
+  mark() { this.commit(); return this.past.length; }
+  squash(m) {
+    if (this.paused) return;
+    this.commit();
+    if (m > this.past.length) return;   // (on a annulé en deçà de l'ouverture : rien à regrouper)
+    this.past.length = Math.min(this.past.length, m + 1);
+    if (this.past.length === m + 1 && this.past[m] === this.last) this.past.length = m;
+    this.onChange();
+  }
+
   undo() { return this.step(this.past, this.future); }
   redo() { return this.step(this.future, this.past); }
 

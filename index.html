@@ -149,12 +149,13 @@
         <button id="tr-apc" class="tr-apc" data-icon="grid" data-i18n="tr.apcMode" data-i18n-title="tr.apcMode.title"></button>
         <button id="tr-random" data-icon="dice" data-i18n="acid.random" data-i18n-title="tr.random.title"></button>
         <button id="tr-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="drum.toTl.title"></button>
+        <button id="tr-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="tr-recmode" data-i18n-title="drum.recMode.title"></button>
         <span class="hint" data-i18n="tr.hint"></span>
       </div>
       <div id="tr-block" class="acid-block" hidden>
         <span id="tr-block-name"></span>
-        <button id="tr-back" data-icon="undo" data-i18n="acid.back" data-i18n-title="drum.back.title"></button>
+        <button id="tr-ok" class="primary" data-icon="save" data-i18n="block.ok" data-i18n-title="block.ok.title"></button>
       </div>
       <div id="tr-pbar"></div>
       <div id="tr-grid" class="tr-grid"></div>
@@ -170,12 +171,13 @@
         <button id="tr8-apc" class="tr-apc" data-icon="grid" data-i18n="tr8.apcMode" data-i18n-title="tr8.apcMode.title"></button>
         <button id="tr8-random" data-icon="dice" data-i18n="acid.random" data-i18n-title="tr8.random.title"></button>
         <button id="tr8-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="drum.toTl.title"></button>
+        <button id="tr8-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="tr8-recmode" data-i18n-title="drum.recMode.title"></button>
         <span class="hint" data-i18n="tr.hint"></span>
       </div>
       <div id="tr8-block" class="acid-block" hidden>
         <span id="tr8-block-name"></span>
-        <button id="tr8-back" data-icon="undo" data-i18n="acid.back" data-i18n-title="drum.back.title"></button>
+        <button id="tr8-ok" class="primary" data-icon="save" data-i18n="block.ok" data-i18n-title="block.ok.title"></button>
       </div>
       <div id="tr8-pbar"></div>
       <div id="tr8-grid" class="tr-grid"></div>
@@ -199,10 +201,11 @@
         <span class="spacer"></span>
         <label class="seq-times" data-i18n-title="seq.times.title"><span data-i18n="seq.times"></span><select id="seq-times"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
         <button id="seq-to-tl" data-icon="roll" data-i18n="seq.toTl" data-i18n-title="seq.toTl.title"></button>
+        <button id="seq-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
       </div>
       <div id="seq-block" class="acid-block" hidden>
         <span id="seq-block-name"></span>
-        <button id="seq-back" data-icon="undo" data-i18n="acid.back" data-i18n-title="seq.back.title"></button>
+        <button id="seq-ok" class="primary" data-icon="save" data-i18n="block.ok" data-i18n-title="block.ok.title"></button>
       </div>
       <div id="seq-grid" class="tr-grid seq-grid"></div>
       <p id="seq-empty" class="hint" data-i18n="seq.empty" hidden></p>
@@ -248,11 +251,12 @@
         <button id="acid-clear" data-icon="trash" data-i18n="acid.clear" data-i18n-title="acid.clear.title"></button>
         <label class="acid-len-wrap" data-i18n-title="acid.len.title"><span data-i18n="acid.len"></span> <input id="acid-len" type="number" min="1" max="64" step="1" value="16"></label>
         <button id="acid-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="acid.toTl.title"></button>
+        <button id="acid-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="acid-recmode" data-i18n-title="acid.recMode.title"></button>
       </div>
       <div id="acid-block" class="acid-block" hidden>
         <span id="acid-block-name"></span>
-        <button id="acid-back" data-icon="undo" data-i18n="acid.back" data-i18n-title="acid.back.title"></button>
+        <button id="acid-ok" class="primary" data-icon="save" data-i18n="block.ok" data-i18n-title="block.ok.title"></button>
       </div>
       <div id="acid-presets"></div>
       <div id="acid-knobs" class="mini-knobs acid-knobs"></div>
