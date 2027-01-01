@@ -10,7 +10,7 @@ import * as store from '../storage.js';
 import { renderAcidKnobs } from './acid-ui.js';
 import { renderLeds } from './controller.js';
 import {
-  acid, currentPad, decks, drum, drum808, engine, mixer, newPad, oscSynth, padKey, performer, pickerColors, playing, shiftHeld,
+  acid, acidSt, currentPad, decks, drum, drum808, engine, mixer, newPad, oscSynth, padKey, performer, pickerColors, playing, shiftHeld,
   sidechain, state, stepSeq, timeline
 } from './core.js';
 import { renderDecks } from './decks-ui.js';
@@ -153,7 +153,7 @@ export function knobTarget(def, page = state.page) {
   if (def.ch) return state.mix.channels[def.ch];
   if (mixField(page)) return state.globals;   // K8 = volume général
   if (page === 'pad') return currentPad()?.p;
-  if (def.acid) return state.acid.params;
+  if (def.acid) return acidSt().params;   // (la 303, ou le bloc 303 ouvert dans sa fenêtre)
   if (def.osc) return state.osc.params;
   if (def.viz) return state.viz.k;
   if (def.deck) return def.deck === 'x' ? state.decks : state.decks[def.deck];
@@ -185,7 +185,7 @@ export function turnKnob(index, { delta, value }, page = state.page) {
   } else if (DRUM_IDS.includes(page)) {
     if (def.id === 'volume') drumOf(page).setVolume(target.volume);
   } else if (def.acid) {
-    state.acid.sound = null;
+    acidSt().sound = null;
     acid.update();
     renderAcidKnobs();
     acidPresets?.render();

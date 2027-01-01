@@ -1,5 +1,7 @@
 // Basse acid façon TB-303 : oscillateur (scie ou carré) -> passe-bas 24 dB résonant piloté par une enveloppe
-// -> VCA -> distorsion (formes de la 909) -> volume. Séquenceur de 16 pas : note, octave, accent, slide.
+// -> VCA -> distorsion (formes de la 909) -> volume. Séquenceur de 1 à 64 pas (16 par défaut) : note, octave, accent, slide.
+// Blocs 303 de la timeline : un bloc de notes qui porte aussi un motif et un son (clip.acid), joué par la même chaîne
+// (playAcidPhrase) ; ses notes (clip.seq) sont tirées du motif, pour l'affichage, la sortie MIDI et l'export en notes.
 // Horloge : la sienne (grille des mesures), ou celle de la 909 (« Suivre la 909 », shuffle compris).
 import { t } from './i18n.js';
 import { distCurve, SHAPES, shapeIndex } from './drummachine.js';
@@ -59,6 +61,65 @@ export function acidKnobDefs() {
 
 const rest = () => ({ note: 0, gate: false, acc: false, slide: false, oct: 0 });
 const emptyPattern = () => Array.from({ length: 16 }, rest);
+export const ACID_STEP = 0.25;        // un pas = une double croche (en temps)
+export const ACID_MAX_STEPS = 64;
+export const acidRest = rest;
+// Réglages automatisables sur la timeline (lignes « a.<réglage> » des pistes) : positions 0..1 des potentiomètres.
+export const ACID_AUTO = ['cutoff', 'reso', 'env', 'decay', 'drive'];
+const cleanStep = s => ({
+  note: Number.isInteger(s?.note) ? Math.min(ACID_ROWS - 1, Math.max(0, s.note)) : 0,
+  gate: !!s?.gate, acc: !!s?.acc, slide: !!s?.slide, oct: [-1, 0, 1].includes(s?.oct) ? s.oct : 0,
+});
+// Motif valide (1 à 64 pas), ou null.
+export const cleanSteps = list => (Array.isArray(list) && list.length ? list.slice(0, ACID_MAX_STEPS).map(cleanStep) : null);
+const cleanParams = v => soundParams(Object.fromEntries(ACID_PARAMS.filter(id => Number.isFinite(v?.[id])).map(id => [id, Math.min(1, Math.max(0, v[id]))])));
+// Contenu d'un bloc 303 : { steps, wave, params, sound }.
+export function cleanAcidBlock(a) {
+  const steps = cleanSteps(a?.steps);
+  if (!steps) return null;
+  return { steps, wave: a.wave === 'square' ? 'square' : 'sawtooth', params: cleanParams(a.params), sound: typeof a.sound === 'string' ? a.sound : null };
+}
+export const stepNote = s => ACID_BASE + s.note + 12 * s.oct;
+
+// Notes d'un motif (temps en noires) : une note par pas joué, l'accent en vélocité forte ; une note glissée dure tout son
+// pas, jusqu'au début du suivant (notes liées ou qui se chevauchent = glissé ; sans chevauchement, une même note répétée
+// reste deux notes dans un fichier MIDI), les autres la moitié d'un pas.
+export function acidSeq(steps) {
+  const seq = [];
+  steps.forEach((s, k) => {
+    if (!s.gate) return;
+    seq.push({ t: +(k * ACID_STEP).toFixed(4), len: s.slide ? ACID_STEP : ACID_STEP / 2, note: stepNote(s), vel: s.acc ? 1 : 0.7 });
+  });
+  return { seq, pat: steps.length * ACID_STEP };
+}
+
+// Motif tiré de notes (bloc du piano roll, générateur, fichier MIDI) : calé à la double croche, une seule note par pas
+// (la plus forte, puis la plus aiguë), glissé = la note dure jusqu'au pas suivant ou au-delà, accent = vélocité forte
+// (> 0,85). Les notes hors de portée (fa1 à fa4) sont ramenées d'une ou plusieurs octaves. `pat` : longueur (temps).
+// -> { steps, lost (notes perdues : même pas, au-delà de 64 pas), moved (notes ramenées d'octave) }
+export function seqToSteps(notes, pat) {
+  const n = Math.min(ACID_MAX_STEPS, Math.max(1, Math.round(pat / ACID_STEP)));
+  const steps = Array.from({ length: n }, rest);
+  const by = new Map();
+  let lost = 0, moved = 0;
+  for (const x of notes) {
+    const k = Math.round(x.t / ACID_STEP);
+    if (k < 0 || k >= n) { lost++; continue; }
+    const cur = by.get(k);
+    if (!cur) { by.set(k, x); continue; }
+    lost++;
+    if ((x.vel ?? 0.85) > (cur.vel ?? 0.85) || ((x.vel ?? 0.85) === (cur.vel ?? 0.85) && x.note > cur.note)) by.set(k, x);
+  }
+  for (const [k, x] of by) {
+    let i = Math.round(x.note) - ACID_BASE;
+    if (i > 24 || i < -12) moved++;
+    while (i > 24) i -= 12;
+    while (i < -12) i += 12;
+    const oct = i > 12 ? 1 : i < 0 ? -1 : 0;
+    steps[k] = { note: i - 12 * oct, gate: true, acc: (x.vel ?? 0.85) > 0.85, slide: x.t + x.len >= (k + 1) * ACID_STEP - 1e-3, oct };
+  }
+  return { steps, lost, moved };
+}
 
 // Lignes de départ en fa mineur. Chaque pas : [note (0 = fa … 12 = fa aigu), drapeaux « a » accent, « s » slide, « + » / « - » octave], ou null = silence.
 const PRESETS = [
@@ -87,6 +148,7 @@ export function defaultAcidState() {
     sound: 'classic',  // preset de son en cours (null = réglage perso)
     user: [],          // presets perso : { id: 'u:…', name, cat, wave, params }
     link: true,        // suit l'horloge de la 909
+    recMode: 'audio',  // enregistrement sur la timeline : 'audio' (une prise) ou 'motif' (des blocs 303)
     pattern: 0,
     patterns: Array.from({ length: ACID_PATTERNS }, (_, k) => (PRESETS[k] ? presetPattern(PRESETS[k]) : emptyPattern())),
   };
@@ -106,15 +168,12 @@ export function mergeAcidState(saved) {
     }));
   }
   if (typeof saved.link === 'boolean') base.link = saved.link;
+  if (saved.recMode === 'motif') base.recMode = 'motif';
   if (Number.isInteger(saved.pattern) && saved.pattern >= 0 && saved.pattern < ACID_PATTERNS) base.pattern = saved.pattern;
   if (Array.isArray(saved.patterns)) {
     base.patterns = base.patterns.map((pat, k) => {
       const sp = saved.patterns[k];
-      if (!Array.isArray(sp) || sp.length !== 16) return pat;
-      return sp.map(s => ({
-        note: Number.isInteger(s?.note) ? Math.min(ACID_ROWS - 1, Math.max(0, s.note)) : 0,
-        gate: !!s?.gate, acc: !!s?.acc, slide: !!s?.slide, oct: [-1, 0, 1].includes(s?.oct) ? s.oct : 0,
-      }));
+      return cleanSteps(sp) ?? pat;   // de 1 à 64 pas
     });
   }
   return base;
@@ -210,7 +269,8 @@ export class Acid303 {
     const e = this.engine;
     if (e.origin + this.idx * this.stepDur() < now - 0.1) this.idx = Math.ceil((now - e.origin) / this.stepDur());
     while (e.origin + this.idx * this.stepDur() < now + 0.12) {
-      this.playStep(((this.idx % 16) + 16) % 16, e.origin + this.idx * this.stepDur(), this.stepDur());
+      const n = this.pattern.length;
+      this.playStep(((this.idx % n) + n) % n, e.origin + this.idx * this.stepDur(), this.stepDur());
       this.idx++;
     }
   }
@@ -218,8 +278,10 @@ export class Acid303 {
   // Horloge de la 909 (écouteur de son séquenceur) : un pas à l'instant `time`.
   onClock(step, time, dur) {
     if (!this.st.link || this.running) return;
-    if (!this.linked) { this.linked = true; this.engine.seqs.add(this); }
-    this.playStep(step, time, dur);
+    // Compte des pas à part (motif de 1 à 64 pas, calé sur le premier pas de la 909 entendu).
+    if (!this.linked) { this.linked = true; this.engine.seqs.add(this); this.lidx = step; } else this.lidx++;
+    const n = this.pattern.length;
+    this.playStep(this.lidx % n, time, dur);
   }
 
   // La 909 s'est arrêtée : la 303 qui la suivait s'arrête aussi.
@@ -232,9 +294,10 @@ export class Acid303 {
       this.onPattern();
     }
     const pat = this.pattern;
-    const s = pat[step];
-    const prev = pat[(step + 15) % 16];
+    const s = pat[step % pat.length];
+    const prev = pat[(step + pat.length - 1) % pat.length];
     const tied = prev.gate && prev.slide && this.open;
+    this.onPlayed?.(step % pat.length, time, this.st.pattern);   // (enregistrement en motifs sur la timeline)
     if (!s.gate) {
       if (this.open) this.gateOff(time);
     } else {
@@ -290,4 +353,61 @@ export class Acid303 {
     this.queued = k === this.st.pattern ? null : k;
     this.onPattern();
   }
+}
+
+// Une phrase de bloc 303 (une note, ou des notes liées par des glissés) sur sa propre chaîne, la même que la fenêtre :
+// créée au début de la phrase, arrêtée après sa dernière note (rien ne calcule entre deux phrases). notes : [{ time,
+// dur (durée du pas, s), s (le pas), tied, p (valeurs des réglages à ce pas : acidValue) }] ; `level` : gain du bloc.
+// Renvoie { stop(when) } (arrêt de la lecture).
+export function playAcidPhrase(ctx, out, wave, notes, level = 1) {
+  const osc = ctx.createOscillator(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), vca = ctx.createGain();
+  const shaper = ctx.createWaveShaper(), hp = ctx.createBiquadFilter(), vol = ctx.createGain();
+  f1.type = f2.type = 'lowpass';
+  f2.Q.value = 0.5;
+  hp.type = 'highpass';
+  hp.frequency.value = 30;
+  shaper.oversample = '2x';
+  vca.gain.value = 0;
+  osc.type = wave;
+  const p0 = notes[0].p, t0 = notes[0].time;
+  osc.detune.value = p0.tune * 100;
+  const drive = p0.drive;   // (la courbe de saturation est posée pour toute la phrase)
+  shaper.curve = drive > 0.01 ? distCurve(drive, SHAPES[p0.shape]) : null;
+  vol.gain.value = p0.volume ** 2 * 0.9 * (1 - drive * 0.3) * level;
+  f1.frequency.setValueAtTime(p0.cutoff, t0);
+  osc.connect(f1).connect(f2).connect(vca).connect(shaper).connect(hp).connect(vol).connect(out);
+  for (const { time, dur, s, tied, p } of notes) {
+    const freq = midiToFreq(stepNote(s)), acc = s.acc ? p.accent : 0, fq = f1.frequency, g = vca.gain;
+    f1.Q.setValueAtTime(0.7 + p.reso ** 1.5 * 22, time);
+    f2.frequency.setTargetAtTime(p.cutoff * 1.4, time, 0.02);
+    if (tied) {
+      osc.frequency.setTargetAtTime(freq, time, p.slide / 3);
+      fq.setTargetAtTime(p.cutoff, time, 0.02);   // la coupure suit son automation sans relancer l'enveloppe
+    } else {
+      osc.frequency.setValueAtTime(freq, time);
+      const peak = Math.min(16000, p.cutoff * (1 + p.env * 9 * (1 + acc * 0.8)));
+      const decay = acc ? Math.min(p.decay, 0.2) : p.decay;
+      fq.cancelScheduledValues(time);
+      fq.setValueAtTime(peak, time);
+      fq.setTargetAtTime(p.cutoff, time + 0.004, decay / 3);
+      g.cancelScheduledValues(time);
+      g.setValueAtTime(0, time);   // (seule la première note d'une phrase n'est pas liée)
+      g.linearRampToValueAtTime(0.55 + acc * 0.45, time + 0.003);
+    }
+  }
+  // Fin : à la moitié du dernier pas, ou à sa fin s'il glisse (vers un silence ou la fin du bloc).
+  const last = notes[notes.length - 1], off = last.time + last.dur * (last.s.slide ? 1 : 0.55);
+  vca.gain.setTargetAtTime(0, off, 0.008);
+  osc.start(t0);
+  osc.stop(off + 0.08);
+  // (en direct : la chaîne se débranche à la fin ; hors temps réel, jamais pendant le rendu, qui resterait sinon différent d'un rendu à l'autre)
+  if (!(ctx instanceof OfflineAudioContext)) osc.onended = () => vol.disconnect();
+  return {
+    stop(when) {
+      if (when >= off) return;
+      vca.gain.cancelScheduledValues(when);
+      vca.gain.setTargetAtTime(0, when, 0.008);
+      try { osc.stop(when + 0.06); } catch { /* déjà arrêté */ }
+    },
+  };
 }

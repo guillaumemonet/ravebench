@@ -1,10 +1,12 @@
 // Menu contextuel d'un bloc de la timeline (clic droit) : écouter, gain, fondus, inverser, transposer (notes),
 // autotune (son), dupliquer, ouvrir dans le piano roll, rendre en audio, supprimer. Sur un bloc sélectionné, les réglages s'appliquent à toute la sélection.
+import { ACID_STEP, acidSeq } from '../acid.js';
 import { t } from '../i18n.js';
 import { clipEvents } from '../notes.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { state, timeline } from './core.js';
 import { bounceTrack } from './freeze.js';
+import { acidBlockMidi, acidToNotes, notesToAcid, openAcidBlock } from './acid-ui.js';
 import { openRoll } from './roll-ui.js';
 import { openSendTo } from './send-to.js';
 import { save } from './save.js';
@@ -52,7 +54,12 @@ export function splitClip(track, clip, at) {
   second.id = crypto.randomUUID();
   second.start = +(clip.start + cut).toFixed(4);
   second.len = +(total - cut).toFixed(4);
-  if (clip.type === 'note') {
+  if (clip.acid) {
+    // Bloc 303 : la seconde moitié joue le même motif à partir du pas où tombe la coupe.
+    const st = clip.acid.steps, r = Math.round(cut / ACID_STEP) % st.length;
+    second.acid.steps = [...st.slice(r), ...st.slice(0, r)].map(x => ({ ...x }));
+    Object.assign(second, acidSeq(second.acid.steps));
+  } else if (clip.type === 'note') {
     // Seconde moitié : les notes qui commencent après la coupe (motif déplié), à partir de 0.
     second.seq = clipEvents(clip).filter(e => e.t >= cut - 1e-6).map(e => ({ t: +(e.t - cut).toFixed(4), len: e.len, note: e.note, vel: e.vel }));
     second.pat = second.len;
@@ -200,7 +207,13 @@ export function openClipMenu(track, clip, x, y, at = null) {
   item(t('cm.duplicate'), () => { closeClipMenu(); duplicateClips(list); }, '', 'plus');
   // Envoyer vers une case choisie du lanceur, ou vers un pad choisi d'une banque.
   if (clips.length === 1 && clip.type !== 'pad') item(t('cm.sendTo'), () => { const r = menu.getBoundingClientRect(); closeClipMenu(); openSendTo(track, clip, r.left, r.top); }, '', 'grid');
-  if (notes && clips.length === 1) item(t('cm.roll'), () => { closeClipMenu(); openRoll(clip, true); }, '', 'roll');
+  // Bloc 303 : rouvert dans la fenêtre de la TB-303, exporté en fichier MIDI ou changé en bloc de notes (et l'inverse).
+  if (notes && clips.length === 1 && clip.acid) {
+    item(t('cm.acidOpen'), () => { closeClipMenu(); openAcidBlock(clip); }, '', 'acid');
+    item(t('cm.acidMidi'), () => { closeClipMenu(); acidBlockMidi(clip); }, '', 'download');
+    item(t('cm.acidToNotes'), () => { closeClipMenu(); acidToNotes(clip); }, '', 'roll').title = t('cm.acidToNotesTitle');
+  } else if (notes && clips.length === 1) item(t('cm.roll'), () => { closeClipMenu(); openRoll(clip, true); }, '', 'roll');
+  if (notes && clips.length === 1 && !clip.acid && !clip.kick && !clip.smps && !state.tl.tracks[track].midi) item(t('cm.toAcid'), () => { closeClipMenu(); notesToAcid(clip); }, '', 'acid').title = t('cm.toAcidTitle');
   // Autotune : la voix du bloc recalée sur une gamme ou sur une mélodie (fenêtre Autotune).
   if (audio && clips.length === 1 && clip.sampleId && !state.tl.tracks[track].frozen) item(clip.tune ? t('cm.tuneOn') : t('cm.tune'), () => { closeClipMenu(); openTune(track, clip); }, '', 'tune').title = t('cm.tuneTitle');
   if (audio && clips.length === 1 && clip.sampleId) item(t('cm.slice'), () => { closeClipMenu(); openSlicer({ sampleId: clip.sampleId, name: clip.name, bpm: clip.bpm || 0 }); }, '', 'slice').title = t('cm.sliceTitle');

@@ -75,7 +75,9 @@ export const HELP = {
         <li><b>Patterns 1-8</b> (4 ready-made lines in F minor). A change waits for the next bar. <b>Random</b> writes a new line in F minor (a motif that comes back and resolves on the root, accents, slides), <b>Clear</b> empties the pattern.</li>
         <li><b>Follow 909</b>: the 303 plays on the TR-909's clock (shuffle included); ▶ starts both. Turn it off to play the 303 alone.</li>
         <li><b>Step entry</b>: play notes on the APC keyboard (or the computer keyboard); each one goes into the selected step and the cursor moves on. A strong hit adds an accent, <b>Rest</b> leaves a step empty. Click a step number to move the cursor.</li>
-        <li>The 303 has its own <b>mixer channel</b> (K5 on the mixer pages), is ducked by the <b>sidechain</b> with the melodic sounds, and can be <b>recorded</b> into the timeline (choose TB-303 as the source).</li>
+        <li>The 303 has its own <b>mixer channel</b> (K5 on the mixer pages), is ducked by the <b>sidechain</b> with the melodic sounds, and can be <b>recorded</b> into the timeline (choose TB-303 as the source): <b>Rec: audio</b> records the sound, <b>Rec: pattern</b> makes 303 blocks.</li>
+        <li><b>Steps</b>: length of the pattern, 1 to 64 steps.</li>
+        <li><b>To the timeline</b>: the pattern and the sound become a <b>303 block</b> (4 bars at the playhead). <b>Double-click</b> the block to edit it here (grid, length, knobs, presets change the block; <b>Back to my patterns</b> to finish). Its track's automation menu has a <b>TB-303</b> group (cutoff, resonance, envelope, decay, drive). A note block's menu offers <b>Change into a 303 block</b> (16th grid, one note per step, overlap = slide, loud = accent); a 303 block's menu: <b>Change into a note block</b>, <b>Export as a MIDI file</b>.</li>
       </ul>`,
     osc: `
       <p>An analogue-style synth to build your own sounds, played on the APC keyboard.</p>
@@ -424,7 +426,9 @@ export const HELP = {
         <li><b>Patterns 1 à 8</b> (4 lignes toutes prêtes en fa mineur). Un changement attend la mesure suivante. <b>Aléatoire</b> écrit une nouvelle ligne en fa mineur (un motif qui revient et se résout sur la tonique, accents, glissés), <b>Effacer</b> vide le pattern.</li>
         <li><b>Suivre la 909</b> : la 303 joue sur l'horloge de la TR-909 (shuffle compris) ; ▶ lance les deux. Désactivez-le pour jouer la 303 seule.</li>
         <li><b>Saisie</b> : jouez les notes au clavier de l'APC (ou de l'ordinateur) ; chacune va dans le pas choisi et le curseur avance. Une frappe forte ajoute un accent, <b>Silence</b> laisse un pas vide. Clic sur un numéro de pas pour déplacer le curseur.</li>
-        <li>La 303 a sa propre <b>voie de mixage</b> (K5 sur les pages mixeur), est baissée par le <b>sidechain</b> avec les sons mélodiques, et peut être <b>enregistrée</b> dans la timeline (source TB-303).</li>
+        <li>La 303 a sa propre <b>voie de mixage</b> (K5 sur les pages mixeur), est baissée par le <b>sidechain</b> avec les sons mélodiques, et peut être <b>enregistrée</b> dans la timeline (source TB-303) : <b>Enr. : audio</b> enregistre le son, <b>Enr. : motif</b> crée des blocs 303.</li>
+        <li><b>Pas</b> : longueur du motif, de 1 à 64 pas.</li>
+        <li><b>Vers la timeline</b> : le motif et le son deviennent un <b>bloc 303</b> (4 mesures à la tête de lecture). <b>Double-cliquez</b> sur le bloc pour le modifier ici (grille, longueur, potentiomètres, presets modifient le bloc ; <b>Retour à mes motifs</b> pour terminer). Le menu d'automation de sa piste a un groupe <b>TB-303</b> (coupure, résonance, enveloppe, déclin, drive). Le menu d'un bloc de notes propose <b>Changer en bloc 303</b> (grille à la double croche, une note par pas, chevauchement = glissé, note forte = accent) ; celui d'un bloc 303 : <b>Changer en bloc de notes</b>, <b>Exporter en fichier MIDI</b>.</li>
       </ul>`,
     osc: `
       <p>Un synthé façon analogique pour fabriquer vos propres sons, joué au clavier de l'APC.</p>

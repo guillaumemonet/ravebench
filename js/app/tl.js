@@ -9,7 +9,7 @@ import * as store from '../storage.js';
 import { prepareKickClips } from '../kicksynth.js';
 import { BEATS_PER_BAR, MAX_INSERTS, MAX_TRACKS, MIN_TRACKS, REC_SOURCES, TRACK_DEFAULTS, newTrack, trackAudible } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
-import { renderAcid } from './acid-ui.js';
+import { acidRecBlocks, acidRecStart, acidRecStep, closeAcidBlock, renderAcid } from './acid-ui.js';
 import { renderLeds } from './controller.js';
 import { $, acid, drum, drum808, engine, metro, mixer, state, stepSeq, timeline, uiColor, wm } from './core.js';
 import { openDemoMenu } from './demo.js';
@@ -105,7 +105,10 @@ export async function tlStartRec() {
   const events = {};
   for (const x of targets) if (!AUDIO_SOURCES.has(x.src) && events[x.src] === undefined) events[x.src] = x.track;
   const audio = [];
-  for (const x of targets) if (AUDIO_SOURCES.has(x.src) && !audio.some(r => r.source === x.src)) audio.push({ source: x.src, track: x.track, kicks: [] });
+  // TB-303 en « Motif » : ses pas joués deviennent des blocs 303 (pas de prise audio).
+  const motif = state.acid.recMode === 'motif' ? targets.find(x => x.src === 'acid') : null;
+  if (motif) { closeAcidBlock(); acidRecStart(); acid.onPlayed = acidRecStep; }
+  for (const x of targets) if (AUDIO_SOURCES.has(x.src) && !(motif && x.src === 'acid') && !audio.some(r => r.source === x.src)) audio.push({ source: x.src, track: x.track, kicks: [] });
   // Entrée audio : ouverte (et autorisée) avant de lancer l'enregistrement ; refusée, la piste n'enregistre rien.
   const inIdx = audio.findIndex(r => r.source === 'input');
   if (inIdx >= 0 && !(await openInput())) audio.splice(inIdx, 1);
@@ -121,12 +124,12 @@ export async function tlStartRec() {
   timeline.recording = audio.length > 0;   // l'audio s'enregistre d'un trait (sans boucle)
   const time = timeline.play(beat);
   let startedDrum = false, startedAcid = false, started808 = false, startedSeq = false;
-  const has = src => audio.some(r => r.source === src);
+  const has = src => audio.some(r => r.source === src) || (src === 'acid' && !!motif);
   if (has('tr') && !drum.running) { drum.start(true); startedDrum = true; }   // la 909 joue calée sur la timeline
   if (has('tr8') && !drum808.running) { drum808.start(true); started808 = true; }
   if (events.seq !== undefined && !stepSeq.running) { loadSeqPads(); stepSeq.start(true); startedSeq = true; }   // ses coups deviennent des blocs
   if (has('acid') && !acid.playing) { if (state.acid.link) { if (!drum.running) { drum.start(true); startedDrum = true; } } else acid.start(true); startedAcid = true; }
-  tlRec = { beat, time, events, audio, open: new Map(), notes: [], dirty: false, startedDrum, startedAcid, started808, startedSeq, bpm: state.bpm };
+  tlRec = { beat, time, events, audio, open: new Map(), notes: [], dirty: false, startedDrum, startedAcid, started808, startedSeq, bpm: state.bpm, acidTrack: motif?.track };
   renderTl();
   renderTr();
   renderLeds();
@@ -145,6 +148,7 @@ export async function tlStopRec() {
   if (rec.started808) drum808.stop();
   if (rec.startedSeq) { stepSeq.stop(); renderSeq(); }
   if (rec.startedAcid) acid.stop();
+  if (rec.acidTrack !== undefined) { acid.onPlayed = null; acidRecBlocks(rec, rec.acidTrack); }
   renderAcid();
   try { mergeTake(rec.notes, rec.events); } catch (err) { console.warn('Take', err); }
   rec.audio.forEach((r, k) => { if (raws[k]) saveAudioTake(rec, r, raws[k]); });

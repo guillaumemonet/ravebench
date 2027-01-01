@@ -7,7 +7,7 @@ import { OSC_CATS, OSC_PRESETS, OSC_PRESET_CAT } from '../osc.js';
 import { PAGES, toValue } from '../params.js';
 import { FAMILIES, PRESETS } from '../presets.js';
 import { renderAcid, renderAcidKnobs } from './acid-ui.js';
-import { $, acid, engine, state } from './core.js';
+import { $, acid, acidSt, engine, state } from './core.js';
 import { kickChanged, renderKick } from './kick-ui.js';
 import { renderKnobs } from './knobs.js';
 import { toast } from './misc.js';
@@ -278,31 +278,32 @@ export function buildAcidPresets() {
     catLabel: c => t(`acid.cat.${c}`),
     builtins: ACID_SOUNDS.map(s => ({ id: s.id, cat: s.cat, name: t(`acid.snd.${s.id}`) })),
     user: () => state.acid.user,
-    current: () => state.acid.sound,
+    current: () => acidSt().sound,   // (la 303, ou le bloc 303 ouvert dans sa fenêtre)
     apply: id => {
       const u = state.acid.user.find(x => x.id === id), b = ACID_SOUNDS.find(x => x.id === id);
       if (!u && !b) return;
-      state.acid.params = u ? { ...u.params } : soundParams(b.v);
-      state.acid.wave = (u ?? b).wave;
-      state.acid.sound = id;
+      const st = acidSt();
+      st.params = u ? { ...u.params } : soundParams(b.v);
+      st.wave = (u ?? b).wave;
+      st.sound = id;
       acidSoundChanged(false);
     },
     save: (name, cat) => {
       const list = state.acid.user;
       let u = list.find(x => x.name === name);
       if (!u) { u = { id: `u:${crypto.randomUUID()}`, name, cat }; list.push(u); }
-      Object.assign(u, { cat, wave: state.acid.wave, params: { ...state.acid.params } });
-      state.acid.sound = u.id;
+      Object.assign(u, { cat, wave: acidSt().wave, params: { ...acidSt().params } });
+      acidSt().sound = u.id;
       save();
       return u.id;
     },
-    remove: id => { state.acid.user = state.acid.user.filter(x => x.id !== id); state.acid.sound = null; save(); },
+    remove: id => { state.acid.user = state.acid.user.filter(x => x.id !== id); if (acidSt().sound === id) acidSt().sound = null; save(); },
   });
 }
 
 // Un réglage de la TB-303 a changé : le son suit ; s'il vient des potentiomètres, le preset devient « perso ».
 export function acidSoundChanged(custom = true) {
-  if (custom) state.acid.sound = null;
+  if (custom) acidSt().sound = null;
   acid.update();
   renderAcid();
   renderAcidKnobs();

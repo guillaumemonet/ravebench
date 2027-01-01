@@ -2,9 +2,10 @@
 // (volume, pano, filtres, envois), d'un réglage de l'un de ses inserts ou du volume de son bus, sur toute la durée du morceau. Clic = point (calé au quart de temps, Maj = libre),
 // glisser = déplacer, clic droit = supprimer ; « Effacer » retire la courbe du réglage. Pendant la lecture, la courbe
 // remplace le potentiomètre ; elle est dans l'export WAV.
+import { ACID_AUTO, acidFmt, defaultAcidState } from '../acid.js';
 import { t } from '../i18n.js';
 import { FX_AUTO, FX_TYPES, fxParamLabel, insAutoPos, insAutoValue } from '../mixer.js';
-import { AUTO_PARAMS, autoAt, autoPos, autoValue, hasAuto } from '../timeline.js';
+import { ACID_AUTO_IDS, AUTO_PARAMS, autoAt, autoPos, autoValue, hasAuto } from '../timeline.js';
 import { BUS_LETTERS } from './buses-ui.js';
 import { state, timeline } from './core.js';
 import { paramLabel } from './inserts-ui.js';
@@ -35,6 +36,12 @@ export function laneOf(i, id) {
       base: insAutoPos(fx.type, key, fx.p[key]), label: `${t(`fx.${fx.type}`)} · ${paramLabel(fx.type, key)}`, refresh,
       fmt: v => fxParamLabel(fx.type, key, Math.round(insAutoValue(fx.type, key, v) / step) * step, fx.p) };
   }
+  // Réglage des blocs 303 de la piste (position du potentiomètre) : sans courbe, chaque bloc garde le sien.
+  if (ACID_AUTO_IDS.includes(id)) {
+    const key = id.slice(2), own = tr.clips.find(c => c.acid)?.acid.params[key] ?? defaultAcidState().params[key];
+    return { get: () => tr.auto[id], set: pts => { if (pts) tr.auto[id] = pts; else delete tr.auto[id]; return pts; },
+      base: own, fmt: v => acidFmt(key, v), label: `TB-303 · ${t(`acid.p.${key}`)}`, refresh };
+  }
   if (id === 'bus.vol') {
     const b = tr.bus, bus = b === null || b === undefined ? null : state.tl.buses[b];
     if (!bus) return null;
@@ -48,7 +55,8 @@ const shownId = i => (laneOf(i, state.tl.tracks[i].autoParam) ? state.tl.tracks[
 // Menu des lignes : réglages de la piste, de chacun de ses inserts automatisables, volume de son bus.
 function fillLaneMenu(sel, i) {
   const tr = state.tl.tracks[i];
-  const sig = JSON.stringify([tr.inserts.map(f => [f.type, Object.keys(f.auto ?? {})]), tr.bus, Object.keys(tr.auto), state.tl.buses[tr.bus]?.auto ? 1 : 0, document.documentElement.lang]);
+  const acid = tr.clips.some(c => c.acid) || ACID_AUTO_IDS.some(id => tr.auto[id]);
+  const sig = JSON.stringify([acid, tr.inserts.map(f => [f.type, Object.keys(f.auto ?? {})]), tr.bus, Object.keys(tr.auto), state.tl.buses[tr.bus]?.auto ? 1 : 0, document.documentElement.lang]);
   if (sel.dataset.sig === sig) return;
   sel.dataset.sig = sig;
   sel.innerHTML = '';
@@ -61,6 +69,7 @@ function fillLaneMenu(sel, i) {
   group(t('auto.track'), Object.keys(AUTO_PARAMS));
   tr.inserts.forEach((fx, k) => group(`${k + 1}. ${t(`fx.${fx.type}`)}`, (FX_AUTO[fx.type] ?? []).map(key => `i${k}.${key}`)));
   if (tr.bus !== null && tr.bus !== undefined) group(t('auto.bus', { bus: BUS_LETTERS[tr.bus] }), ['bus.vol']);
+  if (acid) group('TB-303', ACID_AUTO.map(k => `a.${k}`));   // (blocs 303 de la piste)
 }
 
 // Bouton A et réglages (choix du réglage, effacer) dans l'en-tête de la piste.

@@ -13,6 +13,7 @@ import { clipEvents, monoLine, tunedNote } from './notes.js';
 import { SampleSynth, sampleVoice } from './sampler.js';
 import { DUCK_BUS, FX_AUTO, buildInsert, cleanInsert, insAutoValue } from './mixer.js';
 import { hashSeed } from './rng.js';
+import { ACID_AUTO, ACID_PARAMS, ACID_STEP, acidValue, cleanAcidBlock, playAcidPhrase } from './acid.js';
 import { cleanTempo, tempoMap } from './tempo-map.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
@@ -77,11 +78,13 @@ export function autoAt(points, b) {
 }
 // Réglage d'une ligne d'automation : un réglage de la piste ('vol'…), un réglage de l'un de ses inserts ('i<rang>.<clé>',
 // courbe gardée dans l'insert : elle le suit s'il change de place), ou le volume de son bus ('bus.vol', courbe du bus).
-export const validAutoParam = id => typeof id === 'string' && (id in AUTO_PARAMS || id === 'bus.vol' || /^i[0-3]\.[a-z0-9]+$/.test(id));
+// (« a.<réglage> » : réglage des blocs 303 de la piste, position 0..1 du potentiomètre, lu à chaque pas.)
+export const ACID_AUTO_IDS = ACID_AUTO.map(k => `a.${k}`);
+export const validAutoParam = id => typeof id === 'string' && (id in AUTO_PARAMS || id === 'bus.vol' || /^i[0-3]\.[a-z0-9]+$/.test(id) || ACID_AUTO_IDS.includes(id));
 export const hasAuto = o => Object.keys(o?.auto ?? {}).length > 0 || (o?.inserts ?? []).some(f => Object.keys(f.auto ?? {}).length > 0);
 function cleanAuto(auto) {
   const out = {};
-  for (const id of Object.keys(AUTO_PARAMS)) {
+  for (const id of [...Object.keys(AUTO_PARAMS), ...ACID_AUTO_IDS]) {
     const pts = Array.isArray(auto?.[id]) ? auto[id].filter(p => Number.isFinite(p?.b) && p.b >= 0 && Number.isFinite(p?.v)) : [];
     if (pts.length) out[id] = pts.map(p => ({ b: +p.b, v: Math.min(1, Math.max(0, p.v)) })).sort((a, b) => a.b - b.b).slice(0, 2000);
   }
@@ -119,7 +122,7 @@ export function cleanTrack(tr) {
     mute: !!tr?.mute,
     solo: !!tr?.solo,
     inserts: Array.isArray(tr?.inserts) ? tr.inserts.map(cleanInsert).filter(Boolean).slice(0, MAX_INSERTS) : [],
-    clips: Array.isArray(tr?.clips) ? tr.clips : [],
+    clips: Array.isArray(tr?.clips) ? tr.clips.map(cleanAcidClip) : [],
     fx: Array.isArray(tr?.fx) ? tr.fx.map(cleanFx).filter(Boolean) : [],
     vol: num(tr?.vol, 0, 1.5, 1), pan: num(tr?.pan, -1, 1, 0), lp: num(tr?.lp, 200, 20000, 20000), hp: num(tr?.hp, 20, 2000, 20),
     dly: num(tr?.dly, 0, 1, 0), rev: num(tr?.rev, 0, 1, 0), drive: num(tr?.drive, 0, 1, 0), sc: num(tr?.sc, 0, 1, 1),
@@ -156,6 +159,14 @@ export function defaultTlState() {
     tempo: [],                 // points de tempo : { b (temps), bpm, ramp } (js/tempo-map.js) ; vide = le tempo du projet partout
     markers: [],               // repères nommés : { id, beat, name } (js/app/markers.js)   // fx : blocs d'effet (js/trackfx.js), potentiomètres, nom, couleur, armement, instrument
   };
+}
+
+// Bloc 303 : son motif et son son vérifiés (un motif illisible : le bloc reste un bloc de notes, ses notes jouées par le synthé).
+function cleanAcidClip(c) {
+  if (!c?.acid) return c;
+  const a = cleanAcidBlock(c.acid);
+  if (a) c.acid = a; else delete c.acid;
+  return c;
 }
 
 export function mergeTlState(saved) {
@@ -219,6 +230,8 @@ export class Timeline {
     this.tempoJobs = [];        // changements de tempo à venir (points de tempo) : { time, run }
     this.ons = [];              // départs à créer, au fil de la lecture : { time, run }
     this.synths = new Set();    // synthés qui ont reçu des notes (coupés net à l'arrêt)
+    this.phrases = new Set();   // phrases des blocs 303 en cours (coupées à l'arrêt)
+    this.getAcidOut = () => null;   // entrée de la voie TB-303 (blocs 303) : fournie par l'application
     this.keyPrefix = 'tl:';     // préfixe des voix de synthé (une écoute de bloc a le sien : elle ne coupe pas le morceau)
     this.padHits = new Set();   // voix de pads programmées (toutes coupées à l'arrêt)
     this.chains = new Map();    // piste -> Map(destination -> TrackChain) : effets de piste
@@ -351,6 +364,8 @@ export class Timeline {
         return turns.get(clip) ?? 0;
       };
       for (const clip of track.clips) {
+        // Bloc 303 : joué par la chaîne de la 303 (ses notes partent vers l'instrument externe d'une piste reliée en MIDI).
+        if (clip.type === 'note' && clip.acid && !track.midi) { this.scheduleAcid(clip, ti, track, beat, len, cyc, jobs); continue; }
         if (clip.type === 'note') {
           if (track.midi && (!ext || !live)) continue;
           // Chaque note du bloc (motif répété) ; une note déjà commencée (lecture partie du milieu d'un bourdon,
@@ -455,6 +470,43 @@ export class Timeline {
     const lead = (endTime - this.ctx.currentTime - 0.25) * 1000;
     if (st.loop) this.timer = setTimeout(() => { if (this.playing) this.scheduleCycle(endTime, 0); }, Math.max(0, lead));
     else this.timer = setTimeout(() => this.stop(), Math.max(0, (endTime - this.ctx.currentTime) * 1000));
+  }
+
+  // Bloc 303 : ses pas entre `beat` et la fin du bloc (motif répété), groupés en phrases (notes liées par des glissés),
+  // chacune jouée sur sa chaîne au moment où elle commence. Réglages du bloc, ou leur ligne d'automation sur la piste
+  // (lue à chaque pas ; la saturation, au début de chaque phrase). Points de tempo : chaque pas a la durée du tempo du moment.
+  scheduleAcid(clip, ti, track, beat, len, cyc, jobs) {
+    const a = clip.acid, steps = a?.steps, n = steps?.length;
+    if (!n) return;
+    const dest = this.getAcidOut();
+    if (!dest) return;
+    const end = Math.min(clip.start + clip.len, len, this.cycle.until);
+    let k = Math.max(0, Math.ceil((beat - clip.start) / ACID_STEP - 1e-6));
+    if (clip.start + k * ACID_STEP >= end - 1e-6) return;
+    const out = this.trackIn(ti, dest);
+    const curves = Object.fromEntries(ACID_AUTO.map(id => [id, track.auto?.[`a.${id}`]]).filter(([, pts]) => pts?.length));
+    const level = clip.gain ?? 1;
+    let phrase = null;
+    const flush = () => {
+      if (!phrase) return;
+      const ph = phrase;
+      phrase = null;
+      jobs.push({ time: ph[0].time, run: () => {
+        const p = playAcidPhrase(this.ctx, out, a.wave, ph, level);
+        this.phrases.add(p);
+        setTimeout(() => this.phrases.delete(p), Math.max(0, (ph.at(-1).time - this.ctx.currentTime + 1) * 1000));
+      } });
+    };
+    for (; clip.start + k * ACID_STEP < end - 1e-6; k++) {
+      const b = clip.start + k * ACID_STEP, st = steps[k % n], prev = steps[(k + n - 1) % n];
+      if (!st.gate) { flush(); continue; }
+      const tied = !!phrase && prev.gate && prev.slide;
+      if (!tied) flush();
+      const p = {};
+      for (const id of ACID_PARAMS) p[id] = acidValue(id, curves[id] ? autoAt(curves[id], b) : a.params[id]);
+      (phrase ??= []).push({ time: cyc.at(b), dur: cyc.dur(b, Math.min(ACID_STEP, end - b)), s: st, tied, p });
+    }
+    flush();
   }
 
   // Piste gelée : ses blocs ne jouent plus, mais leurs kicks pompent toujours le sidechain (mêmes instants qu'en direct).
@@ -580,7 +632,7 @@ export class Timeline {
     const tr = this.st.tracks[ti];
     if (!tr?.auto) return;
     for (const [id, pts] of Object.entries(tr.auto)) {
-      if (!pts.length) continue;
+      if (!pts.length || !(id in AUTO_PARAMS)) continue;   // (lignes des blocs 303 : lues à chaque pas, scheduleAcid)
       if (id === 'drive') this.wireDrive(s, true);
       this.scheduleCurve(this.autoNodes(s, id), pts, v => autoValue(id, v), c, from, at, until, AUTO_PARAMS[id].exp || AUTO_PARAMS[id].steps);
     }
@@ -967,6 +1019,8 @@ export class Timeline {
     this.offs = [];
     for (const syn of this.synths) safe(() => syn.cut?.(this.keyPrefix));
     this.synths.clear();
+    for (const p of this.phrases) safe(() => p.stop(this.ctx.currentTime));
+    this.phrases.clear();
     for (const { key, v } of this.padHits) {
       safe(() => {
         this.engine.stopVoice(v);

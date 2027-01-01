@@ -10,7 +10,7 @@ import { presetById } from '../presets.js';
 import { download, encodeWav } from '../recorder.js';
 import { exportName } from './project-name.js';
 import { Sidechain } from '../sidechain.js';
-import { BEATS_PER_BAR, TRACK_DEFAULTS, Timeline, trackAudible } from '../timeline.js';
+import { ACID_AUTO_IDS, BEATS_PER_BAR, TRACK_DEFAULTS, Timeline, trackAudible } from '../timeline.js';
 import { makeZip } from '../zip.js';
 import { renderLeds } from './controller.js';
 import { $, engine, oscSynth, padKey, recorder, state, timeline } from './core.js';
@@ -49,7 +49,7 @@ export function trackEndBeats(tr, ids = null) {
 }
 // Réglages d'une piste qui restent en direct sur une piste gelée ou rendue en audio (ils ne sont pas dans le son rendu).
 export const LIVE_KNOBS = ['vol', 'pan', 'dly', 'rev'];
-export const BAKED_AUTO = ['lp', 'hp', 'drive'];
+export const BAKED_AUTO = ['lp', 'hp', 'drive', ...ACID_AUTO_IDS];   // (réglages des blocs 303 : dans le son rendu)
 
 // Rend la timeline (ou une seule piste, pour un stem) et renvoie ses deux canaux.
 // opts.freeze : son d'une piste gelée (js/app/freeze.js) : ses blocs, effets, inserts, filtres et saturation, puis la table
@@ -125,9 +125,11 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   }
   const buses = state.tl.buses.map(b => ({ ...b, solo: false, mute: false }));   // muet / solo des bus déjà dans `mute` ci-dessus
   const tlState = { ...state.tl, tracks, buses, ...(opts.to ? { bars: Math.min(state.tl.bars, Math.ceil(opts.to / BEATS_PER_BAR)) } : {}) };
+  let acidIn = null;
   const tl = new Timeline(e, () => tlState, clipBuffer, m.input('tl'));
   Object.assign(tl, {
     getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
+    getAcidOut: () => { if (!acidIn) { acidIn = sc.acid; acidIn.connect(m.input('acid')); } return acidIn; },   // blocs 303 : voie TB-303
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
     onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push(T.constant ? (time - EXPORT_LEAD) / bd : tl.cycle.beatAt(time) - from); },
   });

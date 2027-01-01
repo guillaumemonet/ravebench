@@ -1,6 +1,7 @@
 // Piano roll : édition des blocs de notes, écoute du motif.
 import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
+import { openAcidBlock } from './acid-ui.js';
 import { catColor } from '../library.js';
 import { clipEvents, mergeNotes, patLen, toSeq } from '../notes.js';
 import { OSC_PRESETS } from '../osc.js';
@@ -61,6 +62,7 @@ export const rollHeld = new Map();   // note écoutée -> synthé qui la joue
 // Ouvre un bloc de notes dans le piano pianoRoll (un ancien bloc passe au format du piano pianoRoll sans changer ce qu'il joue).
 export function openRoll(clip, show) {
   if (clip.type !== 'note') return;
+  if (clip.acid) { if (show) openAcidBlock(clip); return; }   // bloc 303 : il s'édite dans la fenêtre de la TB-303
   const fresh = !clip.seq;
   toSeq(clip);
   if (state.roll.clip !== clip.id) rollStop();

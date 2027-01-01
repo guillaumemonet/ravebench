@@ -125,6 +125,40 @@ export const newPad = (name, color, sampleId, buffer, bpm = 0) => ({ name, color
 export function defaultRoll() { return { clip: null, grid: 0.25, step: false }; }
 
 // Moteurs et fenêtres créés au démarrage (ou plus tard) : provide({ engine: new Engine() }).
+// Fenêtre de la TB-303 : ses motifs (state.acid), ou un bloc 303 de la timeline ouvert dedans (id du bloc, js/app/acid-ui.js).
+// acidSt() : l'état que la fenêtre et la 303 jouent : state.acid, ou une vue du bloc (son motif, son onde, ses réglages,
+// son preset ; les presets perso et « Suivre la 909 » restent ceux de la 303).
+export let acidEdit = null;
+export const setAcidEdit = id => { acidEdit = id; };
+export function acidBlock() {
+  if (!acidEdit) return null;
+  for (const tr of state.tl.tracks) { const c = tr.clips.find(x => x.id === acidEdit && x.acid); if (c) return c; }
+  return null;
+}
+const acidViews = new WeakMap();
+export function acidSt() {
+  const c = acidBlock();
+  if (!c) return state.acid;
+  let v = acidViews.get(c);
+  if (!v) {
+    const pats = new Proxy([], {
+      get: (o, k) => (k === '0' ? c.acid.steps : k === 'length' ? 1 : Reflect.get([c.acid.steps], k)),
+      set: (o, k, x) => { if (k === '0') c.acid.steps = x; return true; },
+    });
+    v = {
+      get params() { return c.acid.params; }, set params(x) { c.acid.params = x; },
+      get wave() { return c.acid.wave; }, set wave(x) { c.acid.wave = x; },
+      get sound() { return c.acid.sound; }, set sound(x) { c.acid.sound = x; },
+      patterns: pats, get pattern() { return 0; }, set pattern(x) { /* un seul motif */ },
+      get user() { return state.acid.user; }, set user(x) { state.acid.user = x; },
+      get link() { return state.acid.link; }, set link(x) { state.acid.link = x; },
+      block: c,
+    };
+    acidViews.set(c, v);
+  }
+  return v;
+}
+
 export function provide(services) {
   if ('engine' in services) engine = services.engine;
   if ('apc' in services) apc = services.apc;

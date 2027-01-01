@@ -24,7 +24,7 @@ import { buildAcid } from './app/acid-ui.js';
 import { onPadState, setPage } from './app/actions.js';
 import { bindController, renderLeds, setStatus } from './app/controller.js';
 import {
-  $, acid, apc, decks, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
+  $, acid, acidSt, apc, decks, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
   viz, wm
 } from './app/core.js';
 import { buildCurve } from './app/curve-ui.js';
@@ -198,7 +198,7 @@ async function start() {
   drum808.onKick = time => { sidechain.kick(time); tlRec?.audio.find(r => r.source === 'tr8')?.kicks.push(time); };
   sidechain.isRunning = () => timeline?.playing || drum.running || drum808.running || stepSeq.running || [...engine.padVoices.values()].some(v => v.mode === 'loop');
   sidechain.loopKicks = padLoopKicks;
-  provide({ acid: new Acid303(engine, () => state.acid) });
+  provide({ acid: new Acid303(engine, () => acidSt()) });   // (ses motifs, ou le bloc 303 ouvert dans sa fenêtre)
   acid.out.connect(sidechain.acid).connect(mixer.input('acid'));
   provide({ oscSynth: new OscSynth(engine.ctx, t => engine.bpmAtTime(t)) });
   oscSynth.setValues(oscValues(state.osc.params));
@@ -233,6 +233,7 @@ async function start() {
   timeline.isDucked = clip => isDuckedSound(clip.sampleId, clip.cat) && !clip.kickBeats;
   timeline.isKickPad = pad => padCat(pad) === 'kick' && !soundKicks(pad.sampleId);
   timeline.kicksOf = clipKicks;
+  timeline.getAcidOut = () => sidechain.acid;   // blocs 303 : voie TB-303 (après le volume de la 303 de la fenêtre)
   timeline.onKick = time => sidechain.kick(time);
   timeline.onHalt = () => sidechain.clear();
   // Le clavier passe par le mode accords / l'arpégiateur ; les notes produites s'enregistrent dans la timeline.
