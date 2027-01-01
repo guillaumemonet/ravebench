@@ -35,7 +35,7 @@ export function loadDuckWorklet(ctx) {
   return duckModules.get(ctx);
 }
 // Réglages de fréquence (curseurs et automation sur une échelle logarithmique).
-export const FX_LOG = { peq: new Set(['hpf', 'lpf', 'f1', 'f2', 'f3', 'f4']), duck: new Set(['lo', 'hi']) };
+export const FX_LOG = { peq: new Set(['hpf', 'lpf', 'f1', 'f2', 'f3', 'f4']), duck: new Set(['lo', 'hi']), mdist: new Set(['lo', 'hi']) };
 const BUTTER4 = [0.5412, 1.3066];   // Q des deux filtres d'une pente de 24 dB par octave (Butterworth d'ordre 4)
 
 // Étages de l'égaliseur paramétrique qui agissent (les autres ne sont pas branchés : ils ne coûtent rien) :
@@ -66,9 +66,15 @@ export function peqResponse(ctx, p, freqs) {
 // Effets d'insert : paramètres en valeurs réelles (min, max, pas, défaut).
 export const FX_TYPES = {
   dist: { drive: [0, 1, 0.01, 0.5], shape: [0, SHAPES.length - 1, 1, 2] },
+  // Distorsion à 3 bandes : deux fréquences de coupure (filtres de Linkwitz-Riley, la somme reste plate), et pour chaque
+  // bande une forme, une quantité et un niveau. Les trois quantités à zéro et les niveaux à 0 dB : le son passe tel quel.
+  mdist: { lo: [60, 1000, 10, 200], hi: [1000, 10000, 100, 2500], s1: [0, SHAPES.length - 1, 1, 2], a1: [0, 1, 0.01, 0.4], l1: [-12, 12, 0.5, 0],
+    s2: [0, SHAPES.length - 1, 1, 0], a2: [0, 1, 0.01, 0.2], l2: [-12, 12, 0.5, 0], s3: [0, SHAPES.length - 1, 1, 3], a3: [0, 1, 0.01, 0.3], l3: [-12, 12, 0.5, 0] },
   filter: { mode: [0, 1, 1, 0], cutoff: [0, 1, 0.005, 1], reso: [0, 1, 0.01, 0.2] },
   comp: { threshold: [-60, 0, 1, -24], ratio: [1, 20, 0.5, 4], makeup: [0, 24, 0.5, 6] },
-  reverb: { size: [0.3, 6, 0.1, 2], mix: [0, 1, 0.01, 0.3] },
+  // gate : réverbe coupée net (« gated ») : chaque son garde sa réverbe `hold` ms (ou une fraction de temps, `sync`), puis
+  // elle se ferme en `close` ms. Éteinte par défaut (anciens projets : même son).
+  reverb: { size: [0.3, 6, 0.1, 2], mix: [0, 1, 0.01, 0.3], gate: [0, 1, 1, 0], sync: [0, 5, 1, 0], hold: [50, 800, 10, 250], close: [5, 200, 5, 40] },
   eq: { low: [-12, 12, 0.5, 0], mid: [-12, 12, 0.5, 0], high: [-12, 12, 0.5, 0] },
   ott: OTT_PARAMS,     // compression multibande façon OTT et écrêteur : les mêmes que sur le master (js/dynamics.js)
   clip: CLIP_PARAMS,
@@ -83,7 +89,7 @@ export const FX_TYPES = {
 export const FX_AUTO = {
   filter: ['cutoff', 'reso'], comp: ['threshold', 'ratio', 'makeup'], reverb: ['mix', 'size'], eq: ['low', 'mid', 'high'],
   peq: ['hpf', 'lpf', ...[1, 2, 3, 4].flatMap(b => [`f${b}`, `g${b}`, `q${b}`])], duck: ['depth', 'attack', 'release', 'lo', 'hi'],
-  amp: ['bass', 'mid', 'treble', 'presence', 'level'], stereo: ['width'],
+  amp: ['bass', 'mid', 'treble', 'presence', 'level'], stereo: ['width'], mdist: ['l1', 'l2', 'l3'],
 };
 // Position 0..1 d'une courbe <-> valeur du réglage (échelle logarithmique pour les fréquences).
 export function insAutoValue(type, key, v) {
@@ -139,11 +145,17 @@ export function newFx(type) {
 
 export function fxParamLabel(type, key, v, p = {}) {
   if (type === 'dist' && key === 'shape') return t('tr.shapes')[v];
+  if (type === 'mdist') {
+    if (key[0] === 's') return t('tr.shapes')[v];
+    if (key[0] === 'l') return `${v > 0 ? '+' : ''}${v} dB`;
+    if (key === 'lo' || key === 'hi') return v >= 1000 ? `${(v / 1000).toFixed(1)} kHz` : `${Math.round(v)} Hz`;
+  }
   if (type === 'filter' && key === 'mode') return v ? 'HP' : 'LP';
   if (type === 'filter' && key === 'cutoff') { const f = p.mode ? cutoffHz(1 - v) : cutoffHz(v); return f >= 1000 ? `${(f / 1000).toFixed(1)}k` : `${Math.round(f)}`; }
   if (type === 'comp' && key !== 'ratio') return `${v} dB`;
   if (type === 'comp') return `${v}:1`;
   if (type === 'reverb' && key === 'size') return `${v.toFixed(1)}s`;
+  if (type === 'reverb' && (key === 'hold' || key === 'close')) return `${Math.round(v)} ms`;
   if (type === 'eq' || (type === 'ott' && key === 'output')) return `${v > 0 ? '+' : ''}${v} dB`;
   if (type === 'clip' && key !== 'soft') return `${v > 0 ? '+' : ''}${v} dB`;
   if (type === 'ott' && key === 'time') return `×${(v / 100).toFixed(2)}`;
@@ -177,13 +189,44 @@ export function mixKnobDefs(field) {
   }));
 }
 
-export function impulse(ctx, seconds) {
+export function impulse(ctx, seconds, gate = null) {
+  if (gate) return gatedImpulse(ctx, seconds, gate);
   const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
     const r = rng(0x5eed + len + c);   // graine fixe : deux rendus identiques
     for (let i = 0; i < len; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / len, 3);
+  }
+  return buf;
+}
+
+// Tempo des fractions de temps (réverbe « gate » calée sur le tempo) : fourni par l'application.
+let insertBpm = () => 120;
+export const setInsertBpm = fn => { insertBpm = fn; };
+export const GATE_DIVS = [0, 1 / 16, 1 / 8, 3 / 16, 1 / 4, 1 / 2];   // fraction de la ronde (0 = en millisecondes)
+// Durée de la réverbe avant la coupure (s) : millisecondes, ou fraction de temps au tempo du moment.
+export const gateHold = p => (p.sync ? GATE_DIVS[p.sync] * 4 * 60 / insertBpm() : p.hold / 1000);
+// Réponse coupée net : elle monte vite, reste dense (décroissance lente réglée par la taille), puis se ferme en `close`.
+// Même énergie qu'une réponse ordinaire de la même taille : le mélange garde son niveau.
+function gatedImpulse(ctx, seconds, { hold, close }) {
+  const sr = ctx.sampleRate, nh = Math.max(1, Math.round(hold * sr)), nc = Math.max(1, Math.round(close * sr)), len = nh + nc;
+  const buf = ctx.createBuffer(2, len, sr);
+  const full = Math.max(1, Math.floor(sr * seconds));
+  let ref = 0;
+  for (let i = 0; i < full; i++) ref += (1 - i / full) ** 6 / 3;   // énergie moyenne de la réponse ordinaire (bruit ±1 : 1/3)
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    const r = rng(0x9a7e + len + c);
+    let e = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const env = (1 - Math.exp(-t / 0.006)) * Math.exp(-t * 1.5 / seconds) * (i < nh ? 1 : 1 - (i - nh) / nc);
+      d[i] = (r() * 2 - 1) * env;
+      e += d[i] * d[i];
+    }
+    const g = Math.sqrt(ref / Math.max(e, 1e-12));
+    for (let i = 0; i < len; i++) d[i] *= g;
   }
   return buf;
 }
@@ -205,6 +248,48 @@ export function buildInsert(ctx, fx) {
         shaper.curve = distCurve(p.drive, SHAPES[p.shape]);
         tame.frequency.setTargetAtTime(16000 - p.drive * 8000, now(), 0.02);
         trim.gain.setTargetAtTime(1 - p.drive * 0.35, now(), 0.02);
+      } };
+    }
+    case 'mdist': {
+      // Filtres de Linkwitz-Riley (deux Butterworth d'ordre 2 à la suite) : grave = passe-bas à `lo` ; le reste passe-haut
+      // à `lo`, coupé à `hi` en médium et aigu ; le grave passe aussi par un passe-tout à `hi` (même phase que les deux
+      // autres) : la somme des trois bandes est plate. Sans rien à faire (quantités nulles, niveaux à 0 dB), rien n'est
+      // branché entre l'entrée et la sortie : le son passe tel quel et ne coûte rien.
+      // (Q des passe-bas / passe-haut de Web Audio en dB : −3,01 dB = Butterworth ; celui du passe-tout est linéaire.)
+      const bq = type => { const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = type === 'allpass' ? Math.SQRT1_2 : -3.0103; return f; };
+      const lp1 = [bq('lowpass'), bq('lowpass')], hp1 = [bq('highpass'), bq('highpass')], ap = bq('allpass');
+      const lp2 = [bq('lowpass'), bq('lowpass')], hp2 = [bq('highpass'), bq('highpass')];
+      const band = () => { const sh = ctx.createWaveShaper(); sh.oversample = '2x'; const g = ctx.createGain(); sh.connect(g).connect(output); return { sh, g }; };
+      const B = [band(), band(), band()];
+      lp1[0].connect(lp1[1]).connect(ap).connect(B[0].sh);
+      hp1[0].connect(hp1[1]);
+      hp1[1].connect(lp2[0]); lp2[0].connect(lp2[1]).connect(B[1].sh);
+      hp1[1].connect(hp2[0]); hp2[0].connect(hp2[1]).connect(B[2].sh);
+      let wired = null, last = null, force = false;
+      const wire = () => {
+        const on = force || [1, 2, 3].some(k => last[`a${k}`] > 0.005 || last[`l${k}`] !== 0);
+        if (on === wired) return;
+        wired = on;
+        input.disconnect();
+        if (on) { input.connect(lp1[0]); input.connect(hp1[0]); } else input.connect(output);
+      };
+      return { input, output, auto(k) {
+        if (!/^l[123]$/.test(k)) return null;
+        force = true;   // niveau automatisé : les bandes restent branchées
+        if (last) wire();
+        return [[B[+k[1] - 1].g.gain, v => dbGain(v) * (1 - (last?.[`a${k[1]}`] ?? 0) * 0.35)]];
+      }, update(p) {
+        last = p;
+        const T = now(), set = (a, v) => a.setTargetAtTime(v, T, 0.02);
+        for (const f of lp1) set(f.frequency, p.lo);
+        for (const f of hp1) set(f.frequency, p.lo);
+        for (const f of [...lp2, ...hp2, ap]) set(f.frequency, p.hi);
+        B.forEach((b, k) => {
+          const a = p[`a${k + 1}`];
+          b.sh.curve = a > 0.005 ? distCurve(a, SHAPES[p[`s${k + 1}`]]) : null;
+          set(b.g.gain, dbGain(p[`l${k + 1}`]) * (1 - a * 0.35));
+        });
+        wire();
       } };
     }
     case 'filter': {
@@ -318,10 +403,11 @@ export function buildInsert(ctx, fx) {
       const ga = ctx.createGain();   // part de la réponse `conv` (fondu de taille automatisé, sinon 1)
       input.connect(dry).connect(output);
       input.connect(conv).connect(ga).connect(wet).connect(output);
-      let size = null, timer, range = null, convB = null, gb = null;
+      let size = null, timer, range = null, convB = null, gb = null, gate = null, gateKey = '';
+      const ir = s => impulse(ctx, s, gate);
       // Taille automatisée : deux réponses (la plus courte et la plus longue de la courbe), fondu à puissance constante.
       const x = s => (range && range[1] > range[0] ? Math.min(1, Math.max(0, (s - range[0]) / (range[1] - range[0]))) : 0);
-      return { input, output, auto(k) {
+      const node = { input, output, auto(k) {
         if (k === 'mix') return [[dry.gain, m => 1 - m * 0.6], [wet.gain, m => m]];
         if (k === 'size' && range) return [[ga.gain, s => Math.cos(x(s) * Math.PI / 2)], [gb.gain, s => Math.sin(x(s) * Math.PI / 2)]];
         return null;
@@ -333,22 +419,34 @@ export function buildInsert(ctx, fx) {
         if (!range) {
           convB?.disconnect(); gb?.disconnect(); convB = gb = null;
           ga.gain.cancelScheduledValues(0); ga.gain.value = 1;
-          conv.buffer = impulse(ctx, size ?? 2);
+          conv.buffer = ir(size ?? 2);
           return;
         }
         if (!convB) { convB = ctx.createConvolver(); gb = ctx.createGain(); input.connect(convB).connect(gb).connect(wet); }
-        conv.buffer = impulse(ctx, range[0]);
-        convB.buffer = impulse(ctx, Math.max(range[1], range[0] + 0.01));
+        conv.buffer = ir(range[0]);
+        convB.buffer = ir(Math.max(range[1], range[0] + 0.01));
       }, update(p) {
         dry.gain.setTargetAtTime(1 - p.mix * 0.6, now(), 0.02);
         wet.gain.setTargetAtTime(p.mix, now(), 0.02);
-        if (range) { size = p.size; return; }   // taille suivie par la courbe
-        if (p.size !== size) {
+        // Réponse coupée net (gate) : refaite quand sa durée change (réglage, tempo d'une fraction de temps).
+        const g = p.gate ? { hold: gateHold(p), close: p.close / 1000 } : null, gk = g ? `${g.hold.toFixed(4)}|${g.close}` : '';
+        const gateChanged = gk !== gateKey;
+        gate = g;
+        gateKey = gk;
+        if (range) {
+          size = p.size;
+          if (gateChanged) { const r = range; range = null; node.sizeRange(r[0], r[1]); }
+          return;
+        }   // taille suivie par la courbe
+        if (p.size !== size || gateChanged) {
           size = p.size;
           clearTimeout(timer);   // régénérer la réponse coûte cher : on attend la fin du geste
-          timer = setTimeout(() => { conv.buffer = impulse(ctx, size); }, conv.buffer ? 150 : 0);
+          // (tout de suite la première fois, et dans un rendu hors ligne : il commence sans attendre)
+          if (!conv.buffer || ctx instanceof OfflineAudioContext) conv.buffer = ir(size);
+          else timer = setTimeout(() => { conv.buffer = ir(size); }, 150);
         }
       } };
+      return node;
     }
   }
   input.connect(output);

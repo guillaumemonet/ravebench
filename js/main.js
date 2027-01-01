@@ -7,7 +7,7 @@ import { Decks } from './decks.js';
 import { CueOut, MasterOut } from './cue-out.js';
 import { lang, t } from './i18n.js';
 import { renderDefaultKit } from './kit.js';
-import { Mixer } from './mixer.js';
+import { Mixer, setInsertBpm } from './mixer.js';
 import { OscSynth, oscValues } from './osc.js';
 import { KickSynth } from './kicksynth.js';
 import { Patch } from './patch.js';
@@ -162,6 +162,7 @@ async function start() {
   await engine.initMaster();   // limiteur et compteur de sonie
   provide({ kit: await renderDefaultKit() });
   await restore();
+  setInsertBpm(() => state.bpm);   // réverbes coupées net calées sur une fraction de temps
   bindSaveFlush();
   applyGlobals();
   engine.setBpm(state.bpm);

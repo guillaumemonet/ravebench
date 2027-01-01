@@ -42,6 +42,11 @@ const PARAMS = {
   tail: { def: 1, val: p => p, fmt: pct },
   deboom: { def: 0, val: p => (p < 0.01 ? 0 : 30 * Math.pow(12, p)), fmt: v => (v ? `${Math.round(v)} Hz` : '—') },
   tailDelay: { def: 0, val: p => p * 0.06, fmt: v => (v ? `${Math.round(v * 1000)} ms` : '—') },
+  // Saturation en deux bandes : sous « Séparation », le grave de la queue garde Drive et Forme ; au-dessus, le haut a sa
+  // propre quantité et sa forme (corps « tube », grain replié…). Séparation à zéro : une seule saturation (comme avant).
+  split: { def: 0, val: p => (p < 0.01 ? 0 : 60 * Math.pow(15, p)), fmt: v => (v ? `${Math.round(v)} Hz` : '—') },
+  topDrive: { def: 0.5, val: p => p, fmt: pct },
+  topShape: { def: 0.75, steps: SHAPES.length, val: p => shapeIndex(p), fmt: v => t('tr.shapes')[v] },
   // Sens : 0 = normal, 1 = inversé (tout le kick à l'envers), 2 = queue inversée (reverse kick : la queue à l'envers
   // qui monte, puis l'impact). Un bouton à trois positions, pas un potentiomètre.
   rev: { def: 0, steps: 3, val: p => Math.round(p * 2), fmt: v => t(`kick.rev.${v}`) },
@@ -52,7 +57,7 @@ export const KICK_SIMPLE = ['tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 
 export const KICK_LAYERS = {
   click: ['click', 'clickTone', 'clickDecay', 'top', 'topPitch'],
   body: ['body', 'bodyPitch', 'bodySweep', 'bodyDecay', 'bodyDrive'],
-  tail: ['tail', 'tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 'drive', 'shape', 'tone', 'bite', 'deboom', 'tailDelay'],
+  tail: ['tail', 'tune', 'pitch', 'sweep', 'bend', 'length', 'zaag', 'drive', 'shape', 'split', 'topDrive', 'topShape', 'tone', 'bite', 'deboom', 'tailDelay'],
 };
 // Note de la queue (MIDI) réglée par le potentiomètre « Note ».
 export const kickTailNote = positions => KICK_BASE_NOTE + kickValue('tune', positions.tune ?? PARAMS.tune.def);
@@ -207,7 +212,20 @@ async function renderKickRaw(positions, sampleRate, note, only = null) {
     lp.frequency.value = 7500;
     sine.connect(mixSine).connect(env);
     saw.connect(mixSaw).connect(env);
-    let node = env.connect(pre).connect(shaper).connect(formant).connect(lp);
+    let node;
+    if (v('split') > 0) {
+      // Deux bandes (Linkwitz-Riley : la somme reste plate) : le grave par la saturation de la queue, le haut par la sienne.
+      const bq = type => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = v('split'); f.Q.value = -3.0103; return f; };   // Q en dB : Butterworth
+      const lo = [bq('lowpass'), bq('lowpass')], hi = [bq('highpass'), bq('highpass')];
+      const topPre = ctx.createGain();
+      topPre.gain.value = 1 + v('topDrive') * 3;
+      const topSh = ctx.createWaveShaper();
+      topSh.curve = distCurve(Math.max(0.02, v('topDrive')), SHAPES[v('topShape')]);
+      topSh.oversample = '4x';
+      env.connect(lo[0]).connect(lo[1]).connect(pre).connect(shaper).connect(formant);
+      env.connect(hi[0]).connect(hi[1]).connect(topPre).connect(topSh).connect(formant);
+      node = formant.connect(lp);
+    } else node = env.connect(pre).connect(shaper).connect(formant).connect(lp);
     if (v('deboom') > 0) {   // deboom : passe-haut raide (deux fois deux pôles) sous la queue
       for (let k = 0; k < 2; k++) {
         const f = ctx.createBiquadFilter();

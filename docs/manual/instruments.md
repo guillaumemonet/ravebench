@@ -192,6 +192,7 @@ The **Expert** button replaces the 12 knobs with the three layers of the kick, e
 - **Click**: **Click** (noise level), **Tone** (higher = thinner, sharper), **Decay**; **Attack** (the blip that drops very fast) and its **Attack pitch**.
 - **Body**: a clean sine that dives down to an octave under the tail note, the "punch" you add under a heavily distorted tail. **Body** (level, off in the factory kicks), starting **Pitch**, **Drop**, **Decay**, **Drive**.
 - **Tail**: **Tail** (level), the tail and distortion settings of the simple mode, and:
+  - **Split**, **Top drive**, **Top shape**: saturation in two bands. Under **Split** (60 to 900 Hz) the low end of the tail keeps **Drive** and **Shape**; above it, the top has its own amount and shape: a *tube* body under a *folded* grain, for example. **—** (fully left) = one saturation for the whole tail, as before;
   - **Deboom**: cuts the low end of the tail under the chosen frequency, to leave room for the bass or a separate sub;
   - **Tail start**: the tail fades in, the click and the body make the attack alone.
 

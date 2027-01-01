@@ -1,7 +1,7 @@
 // Rack d'effets d'insert (voies du mixeur, pistes de la timeline) : liste des effets avec leurs réglages,
 // menu pour en ajouter, bouton pour en retirer.
 import { t } from '../i18n.js';
-import { DUCK_BUS, FX_LOG, FX_TYPES, PEQ_OFF, fxParamLabel, newFx, peqResponse } from '../mixer.js';
+import { DUCK_BUS, FX_LOG, FX_TYPES, GATE_DIVS, PEQ_OFF, fxParamLabel, newFx, peqResponse } from '../mixer.js';
 import { BUS_COUNT } from '../timeline.js';
 import { everyFrame } from '../ticker.js';
 import { engine, state } from './core.js';
@@ -14,6 +14,8 @@ export const paramLabel = (type, key) => { const k = `fx.${type}.p.${key}`, v = 
 // Réglages à choix (menu) : source et bande d'une baisse commandée par une autre piste.
 const BUS_LETTERS = 'ABCDEFGH';
 function choicesOf(type, key, owner) {
+  if (type === 'reverb' && key === 'gate') return [[0, t('fx.reverb.gateOff')], [1, t('fx.reverb.gateOn')]];
+  if (type === 'reverb' && key === 'sync') return GATE_DIVS.map((_, k) => [k, t(`fx.reverb.sync.${k}`)]);
   if (type !== 'duck') return null;
   if (key === 'band') return [[0, t('fx.duck.bandOff')], [1, t('fx.duck.bandOn')]];
   if (key !== 'src') return null;
@@ -40,6 +42,8 @@ export function renderInsertRack(box, add, list, o) {
     if (fx.type === 'peq') peqEditor(item, fx, k, o);
     else for (const [key, [min, max, step]] of Object.entries(FX_TYPES[fx.type])) {
       if (fx.type === 'duck' && (key === 'lo' || key === 'hi') && !fx.p.band) continue;   // plage : seulement avec une bande
+      // Réverbe : réglages de la coupure seulement avec le gate ; la durée en ms seulement hors fraction de temps.
+      if (fx.type === 'reverb' && ((['sync', 'hold', 'close'].includes(key) && !fx.p.gate) || (key === 'hold' && fx.p.sync))) continue;
       const row = document.createElement('label');
       row.className = 'fx-param';
       const choices = choicesOf(fx.type, key, o.owner);

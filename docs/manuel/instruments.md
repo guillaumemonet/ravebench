@@ -192,6 +192,7 @@ Le bouton **Expert** remplace les 12 potentiomètres par les trois couches du ki
 - **Clic** : **Clic** (niveau du bruit), **Timbre** (plus haut = plus fin, plus sec), **Durée** ; **Attaque** (le blip qui tombe très vite) et sa **Hauteur**.
 - **Corps** : un sinus propre qui plonge jusqu'à une octave sous la note de la queue, le « punch » qu'on ajoute sous une queue très saturée. **Corps** (niveau, coupé dans les kicks d'usine), **Hauteur** de départ, **Chute**, **Durée**, **Drive**.
 - **Queue** : **Queue** (niveau), les réglages de queue et de distorsion du mode simple, et :
+  - **Séparation**, **Drive haut**, **Forme haut** : la saturation en deux bandes. Sous **Séparation** (60 à 900 Hz), le grave de la queue garde **Drive** et **Forme** ; au-dessus, le haut a sa quantité et sa forme : un corps *lampe* sous un grain *replié*, par exemple. **—** (tout à gauche) = une seule saturation pour toute la queue, comme avant ;
   - **Deboom** : retire le grave de la queue sous la fréquence choisie, pour laisser la place à la basse ou à un sub à part ;
   - **Départ queue** : la queue entre en fondu, le clic et le corps font seuls l'attaque.
 

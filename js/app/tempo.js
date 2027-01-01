@@ -2,7 +2,7 @@
 import { t } from '../i18n.js';
 import { PAGES, toValue } from '../params.js';
 import { BPM_MAX, BPM_MIN, clampBpm } from '../tempo-map.js';
-import { $, currentPad, decks, engine, patch, state } from './core.js';
+import { $, currentPad, decks, engine, mixer, patch, state, timeline } from './core.js';
 import { toast } from './misc.js';
 import { renderDecks } from './decks-ui.js';
 import { renderEditor } from './pads.js';
@@ -21,6 +21,11 @@ export function setBpm(bpm) {
   if (decks) { decks.update(); renderDecks(); }   // les decks synchronisés suivent le tempo
   patch?.tempoChanged();   // delays et LFO des boîtes calés sur le tempo
   requestWarps(bpm);       // sons « Garder la hauteur » recalculés au nouveau tempo
+  // Réverbes coupées net calées sur une fraction de temps : leur réponse suit le tempo.
+  const gated = fx => fx.type === 'reverb' && fx.p.gate && fx.p.sync;
+  state.tl.tracks.forEach((tr, i) => { if (tr.inserts?.some(gated)) timeline.rebuildInserts(i); });
+  state.tl.buses.forEach((b, i) => { if (b.inserts?.some(gated)) timeline.rebuildBusInserts(i); });
+  for (const [id, ch] of Object.entries(state.mix.channels)) ch.fx.forEach((f, k) => { if (gated(f)) mixer.updateFx(id, k); });
   $('#bpm').value = Math.round(bpm * 10) / 10;
   save();
 }
