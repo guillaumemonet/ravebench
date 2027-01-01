@@ -1,14 +1,30 @@
 # Ravebench
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="img/logo-dark.png"><img src="img/logo.png" alt="Ravebench" width="300"></picture></p>
+<p align="center"><a href="https://guillaumemonet.github.io/ravebench/"><img src="img/banner-fr.png" alt="Ravebench, un studio de musique complet dans votre navigateur. Jouez-y en ligne sur guillaumemonet.github.io/ravebench. Se joue avec l'Akai APC Key 25 mk1 et mk2, le Numark Party Mix, tout clavier MIDI, ou la souris et le clavier" width="100%"></a></p>
 
 **L’établi du son : un studio de musique complet dans le navigateur, pour le studio et la scène, né dans le hardcore et ouvert à tous les styles.**
 
-**[▶ Essayer en ligne](https://guillaumemonet.github.io/ravebench/)** · *Par Guillaume Monet* · [English version](README.md) · <sub>[☕ Soutenir le projet](https://paypal.me/holythunderblade)</sub>
+*Par Guillaume Monet* · [English version](README.md) · <sub>[☕ Soutenir le projet](https://paypal.me/holythunderblade)</sub>
 
-![Ravebench : bibliothèque de sons, timeline avec le morceau de démo, et la fenêtre des pads](docs/screenshots/overview-fr.png)
+> **▶ Jouez-y en ligne, tout de suite : [guillaumemonet.github.io/ravebench](https://guillaumemonet.github.io/ravebench/)**. Gratuit et open source, rien à installer : ouvrez le lien dans Chrome, Edge ou Firefox et cliquez sur **Démarrer**.
 
-Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une bibliothèque rangée par catégorie sur des pistes, les blocs se calent à la mesure et tout joue au même tempo. Les autres outils (pads du sampler, TR-909, synthé, table de mixage, effets…) sont des **plugins** qui s'ouvrent dans des fenêtres, et l'Akai APC Key 25 (mk1 ou mk2) les joue en direct. Rien à installer à part un navigateur :
+## Matériel
+
+Ravebench n'est pas lié à un contrôleur. Il se joue à la **souris et au clavier de l'ordinateur**, avec **n'importe quel clavier MIDI** (synthé, réglages par MIDI learn), et reconnaît ces contrôleurs dès qu'ils sont branchés, LEDs comprises :
+
+| Contrôleur | Ce qu'il pilote | État |
+|---|---|---|
+| **Akai APC Key 25 mk1** | pads, lanceur de clips, potentiomètres, clavier, effets de performance | ✅ pris en charge, essayé sur l'appareil |
+| **Akai APC Key 25 mk2** | la même chose, avec les pads RVB | ✅ pris en charge (d'après le protocole MIDI d'Akai) |
+| **Numark Party Mix** | les platines : jog wheels, lecture / cue / sync, pads, égaliseur, filtre, crossfader, casque | ✅ pris en charge, essayé sur l'appareil |
+
+<p align="center"><a href="https://github.com/guillaumemonet/ravebench/issues"><img src="img/hardware-fr.png" alt="Appel au matériel : aidez Ravebench à jouer avec votre matériel. Prêtez ou envoyez un contrôleur, ouvrez une issue" width="100%"></a></p>
+
+> **Appel au matériel** 🙏 Ravebench est gratuit et développé sur les deux seuls contrôleurs que je possède. Si vous fabriquez, vendez ou possédez simplement des **contrôleurs à pads, contrôleurs DJ, claviers MIDI ou grooveboxes** et aimeriez qu'ils fonctionnent avec Ravebench, je serais vraiment ravi de les ajouter, et de partager librement le résultat avec toutes celles et ceux qui en jouent. Si vous aviez la gentillesse de prêter ou d'envoyer un appareil, n'hésitez surtout pas à me contacter en [ouvrant une issue](https://github.com/guillaumemonet/ravebench/issues). Merci infiniment !
+
+## Ce qu'il y a dedans
+
+Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une bibliothèque rangée par catégorie sur des pistes, les blocs se calent à la mesure et tout joue au même tempo. Les autres outils (pads du sampler, TR-909, synthé, table de mixage, effets…) sont des **plugins** qui s'ouvrent dans des fenêtres, et on les joue en direct à la souris, au clavier de l'ordinateur, avec un clavier MIDI ou l'un des [contrôleurs pris en charge](#matériel). Rien à installer à part un navigateur :
 
 - **Timeline** : 16 pistes au départ (jusqu'à 64), chacune avec ses potentiomètres (volume, pano, filtres, envois) ; glisser, allonger (les boucles se répètent), copier et déplacer des blocs ; jouez les pads ou le clavier pendant l'enregistrement et chaque coup devient un bloc, en direct, et les notes du synthé un bloc de notes ; retouchez les notes dans un **piano roll** ; changez de tempo en cours de morceau avec des **points de tempo** (sauts ou rampes, de 40 à 400 BPM) ; hachez une piste en tranches **glitch** (rejouées, à l'envers, une octave plus haut ou plus bas, sautées, d'après une graine) ; la TR-909 s'enregistre en audio ; sélectionnez plusieurs blocs et copiez / collez-les.
 - **Geler une piste / rendre en audio** : une piste lourde est rendue une fois puis jouée en audio (lecture plus légère), son volume, son pano, ses envois et son bus restant réglables ; ou elle devient un bloc audio sur une nouvelle piste.
@@ -42,11 +58,13 @@ Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une biblio
 - **Enregistrer et ouvrir** tout le projet, le morceau ou les réglages de chaque outil (fichiers `.ravebench`), **export WAV rapide et stems**, **enregistrement WAV** de votre session et **export / import de kits** ; import des **fichiers MIDI** et des **modules de tracker** (.mod, .xm : samples sur les pads, une piste par voie et un bloc par pattern).
 - Interface en **français ou en anglais**, selon la langue du navigateur.
 
-> 🚧 **Ravebench est en constante évolution.** De nouvelles fonctions arrivent régulièrement, et plein d'autres sont en route : le MIDI learn pour d'autres contrôleurs, une version en ligne… et bien plus encore. Mettez une étoile ou suivez le dépôt pour voir ce qui arrive (voir la [feuille de route](#feuille-de-route)) !
+> 🚧 **Ravebench est en constante évolution.** De nouvelles fonctions arrivent régulièrement, et plein d'autres sont en route. Mettez une étoile ou suivez le dépôt pour voir ce qui arrive (voir la [feuille de route](#feuille-de-route)) !
 
 ---
 
 ## Captures d'écran
+
+![Ravebench : bibliothèque de sons, timeline avec le morceau de démo, et la fenêtre des pads](docs/screenshots/overview-fr.png)
 
 | | |
 |---|---|
@@ -70,7 +88,7 @@ Vos projets, sons importés et réglages restent dans votre navigateur, séparé
 
 1. Téléchargez le projet : `git clone https://github.com/guillaumemonet/ravebench.git`, ou le ZIP depuis GitHub.
 2. Lancez `start.bat` (Windows) ou `./start.sh` (macOS / Linux), puis ouvrez http://localhost:8025 dans Chrome, Edge ou Firefox.
-3. Cliquez sur **Démarrer** et autorisez les appareils MIDI. L'APC Key 25 est facultatif : tout fonctionne aussi à la souris et au clavier de l'ordinateur.
+3. Cliquez sur **Démarrer** et autorisez les appareils MIDI. Un contrôleur est facultatif : tout fonctionne aussi à la souris et au clavier de l'ordinateur.
 
 Il faut seulement Python 3, pour le petit serveur local. Détails : [Premiers pas](docs/manuel/demarrage.md).
 
@@ -101,23 +119,19 @@ Objectif : faire de Ravebench un outil professionnel, au studio comme en live, �
 6. **Tonalité et étirement** : étirement temporel qui garde la hauteur et transposition des sons de la timeline et du lanceur. *(fait ; les boucles des pads suivront)*
 7. **Entrées** : enregistrement audio (micro, carte son), fichiers MIDI et modules de tracker (.mod, .xm). *(fait)*
 
-Idées gardées pour plus tard : un **sampler de voix et vocoder**, **plusieurs exemplaires** de la TB-303 et de la TR-909, une **version en ligne** jouable sans rien installer, et un **générateur de boucles par IA** (un modèle de musique open source qui tourne sur votre machine).
+Idées gardées pour plus tard : un **sampler de voix et vocoder**, **plusieurs exemplaires** de la TB-303 et de la TR-909, et un **générateur de boucles par IA** (un modèle de musique open source qui tourne sur votre machine).
 
 Les idées et suggestions sont les bienvenues dans les [issues](https://github.com/guillaumemonet/ravebench/issues).
 
 ## Compatibilité matérielle
 
-Ravebench est développé et testé avec un **Akai APC Key 25 mk1**. Le **mk2** est pris en charge d'après la documentation MIDI d'Akai Professional, mais n'a pas encore été essayé sur un vrai appareil. Tout fonctionne aussi à la souris et au clavier de l'ordinateur, et **n'importe quel autre clavier MIDI** peut jouer le synthé et piloter les réglages par MIDI learn.
-
-> **Un mot pour les fabricants de matériel** 🙏
->
-> Aujourd'hui, Ravebench se joue avec le seul contrôleur que je possède, un APC Key 25. Si vous fabriquez des contrôleurs MIDI, des claviers, des contrôleurs à pads ou des grooveboxes et que vous aimeriez vérifier si votre produit fonctionne avec Ravebench, je serais vraiment ravi de le rendre le plus compatible possible, et de partager librement le résultat avec toutes celles et ceux qui jouent sur vos instruments. Si vous aviez la gentillesse de prêter ou d'envoyer un appareil, n'hésitez surtout pas à me contacter en [ouvrant une issue](https://github.com/guillaumemonet/ravebench/issues) sur ce dépôt. Merci infiniment pour votre temps et votre bienveillance !
+Voir [Matériel](#matériel) en haut de page : l'Akai APC Key 25 mk1 et mk2 et le Numark Party Mix sont reconnus dès qu'ils sont branchés, tout autre clavier ou contrôleur MIDI fonctionne par MIDI learn, et tout marche aussi à la souris et au clavier de l'ordinateur. Détails : [Le contrôleur APC Key 25](docs/manuel/apc.md) et [Platines](docs/manuel/live.md).
 
 ## Pour les développeurs
 
 Ravebench est une page web sans étape de compilation ni dépendance : des moteurs audio (`js/*.js`) et l'application, un module par domaine (`js/app/`). Organisation du code, conventions et structure du projet : [docs/dev](docs/dev/README.md).
 
-`npm test` vérifie le code (syntaxe, traductions, pages d'aide, fichiers de sons), puis lance une cinquantaine de tests dans Firefox (sans fenêtre), chacun sur un domaine de l'application : pads, instruments, timeline, effets, fichiers, platines, visualiseur, bibliothèque. Ils tournent aussi sur GitHub à chaque envoi ; quand ils passent sur `main`, le même workflow (`.github/workflows/tests.yml`) publie le site sur GitHub Pages ([version en ligne](https://guillaumemonet.github.io/ravebench/)). Il faut Node.js 18 ou plus et Firefox, rien à installer. Détails et écriture d'un test : [docs/dev/tests.md](docs/dev/tests.md).
+`npm test` vérifie le code (syntaxe, traductions, pages d'aide, fichiers de sons), puis lance environ 125 tests dans Firefox (sans fenêtre), chacun sur un domaine de l'application : pads, instruments, timeline, effets, fichiers, platines, visualiseur, bibliothèque. Ils tournent aussi sur GitHub à chaque envoi, en quatre groupes sur quatre machines en même temps ; quand ils passent sur `main`, le même workflow (`.github/workflows/tests.yml`) publie le site sur GitHub Pages ([version en ligne](https://guillaumemonet.github.io/ravebench/)). Il faut Node.js 18 ou plus et Firefox, rien à installer. Détails et écriture d'un test : [docs/dev/tests.md](docs/dev/tests.md).
 
 ## Crédits
 
@@ -130,4 +144,4 @@ Ravebench est une page web sans étape de compilation ni dépendance : des moteu
 
 Code publié sous [licence MIT](LICENSE) © 2026 Guillaume Monet. Les échantillons Sonic Pi des banques 2 à 6 restent dans le domaine public (CC0).
 
-Akai Professional et APC sont des marques d'inMusic Brands, Inc. Roland, TR-909 et TB-303 sont des marques de Roland Corporation. Ravebench est un projet indépendant, sans lien avec ces sociétés ni soutien de leur part.
+Akai Professional, APC, Numark et Party Mix sont des marques d'inMusic Brands, Inc. Roland, TR-909 et TB-303 sont des marques de Roland Corporation. Ravebench est un projet indépendant, sans lien avec ces sociétés ni soutien de leur part.
