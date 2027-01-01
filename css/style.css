@@ -14,33 +14,22 @@
   color-scheme: dark;
 }
 
-/* Mode Live : thème clair (la Production reste sombre). Les écrans (formes d'onde, visualiseur) restent sombres. */
+/* Mode Live : thème sombre « nuit » (bleu nuit, accent magenta) pour le distinguer de la Production (gris, accent orange). */
 body[data-mode="live"] {
-  --bg: #eceef2;
-  --panel: #ffffff;
-  --panel-2: #e3e6ec;
-  --line: #c9cdd6;
-  --text: #17181c;
-  --muted: #5a5e68;
-  --accent: #e8461f;
-  --accent-2: #18864f;
-  color-scheme: light;
+  --bg: #0b0e1a;
+  --panel: #131a2b;
+  --panel-2: #1b2338;
+  --line: #2a3450;
+  --text: #eceffa;
+  --muted: #98a1c2;
+  --accent: #d84cff;
+  --accent-strong: #8e24aa;
+  --accent-2: #3dd68c;
 }
-body[data-mode="live"] .pad { background: color-mix(in srgb, var(--c) 30%, #fff); border-color: color-mix(in srgb, var(--c) 75%, #fff); }
-body[data-mode="live"] .pad .name { text-shadow: none; }
-body[data-mode="live"] .pad.empty { background: var(--panel-2); border-color: var(--line); }
-body[data-mode="live"] .pad.selected, body[data-mode="live"] .tl-clip.selected { outline-color: var(--text); }
-body[data-mode="live"] .pad .num { color: rgba(0, 0, 0, .5); }
-body[data-mode="live"] .tl-lane { background-image: repeating-linear-gradient(to right, #aeb3bd 0 1px, transparent 1px var(--bar)),
-                    repeating-linear-gradient(to right, #dde0e6 0 1px, transparent 1px var(--beat)); }
-body[data-mode="live"] .tl-lane:nth-of-type(4n) { background-color: #e4e7ec; }
-body[data-mode="live"] .deck-id, body[data-mode="live"] .music-deck { color: #0a7fb3; }
-body[data-mode="live"] [data-deck="B"] .deck-id { color: #b5229b; }
-body[data-mode="live"] #music-list, body[data-mode="live"] .tl-time { background: var(--panel); }
-body[data-mode="live"] .music-row { border-bottom-color: #0000000d; }
-body[data-mode="live"] .music-row:hover { background: #0000000a; }
-body[data-mode="live"] .tl-fxlane, body[data-mode="live"] .tl-autolane { border-top-color: var(--line); }
-body[data-mode="live"] .auto-pt { fill: var(--panel); }
+body[data-mode="live"] .plugins { border-bottom: 2px solid var(--accent); }
+body[data-mode="live"] .tl-lane { background-image: repeating-linear-gradient(to right, #3a4566 0 1px, transparent 1px var(--bar)),
+                    repeating-linear-gradient(to right, #1c2437 0 1px, transparent 1px var(--beat)); }
+body[data-mode="live"] .tl-lane:nth-of-type(4n) { background-color: #10172a; }
 
 * { box-sizing: border-box; }
 

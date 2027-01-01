@@ -37,7 +37,7 @@ L'en-tête affiche **1 appareil branché** avec un point vert quand le contrôle
 
 ## Production et Live
 
-À gauche de la barre des plugins, deux espaces de travail pour le même projet : **Production** (thème sombre) et **Live** (thème clair, plus lisible sous les lumières de scène ou en plein jour). Passer de l'un à l'autre n'arrête pas le son, et tout reste dans le projet.
+À gauche de la barre des plugins, deux espaces de travail pour le même projet : **Production** (gris sombre, accents orange) et **Live** (bleu nuit, accents magenta et liseré magenta sous la barre des plugins, pour toujours savoir dans lequel vous êtes). Passer de l'un à l'autre n'arrête pas le son, et tout reste dans le projet.
 
 - **Production** montre les fenêtres qui servent à composer, modifier, mixer et exporter : les instruments, le piano roll, l'éditeur de pad, le découpeur, les designers et générateurs, le mixeur, les bus, la fenêtre de masquage et le câblage.
 - **Live** montre les fenêtres qui servent sur scène : les instruments et les pads, les platines, le lanceur, les scènes, les effets de performance, le visualiseur et le mixeur.

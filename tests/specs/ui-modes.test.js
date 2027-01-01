@@ -24,8 +24,10 @@ export default async function (t, A) {
   t.ok(!btn('decks').hidden && !btn('launcher').hidden && btn('slicer').hidden, 'Live : platines et lanceur, pas de découpeur');
   t.ok(!wm.isOpen('roll') && wm.isOpen('mix'), 'première fois en Live : le mixeur reste ouvert, le piano roll se ferme');
   t.ok(A.drum.running, 'le son continue au changement de mode');
-  const light = c => c.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) > 600;
-  t.ok(document.body.dataset.mode === 'live' && light(getComputedStyle(document.body).backgroundColor), 'Live : thème clair');
+  const rgb = c => c.match(/\d+/g).slice(0, 3).map(Number);
+  const light = c => rgb(c).reduce((a, b) => a + b, 0) > 600;
+  const liveBg = getComputedStyle(document.body).backgroundColor;
+  t.ok(document.body.dataset.mode === 'live' && !light(liveBg) && rgb(liveBg)[2] > rgb(liveBg)[0] + 8, 'Live : thème sombre bleu nuit');
   A.drum.stop();
 
   // Disposition de Live : lanceur ouvert, mixeur ailleurs.
@@ -46,7 +48,8 @@ export default async function (t, A) {
 
   // Retour en Production : sa disposition revient ; en Live de nouveau, la sienne.
   mode('prod').click();
-  t.ok(!light(getComputedStyle(document.body).backgroundColor), 'Production : thème sombre');
+  const prodBg = getComputedStyle(document.body).backgroundColor;
+  t.ok(!light(prodBg) && prodBg !== liveBg, 'Production : thème sombre, différent du Live');
   t.ok(wm.isOpen('roll') && wm.isOpen('mix') && !wm.isOpen('launcher'), 'Production : ses fenêtres reviennent');
   t.eq(state.windows.mix.x, 111, 'Production : le mixeur à sa place');
   mode('live').click();
