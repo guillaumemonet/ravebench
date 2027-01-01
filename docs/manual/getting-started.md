@@ -37,7 +37,7 @@ The header shows **1 device connected** with a green dot once the controller is 
 
 ## Production and Live
 
-The left of the plugin bar has two workspaces for the same project: **Production** and **Live**. Switching does not stop the sound, and everything stays in the project.
+The left of the plugin bar has two workspaces for the same project: **Production** (dark theme) and **Live** (light theme, easier to read under stage lights or daylight). Switching does not stop the sound, and everything stays in the project.
 
 - **Production** shows the windows you use to compose, edit, mix and export: the instruments, the piano roll, the pad editor, the slicer, the designers and generators, the mixer, the buses, the masking window and the patch bay.
 - **Live** shows the windows you use on stage: the instruments and pads, the decks, the launcher, the scenes, the performance effects, the visualizer and the mixer.
