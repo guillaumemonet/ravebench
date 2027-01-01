@@ -15,7 +15,8 @@ import { buildPiano, pianoCount } from './piano.js';
 import { midiHub } from './midi-ui.js';
 import { isDjPort } from './djctl.js';
 import { samplerBank, setSamplerBank } from './decks-ui.js';
-import { save } from './save.js';
+import { save, saveSettings } from './save.js';
+import { LIGHT_MODES } from '../decks.js';
 import { tlRecordArpNote, tlRecordNote } from './tl-record.js';
 
 export const APC_DEVICE = 'apc';
@@ -264,7 +265,17 @@ function fillPanel() {
       const bl = document.createElement('label');
       bl.className = 'cm-row';
       bl.append(Object.assign(document.createElement('span'), { textContent: t('dev.djBank') }), bank);
-      row.append(top, plays, bl);
+      // Lumières du contrôleur : au tempo, selon la musique (basses, médiums, aigus) ou éteintes.
+      const lights = document.createElement('select');
+      lights.className = 'dev-lights';
+      for (const m of LIGHT_MODES) lights.add(new Option(t(`dev.lights.${m}`), m));
+      lights.value = state.decks.lights;
+      lights.title = t('dev.lightsTitle');
+      lights.addEventListener('change', () => { state.decks.lights = lights.value; saveSettings(); });
+      const ll = document.createElement('label');
+      ll.className = 'cm-row';
+      ll.append(Object.assign(document.createElement('span'), { textContent: t('dev.lights') }), lights);
+      row.append(top, plays, bl, ll);
       panel.appendChild(row);
       continue;
     }

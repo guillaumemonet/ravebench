@@ -65,7 +65,7 @@ Un contrôleur DJ USB pilote les platines. Firefox demande l'autorisation MIDI a
 | **Pads**, mode **SAMPLER** | Pads 1 à 4 (deck A) et 5 à 8 (deck B) de la banque du sampler des platines, choisie sous les pads ou dans la liste des appareils (clic sur l'indicateur en haut à gauche, ligne **Sampler**). Elle est indépendante de celle de l'APC ; la banque 2 par défaut. |
 | **Pads**, mode **EFFECT** | Tant qu'ils sont tenus : 1 coupe les basses, 2 filtre passe-haut, 3 filtre passe-bas ; 4 freine le deck jusqu'à l'arrêt. |
 
-Le jeu de lumières clignote sur les temps du deck qu'on entend, avec une couleur par mesure. Les boutons du contrôleur ne jouent jamais de note.
+Le jeu de lumières se règle dans la liste des appareils (clic sur l'indicateur de l'en-tête), menu **Lumières** : **Tempo** (par défaut) clignote sur les temps du deck qu'on entend, avec une couleur par mesure ; **Musique** suit le son de la sortie générale : la lumière 1 les basses, la 2 les médiums, la 3 les aigus (elles montent d'un coup et retombent doucement) ; **Éteintes** les coupe. Le choix est gardé. Les boutons du contrôleur ne jouent jamais de note.
 
 **Autre contrôleur** : dans la fenêtre **MIDI**, le **MIDI learn** propose toutes les commandes des platines : lecture, cue, sync, chargement, mode scratch, hot cues, volume, égaliseur, filtre, pitch, jog wheel, crossfader et parcours de la bibliothèque. Les jog wheels et les encodeurs envoient des crans relatifs, dans les deux codages courants. Une commande apprise garde la priorité sur un profil intégré.
 

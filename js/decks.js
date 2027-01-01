@@ -16,8 +16,11 @@ export const PAD_MODES = ['hot', 'loop', 'sampler', 'fx'];
 const deckDefaults = () => ({ sampleId: null, name: '', bpm: 0, cue: 0, loop: true, sync: true, pitch: 0, vol: 0.8, low: 0.5, mid: 0.5, high: 0.5, filter: 0.5, pfl: false, padMode: 'hot', hot: Array(HOT_CUES).fill(null) });
 export const DECK_KNOBS = ['vol', 'low', 'mid', 'high', 'filter'];
 
+// Jeu de lumières d'un contrôleur DJ (js/app/djctl.js) : tempo (un éclair par temps, une couleur par mesure), musique
+// (lumière 1 = basses, 2 = médiums, 3 = aigus de la sortie générale) ou éteint.
+export const LIGHT_MODES = ['tempo', 'music', 'off'];
 export function defaultDecksState() {
-  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5, cueMix: 0.5, cueVol: 0.8, cueSink: '', cueSinkLabel: '', cuePair: '34', masterSink: '', masterSinkLabel: '', samplerBank: 1, autoPreset: 'auto' };
+  return { A: deckDefaults(), B: deckDefaults(), xfade: 0.5, cueMix: 0.5, cueVol: 0.8, cueSink: '', cueSinkLabel: '', cuePair: '34', masterSink: '', masterSinkLabel: '', samplerBank: 1, autoPreset: 'auto', lights: 'tempo' };
 }
 
 export function mergeDecksState(saved) {
@@ -42,6 +45,7 @@ export function mergeDecksState(saved) {
   if (saved.cuePair === '12') base.cuePair = '12';
   if (typeof saved.autoPreset === 'string' && /^[a-z]{2,12}$/.test(saved.autoPreset)) base.autoPreset = saved.autoPreset;
   if (Number.isInteger(saved.samplerBank) && saved.samplerBank >= 0 && saved.samplerBank < 64) base.samplerBank = saved.samplerBank;
+  if (LIGHT_MODES.includes(saved.lights)) base.lights = saved.lights;
   return base;
 }
 

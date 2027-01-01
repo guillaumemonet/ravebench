@@ -6,7 +6,7 @@
 import { DECK_IDS, HOT_CUES, secFromTurns } from '../decks.js';
 import { t } from '../i18n.js';
 import { everyFrame } from '../ticker.js';
-import { decks, state } from './core.js';
+import { decks, engine, state } from './core.js';
 import { cancelAuto, loadDeck, onDecksRender, padLit, padPress, renderDecks, setPadMode } from './decks-ui.js';
 import { renderKnobs, renderPages } from './knobs.js';
 import { libSelected, libStep } from './library-ui.js';
@@ -233,9 +233,19 @@ class PartyMix {
     });
   }
 
-  // Jeu de lumières : un éclair sur chaque temps du deck qu'on entend, une couleur par mesure.
+  // Jeu de lumières (réglage Lumières de la liste des appareils) :
+  // - tempo : un éclair sur chaque temps du deck qu'on entend, une couleur par mesure ;
+  // - musique : lumière 1 = basses, 2 = médiums, 3 = aigus de la sortie générale (montée immédiate, retombée douce) ;
+  // - éteint.
   lights() {
     if (!this.out) return;
+    const mode = state.decks.lights;
+    if (mode === 'off') return this.setLights([0, 0, 0]);
+    if (mode === 'music') {
+      const lv = bandLevels();
+      this.env = (this.env ?? [0, 0, 0]).map((e, k) => Math.max(lv[k], e * 0.86));
+      return this.setLights(this.env.map(e => Math.round((e ** 1.5 * 0x60) / 8) * 8));
+    }
     const x = state.decks.xfade;
     const order = x <= 0.5 ? ['A', 'B'] : ['B', 'A'];
     const id = order.find(d => decks.decks[d].playing && state.decks[d].bpm);
@@ -245,8 +255,35 @@ class PartyMix {
       const phase = beats - Math.floor(beats);
       vals[Math.floor(beats / 4) % 3] = Math.round(((1 - phase) ** 2 * 0x60) / 8) * 8;
     }
+    this.setLights(vals);
+  }
+  // Les trois lumières (0..96), envoyées seulement quand elles changent.
+  setLights(vals) {
     [0x40, 0x42, 0x43].forEach((cc, k) => { if (this.light[k] !== vals[k] && this.send(0xb0, cc, vals[k])) this.light[k] = vals[k]; });
   }
+}
+
+// Niveau (0..1) des basses (30-250 Hz), des médiums (250 Hz-2 kHz) et des aigus (2-12 kHz) de la sortie générale :
+// l'analyseur du master (déjà là pour les vumètres), lu une fois par image seulement en mode Musique, contrôleur branché.
+// Plancher et plafond propres à chaque bande : les aigus ont naturellement moins d'énergie que les basses.
+const BANDS = [[30, 250, -62, -22], [250, 2000, -70, -32], [2000, 12000, -80, -42]];
+let spec = null, specAt = -1, levels = [0, 0, 0];
+function bandLevels() {
+  const an = engine.analyser;
+  if (!an) return [0, 0, 0];
+  const now = performance.now();
+  if (now - specAt < 8) return levels;   // plusieurs contrôleurs : une seule lecture par image
+  specAt = now;
+  if (spec?.length !== an.frequencyBinCount) spec = new Float32Array(an.frequencyBinCount);
+  an.getFloatFrequencyData(spec);
+  const hz = engine.ctx.sampleRate / an.fftSize;
+  levels = BANDS.map(([lo, hi, floor, top]) => {
+    let sum = 0, n = 0;
+    for (let i = Math.max(1, Math.round(lo / hz)); i <= Math.min(spec.length - 1, Math.round(hi / hz)); i++, n++) sum += 10 ** (spec[i] / 10);
+    const db = 10 * Math.log10(sum / Math.max(1, n) + 1e-12);
+    return Math.max(0, Math.min(1, (db - floor) / (top - floor)));
+  });
+  return levels;
 }
 
 // ---------- Branchement ----------
