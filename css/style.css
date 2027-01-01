@@ -570,6 +570,12 @@ main.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px m
 .lib-item small { color: var(--muted); font-size: 11px; }
 .lib-item.selected { background: color-mix(in srgb, var(--c) 22%, transparent); }
 .lib-item.playing span { color: var(--accent-2); font-weight: 700; }
+/* Motif (bloc de notes enregistré) : pastille en grille de pas au lieu d'un carré plein. */
+.lib-item.motif i { background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 4px), repeating-linear-gradient(0deg, var(--c) 0 2px, transparent 2px 4px); outline: 1px solid var(--c); outline-offset: 0; }
+.motif-dlg { min-width: 300px; padding-bottom: 10px; }
+.motif-dlg input, .motif-dlg select { flex: 1; min-width: 0; }
+.motif-dlg .hint { margin: 6px 10px; max-width: 320px; }
+.motif-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 0 10px; }
 .library > .hint { margin: 8px 0 0; }
 .lib-ghost { --c: #888; position: fixed; z-index: 100; pointer-events: none; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #fff;
   background: color-mix(in srgb, var(--c) 80%, #000); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }

@@ -42,6 +42,7 @@ import { buildToolPresets } from './app/tool-presets.js';
 import { buildVoiceWin } from './app/voice-ui.js';
 import { buildTextureWin } from './app/texture-ui.js';
 import { buildGrainWin } from './app/grain-ui.js';
+import { buildMotifButtons } from './app/motifs-ui.js';
 import { buildTuneWin } from './app/tune-ui.js';
 import { buildGen, presetPatch } from './app/gen.js';
 import { buildKick } from './app/kick-ui.js';
@@ -327,6 +328,7 @@ async function start() {
   $('#layout-reset').addEventListener('click', () => wm.reset());
   buildPluginBar();
   buildLibrary();
+  buildMotifButtons();
   if (wm.isOpen('viz')) viz.addOutput($('#viz-canvas'), { preview: true });
   $('#start').classList.add('hidden');
   if (libAdded.length) toast(libAdded.map(a => t('lib.added', { name: a.name, n: a.bank })).join(' · '), 6000);

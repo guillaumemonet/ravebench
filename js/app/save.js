@@ -31,6 +31,7 @@ import { mergeTexture } from '../textures.js';
 import { mergeGrainState } from './grain-ui.js';
 import { cleanToolPresets } from './tool-presets.js';
 import { mySnapshot, restoreMine } from './mine.js';
+import { cleanMotifs } from '../motifs.js';
 import { mergeVoiceState } from './voice-ui.js';
 import { mergeTuneState } from './tune-ui.js';
 import { defaultGen, mergeGen } from './gen.js';
@@ -110,6 +111,7 @@ export async function restore() {
     state.midiClock = { out: typeof saved.midiClock?.out === 'string' ? saved.midiClock.out : '', in: typeof saved.midiClock?.in === 'string' ? saved.midiClock.in : '' };
     state.padQuant = PAD_QUANTS.includes(saved.padQuant) ? saved.padQuant : 0;
     state.curves = (Array.isArray(saved.curves) ? saved.curves : []).map(cleanCurve).filter(c => c?.id?.startsWith('u:'));
+    state.userMotifs = cleanMotifs(saved.userMotifs);
     state.userSounds = Array.isArray(saved.userSounds) ? saved.userSounds.filter(s => typeof s?.sampleId === 'string' && s.sampleId.startsWith('user:')).map(s => ({ ...s, name: String(s.name ?? '').slice(0, 64) })) : [];
     for (let b = 0; b < BANKS; b++) {
       for (let i = 0; i < 40; i++) {
@@ -228,6 +230,7 @@ export function stateSnapshot() {
     decks: state.decks,
     patch: state.patch,
     userSounds: state.userSounds,
+    userMotifs: state.userMotifs,
     curves: state.curves,
     padQuant: state.padQuant,
     roll: state.roll,

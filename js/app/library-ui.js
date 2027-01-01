@@ -14,6 +14,8 @@ import { beatPx, ensureBuffer, tlPlaceItem, tlTarget } from './tl.js';
 import { FX_FAMILIES, fxColor, fxItems, tlPlaceFx } from './trackfx-ui.js';
 import { openSlicer } from './slicer-ui.js';
 import { openLibMenu } from './lib-menu.js';
+import { motifItems, motifPlaying, motifToSlot, placeMotif, previewMotif } from './motifs-ui.js';
+import { stopTlPreview, tlPrev } from './tl-listen.js';
 
 // ---------- Bibliothèque de sons ----------
 
@@ -22,7 +24,7 @@ export let libCat = 'Drums';          // famille choisie (sons) ou famille d'eff
 export let libTab = 'sounds';          // onglet de la bibliothèque : sons ou effets de piste
 export const libCats = { sounds: 'Drums', fx: 'volume' };
 export let libType = '';               // type choisi dans la famille ('' : tous)
-export let libKind = 'all';            // all, hit (coups) ou loop (boucles)
+export let libKind = 'all';            // all, hit (coups), loop (boucles) ou motif (motifs : blocs de notes enregistrés)
 export let libQuery = '';
 export let libSelected = null;     // dernier son choisi : un clic dans une case vide le pose
 // Pad qui joue un son de la bibliothèque (banque `bankName`, son `name`) : celui des banques s'il y est, sinon posé sur
@@ -50,6 +52,8 @@ export async function libraryPad(bankName, name) {
 export let libPreview = null;      // { src, sampleId }
 
 export function previewSample(item) {
+  if (item.motif) { if (libPreview) { try { libPreview.src.stop(); } catch { /* déjà fini */ } libPreview = null; } previewMotif(item.motifId); return; }
+  if (tlPrev?.clipId?.startsWith('motif:')) stopTlPreview();
   const same = libPreview?.sampleId === item.sampleId;
   if (libPreview) { try { libPreview.src.stop(); } catch { /* déjà fini */ } libPreview = null; renderLibraryPlaying(); }
   if (same) return;
@@ -104,13 +108,13 @@ export function renderLibrary() {
   const list = $('#lib-list');
   if (!list || !kit) return;
   // Deux onglets : les sons (par catégorie) et les effets de piste (par famille).
-  const items = libTab === 'fx' ? fxItems() : libraryItems({ manifest: libManifest, kit, banks: state.banks, tl: state.tl, userSounds: state.userSounds });
+  const items = libTab === 'fx' ? fxItems() : [...motifItems(), ...libraryItems({ manifest: libManifest, kit, banks: state.banks, tl: state.tl, userSounds: state.userSounds })];
   for (const b of $('#lib-tabs').children) b.classList.toggle('active', b.dataset.tab === libTab);
   const sounds = libTab === 'sounds';
   const tree = sounds ? libraryTree(libManifest, items) : null;
   const cats = sounds ? tree.map(n => ({ id: n.family, color: familyColor(n.family), label: n.family }))
     : FX_FAMILIES.map(id => ({ id, color: PALETTE[FX_FAMILY_COLORS[id]], label: t(`tfx.family.${id}`) }));
-  const kindOk = i => !sounds || libKind === 'all' || (libKind === 'loop') === !!i.loop;
+  const kindOk = i => !sounds || libKind === 'all' || (libKind === 'motif' ? !!i.motif : !i.motif && (libKind === 'loop') === !!i.loop);
   const inCat = i => (sounds ? i.family : i.cat) === libCat;
   const pick = () => { libQuery = ''; $('#lib-search').value = ''; renderLibrary(); };
   // Familles (sons) ou familles d'effets.
@@ -145,7 +149,9 @@ export function renderLibrary() {
     row.className = 'lib-item' + (libSelected?.sampleId === item.sampleId ? ' selected' : '');
     row.dataset.id = item.sampleId;
     row.style.setProperty('--c', item.kind === 'fx' ? fxColor(item) : familyColor(item.family));
-    const small = item.kind === 'fx' ? t(`tfx.family.${item.family}`) : [item.note, item.loop ? t('lib.bars', { n: item.bars || '↻' }) : t('lib.oneshot')].filter(Boolean).join(' · ');
+    const small = item.kind === 'fx' ? t(`tfx.family.${item.family}`) : item.motif ? `${t('lib.motif')} · ${t('lib.bars', { n: +item.bars.toFixed(2) })}`
+      : [item.note, item.loop ? t('lib.bars', { n: item.bars || '↻' }) : t('lib.oneshot')].filter(Boolean).join(' · ');
+    if (item.motif) row.classList.add('motif');
     // Texte brut : le nom vient parfois d'un fichier ouvert (jamais interprété comme du HTML).
     row.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: item.name ?? '' }), Object.assign(document.createElement('small'), { textContent: small }));
     if (item.kind === 'fx') row.title = t(item.curveId ? 'curve.libTitle' : 'tfx.libTitle');
@@ -156,7 +162,7 @@ export function renderLibrary() {
     }
     row.addEventListener('pointerdown', e => startLibDrag(e, item));
     if (item.kind !== 'fx') row.addEventListener('contextmenu', e => { e.preventDefault(); openLibMenu(item, e.clientX, e.clientY); });
-    if (item.own) row.title = t('lib.ownTitle');
+    if (item.own) row.title = t(item.motif ? 'lib.motifTitle' : 'lib.ownTitle', { kind: item.tags[0] });
     list.appendChild(row);
   }
   if (!shown.length) list.innerHTML = `<p class="hint">${t('lib.empty')}</p>`;
@@ -175,7 +181,7 @@ export function libStep(dir) {
 }
 
 export function renderLibraryPlaying() {
-  for (const row of $('#lib-list').querySelectorAll('.lib-item')) row.classList.toggle('playing', row.dataset.id === libPreview?.sampleId);
+  for (const row of $('#lib-list').querySelectorAll('.lib-item')) row.classList.toggle('playing', row.dataset.id === libPreview?.sampleId || (row.dataset.id.startsWith('motif:') && motifPlaying(row.dataset.id.slice(6))));
 }
 
 // Glisser un son de la bibliothèque vers la timeline ; un simple clic le pré-écoute et le choisit.
@@ -200,10 +206,11 @@ export function startLibDrag(e, item) {
     ghost.style.left = `${ev.clientX + 12}px`;
     ghost.style.top = `${ev.clientY + 8}px`;
     const under = document.elementFromPoint(ev.clientX, ev.clientY);
-    const deckEl = item.kind !== 'fx' ? under?.closest('.deck') : null;
-    const padEl = item.kind !== 'fx' ? under?.closest('#pads .pad') : null;
+    const audio = item.kind !== 'fx' && !item.motif;   // un motif se pose sur une piste ou une case du lanceur
+    const deckEl = audio ? under?.closest('.deck') : null;
+    const padEl = audio ? under?.closest('#pads .pad') : null;
     const slotEl = item.kind !== 'fx' ? under?.closest('.ln-slot') : null;
-    const slicerEl = item.kind !== 'fx' ? under?.closest('#sl-wave-wrap') : null;
+    const slicerEl = audio ? under?.closest('#sl-wave-wrap') : null;
     for (const d of document.querySelectorAll('.deck.dragover, #pads .pad.dragover, .ln-slot.dragover, #sl-wave-wrap.dragover')) if (d !== deckEl && d !== padEl && d !== slotEl && d !== slicerEl) d.classList.remove('dragover');
     (deckEl ?? padEl ?? slotEl ?? slicerEl)?.classList.add('dragover');
     target = deckEl ? { deck: deckEl.dataset.deck } : padEl ? { pad: padEls.indexOf(padEl) } : slotEl ? { slot: [+slotEl.dataset.row, +slotEl.dataset.col] } : slicerEl ? { slicer: true } : tlTarget(ev);
@@ -222,9 +229,10 @@ export function startLibDrag(e, item) {
     if (!ghost) { if (item.kind !== 'fx') previewSample(item); renderLibrary(); return; }
     for (const d of document.querySelectorAll('.deck.dragover, #pads .pad.dragover, .ln-slot.dragover, #sl-wave-wrap.dragover')) d.classList.remove('dragover');
     if (target?.slicer) openSlicer({ sampleId: item.sampleId, name: item.name, bpm: item.loop ? item.bpm : 0 });
-    else if (target?.slot) slotFromLibrary(...target.slot, item);
+    else if (target?.slot) (item.motif ? motifToSlot(item.motifId, ...target.slot) : slotFromLibrary(...target.slot, item));
     else if (target?.deck) loadDeck(target.deck, item);
     else if (target?.pad >= 0) loadItemIntoPad(item, target.pad);
+    else if (target && item.motif) placeMotif(item.motifId, target.track, target.beat);
     else if (target) (item.kind === 'fx' ? tlPlaceFx : tlPlaceItem)(item, target.track, target.beat);
     renderLibrary();
   };

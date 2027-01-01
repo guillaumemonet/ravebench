@@ -71,6 +71,7 @@ import { restoreSlicer, stopSlicerPreview } from './slicer-ui.js';
 import { cleanSmp } from '../sampler.js';
 import { importTrackerFile, isTrackerFile } from './tracker-files.js';
 import { decodeAudio } from '../decode.js';
+import { motifSampleIds } from '../motifs.js';
 
 // ---------- Kits (export / import) ----------
 
@@ -302,7 +303,7 @@ export const songSampleIds = () => state.tl.tracks.flatMap(tr => tr.clips.flatMa
 // découpeur, lanceur. Une seule liste pour le fichier projet et le ménage du démarrage.
 export const sampleIdsOf = s => [
   ...(s?.tl?.tracks ?? []).flatMap(tr => (tr?.clips ?? []).flatMap(c => [c?.sampleId, c?.tune?.src, c?.grain?.src])),
-  ...(s?.banks ?? []).flat().map(p => p?.sampleId), ...(s?.userSounds ?? []).map(u => u?.sampleId),
+  ...(s?.banks ?? []).flat().map(p => p?.sampleId), ...(s?.userSounds ?? []).map(u => u?.sampleId), ...motifSampleIds(s?.userMotifs),
   ...DECK_IDS.map(id => s?.decks?.[id]?.sampleId), s?.slicer?.sampleId,
   ...(s?.launcher?.slots ?? []).flat().flatMap(c => [c?.sampleId, c?.tune?.src, c?.grain?.src]),
 ].filter(id => typeof id === 'string' && id);

@@ -20,6 +20,7 @@ import { save } from './save.js';
 import { openSlicer } from './slicer-ui.js';
 import { armedTrack, ensureBuffer, growSong, renderTl, tlPlaceItem, trackName } from './tl.js';
 import { tlSelect } from './tl-select.js';
+import { motifToPlayhead, motifToSlot, removeMotif, renameMotif } from './motifs-ui.js';
 
 let menu = null;
 function closeMenu() { menu?.remove(); menu = null; window.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', onKey, true); }
@@ -128,6 +129,24 @@ export function openLibMenu(item, x, y) {
   };
   const sep = label => { const h = document.createElement('div'); h.className = 'lm-sep'; h.textContent = label; menu.appendChild(h); };
   add(t('bm.listen'), 'play', () => previewSample(item));
+  if (item.motif) {
+    // Un motif : sur la timeline ou dans le lanceur ; renommer et ranger ; retirer.
+    add(t('lib.menu.timeline'), 'tr', () => motifToPlayhead(item.motifId));
+    add(t('lib.menu.launcher', { track: trackName(armedTrack()) }), 'scenes', () => {
+      const c = armedTrack();
+      const row = state.launcher.slots.findIndex(r => !r[c]);
+      if (c >= LN_COLS || row < 0) toast(t('ln.full', { track: trackName(c) }), 3000); else motifToSlot(item.motifId, row, c);
+    });
+    add(t('motif.edit'), 'editor', () => renameMotif(item.motifId, x, y));
+    menu.appendChild(document.createElement('hr'));
+    add(t('lib.menu.remove'), 'trash', () => removeMotif(item.motifId));
+    document.body.appendChild(menu);
+    const r = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+    setTimeout(() => { window.addEventListener('pointerdown', outside, true); window.addEventListener('keydown', onKey, true); });
+    return;
+  }
   sep(t('lib.menu.loadInto'));
   const box = document.createElement('div');
   box.className = 'lm-box';

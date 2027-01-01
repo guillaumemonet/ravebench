@@ -15,7 +15,10 @@ import { openFxEditor } from './trackfx-ui.js';
 // Le bloc seul, tel qu'il sonne dans le morceau : au tempo, sur toute sa longueur, avec les potentiomètres de sa piste
 // (sans ses effets de piste). Un deuxième appui l'arrête. Elle a sa propre petite timeline : le morceau n'est pas dérangé.
 export let tlPrev = null;   // { tl, clipId, start, dur }
-export async function tlPreviewClip(track, clip) {
+let onPreviewEnd = () => {};
+export const setPreviewEnd = fn => { onPreviewEnd = fn; };   // fin d'une écoute (la bibliothèque éteint son motif)
+// `trackObj` : la piste à utiliser (un motif de la bibliothèque s'écoute sur une piste neutre).
+export async function tlPreviewClip(track, clip, trackObj = state.tl.tracks[track]) {
   const again = tlPrev?.clipId === clip.id;
   stopTlPreview();
   if (again) return;
@@ -23,10 +26,10 @@ export async function tlPreviewClip(track, clip) {
   const beats = timeline.clipBeats(clip);
   const one = { ...clip, id: `prev-${clip.id}`, start: 0 };
   // Longueur = celle du bloc : l'écoute s'arrête pile à sa fin.
-  const st = { bars: beats / BEATS_PER_BAR, loop: false, playhead: 0, tracks: [{ ...state.tl.tracks[track], mute: false, clips: [one], fx: [] }] };
+  const st = { bars: beats / BEATS_PER_BAR, loop: false, playhead: 0, tracks: [{ ...trackObj, mute: false, clips: [one], fx: [] }] };
   const tl = new Timeline(engine, () => st, clipBuffer, mixer.input('tl'));
   Object.assign(tl, { getPad: timeline.getPad, padKey, getPatch: presetPatch, getOsc: c => oscFor(c, oscSynth), getKick: c => ({ synth: kickSynth, values: c.kick }), getAcidOut: timeline.getAcidOut, getDrumOut: timeline.getDrumOut, keyPrefix: 'tlp:', warpOf: timeline.warpOf });
-  tl.onStop = () => { if (tlPrev?.tl === tl) { tlPrev = null; renderTl(); } };
+  tl.onStop = () => { if (tlPrev?.tl === tl) { tlPrev = null; renderTl(); onPreviewEnd(); } };
   const origin = engine.origin;
   tl.play(0);
   if (origin !== null) engine.origin = origin;   // la grille des boucles et de la 909 reste celle du morceau
@@ -40,6 +43,7 @@ export function stopTlPreview() {
   tlPrev = null;
   tl.stop(true);
   renderTl();
+  onPreviewEnd();
 }
 
 // Double-clic sur un bloc (détecté à la main : le premier clic redessine la timeline).

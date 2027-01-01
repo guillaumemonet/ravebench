@@ -37,6 +37,7 @@ export const HELP = {
         <li><b>APC grid</b> (Shift + PLAY): rows 1-2 = the 16 steps, row 3-4 = instruments, Accent, Clear, Mute, row 5 = patterns. A SCENE LAUNCH button brings the pads back.</li>
         <li>The bass drum also triggers the <b>sidechain</b> (Mixer window).</li>
         <li><b>To the timeline</b>: the pattern and the kit become a <b>drum block</b> (4 bars at the playhead). <b>Double-click</b> the block to edit it here (<b>Confirm changes</b> keeps them, as one step for Undo; <b>Cancel</b> puts the block back as it was). A note block's menu offers <b>Change into a TR-909 / TR-808 block</b> (General MIDI drum map); a drum block's menu: <b>Change into a note block</b>, <b>Export as a MIDI file</b>. Recording: <b>Rec: audio</b> or <b>Rec: pattern</b> (drum blocks).</li>
+        <li><b>☆ To the library</b>: saves the pattern shown (or the block being edited) in the sound library, with its sound, as a <b>pattern</b> (filter <b>Patterns</b>): you find it again in every project, click it to listen, drag it onto a track or a launcher slot.</li>
       </ul>`,
     tr8: `
       <p>TR-808 emulation: 13 synthesised instruments (long resonant bass drum, two-oscillator snare, toms, rim shot, clap, hi-hats and cymbal made of six square oscillators, cowbell, claves, maracas) and the same 16-step sequencer as the TR-909.</p>
@@ -57,6 +58,7 @@ export const HELP = {
         <li><b>Steps 16 / 32 / 64</b> (1, 2 or 4 bars): lengthening repeats what is written; <b>Bar 1-4</b> shows each part. <b>Accent</b> and <b>Shuffle</b> as on the drum machines.</li>
         <li><b>Patterns 1-8</b>: a change waits for the end of the pattern; scenes remember the pattern and whether it plays.</li>
         <li><b>Put on the timeline</b>: the pattern as one <b>sequencer block</b> at the playhead bar, repeated 1 to 8 times; <b>double-click</b> it to edit it here (<b>Confirm changes</b> keeps them, as one step for Undo; <b>Cancel</b> puts the block back as it was); its menu can change it into pad blocks (one track per row). To record it live, choose the <b>Step sequencer</b> source on an armed track: it starts with the recording.</li>
+        <li><b>☆ To the library</b>: saves the pattern shown (or the block being edited) in the sound library, with its sound, as a <b>pattern</b> (filter <b>Patterns</b>): you find it again in every project, click it to listen, drag it onto a track or a launcher slot.</li>
         <li>The <b>break slicer</b> fills a pattern with the hits of a break.</li>
       </ul>`,
     slicer: `
@@ -80,6 +82,7 @@ export const HELP = {
         <li>The 303 has its own <b>mixer channel</b> (K5 on the mixer pages), is ducked by the <b>sidechain</b> with the melodic sounds, and can be <b>recorded</b> into the timeline (choose TB-303 as the source): <b>Rec: audio</b> records the sound, <b>Rec: pattern</b> makes 303 blocks.</li>
         <li><b>Steps</b>: length of the pattern, 1 to 64 steps.</li>
         <li><b>To the timeline</b>: the pattern and the sound become a <b>303 block</b> (4 bars at the playhead). <b>Double-click</b> the block to edit it here (grid, length, knobs, presets change the block; <b>Confirm changes</b> keeps them, as one step for Undo; <b>Cancel</b> puts the block back as it was). Its track's automation menu has a <b>TB-303</b> group (cutoff, resonance, envelope, decay, drive). A note block's menu offers <b>Change into a 303 block</b> (16th grid, one note per step, overlap = slide, loud = accent); a 303 block's menu: <b>Change into a note block</b>, <b>Export as a MIDI file</b>.</li>
+        <li><b>☆ To the library</b>: saves the pattern shown (or the block being edited) in the sound library, with its sound, as a <b>pattern</b> (filter <b>Patterns</b>): you find it again in every project, click it to listen, drag it onto a track or a launcher slot.</li>
       </ul>`,
     osc: `
       <p>An analogue-style synth to build your own sounds, played on the APC keyboard.</p>
@@ -120,6 +123,7 @@ export const HELP = {
       <p>Edit the notes of a note block of the timeline: pitch, start, length and velocity.</p>
       <ul>
         <li><b>Open a block</b>: double-click a note block on the timeline (while this window is open, a click is enough), or <b>+ New block</b> (1 bar at the playhead, on the armed track). A synth recording becomes a single note block.</li>
+        <li><b>☆ To the library</b>: saves the block, with its instrument, as a <b>pattern</b> of the sound library (also in the menu of any note block: <b>To the library…</b>).</li>
         <li><b>Notes</b>: click an empty spot to add a note (drag to set its length), drag a note to move it (<b>Alt</b> = copy), drag its right edge to change its length, <b>right-click</b> (or right-drag) to erase. <b>Shift + drag</b> selects a group, Shift + click adds a note to the selection.</li>
         <li><b>Transpose</b> (−12, −1, +1, +12): the selected notes, or all the notes of the block if none is selected.</li>
         <li><b>Keys</b>: Delete, Ctrl+A / C / X / V (paste at the green cursor, set by clicking the ruler), Ctrl+D (duplicate after itself), ↑ / ↓ transpose (Shift = octave), ← / → move by one grid step (Shift = one bar), Q quantize, Space = listen, Ctrl+Z = undo.</li>
@@ -399,6 +403,7 @@ export const HELP = {
         <li><b>Grille de l'APC</b> (Maj + PLAY) : rangées 1-2 = les 16 pas, rangées 3-4 = instruments, Accent, Effacer, Muet, rangée 5 = patterns. Un bouton SCENE LAUNCH ramène les pads.</li>
         <li>La grosse caisse déclenche aussi le <b>sidechain</b> (fenêtre Mixeur).</li>
         <li><b>Vers la timeline</b> : le motif et le kit deviennent un <b>bloc de batterie</b> (4 mesures à la tête de lecture). <b>Double-cliquez</b> sur le bloc pour le modifier ici (<b>Valider les modifications</b> les garde, en une seule étape pour Annuler ; <b>Annuler</b> remet le bloc comme avant). Le menu d'un bloc de notes propose <b>Changer en bloc TR-909 / TR-808</b> (carte de batterie General MIDI) ; celui d'un bloc de batterie : <b>Changer en bloc de notes</b>, <b>Exporter en fichier MIDI</b>. Enregistrement : <b>Enr. : audio</b> ou <b>Enr. : motif</b> (blocs de batterie).</li>
+        <li><b>☆ Dans la bibliothèque</b> : enregistre le motif affiché (ou le bloc en cours de modification) dans la bibliothèque de sons, avec son son, comme <b>motif</b> (filtre <b>Motifs</b>) : vous le retrouvez dans tous vos projets, un clic l'écoute, glissez-le sur une piste ou une case du lanceur.</li>
       </ul>`,
     tr8: `
       <p>Émulation de la TR-808 : 13 instruments synthétisés (grosse caisse résonante et longue, caisse claire à deux oscillateurs, toms, rim shot, clap, charleys et cymbale faits de six oscillateurs carrés, cloche, claves, maracas) et le même séquenceur 16 pas que la TR-909.</p>
@@ -419,6 +424,7 @@ export const HELP = {
         <li><b>Pas 16 / 32 / 64</b> (1, 2 ou 4 mesures) : en allongeant, ce qui est écrit se répète ; <b>Mesure 1-4</b> montre chaque partie. <b>Accent</b> et <b>Shuffle</b> comme sur les boîtes à rythmes.</li>
         <li><b>Patterns 1-8</b> : un changement attend la fin du pattern ; les scènes retiennent le pattern et s'il joue.</li>
         <li><b>Poser sur la timeline</b> : le pattern en un <b>bloc séquenceur</b> à la mesure de la tête de lecture, répété de 1 à 8 fois ; <b>double-cliquez</b> dessus pour le modifier ici (<b>Valider les modifications</b> les garde, en une seule étape pour Annuler ; <b>Annuler</b> remet le bloc comme avant) ; son menu peut le changer en blocs de pads (une piste par ligne). Pour l'enregistrer en jouant, choisissez la source <b>Séquenceur pas à pas</b> sur une piste armée : il démarre avec l'enregistrement.</li>
+        <li><b>☆ Dans la bibliothèque</b> : enregistre le motif affiché (ou le bloc en cours de modification) dans la bibliothèque de sons, avec son son, comme <b>motif</b> (filtre <b>Motifs</b>) : vous le retrouvez dans tous vos projets, un clic l'écoute, glissez-le sur une piste ou une case du lanceur.</li>
         <li>Le <b>découpeur de breaks</b> remplit un pattern avec les coups d'un break.</li>
       </ul>`,
     slicer: `
@@ -442,6 +448,7 @@ export const HELP = {
         <li>La 303 a sa propre <b>voie de mixage</b> (K5 sur les pages mixeur), est baissée par le <b>sidechain</b> avec les sons mélodiques, et peut être <b>enregistrée</b> dans la timeline (source TB-303) : <b>Enr. : audio</b> enregistre le son, <b>Enr. : motif</b> crée des blocs 303.</li>
         <li><b>Pas</b> : longueur du motif, de 1 à 64 pas.</li>
         <li><b>Vers la timeline</b> : le motif et le son deviennent un <b>bloc 303</b> (4 mesures à la tête de lecture). <b>Double-cliquez</b> sur le bloc pour le modifier ici (grille, longueur, potentiomètres, presets modifient le bloc ; <b>Valider les modifications</b> les garde, en une seule étape pour Annuler ; <b>Annuler</b> remet le bloc comme avant). Le menu d'automation de sa piste a un groupe <b>TB-303</b> (coupure, résonance, enveloppe, déclin, drive). Le menu d'un bloc de notes propose <b>Changer en bloc 303</b> (grille à la double croche, une note par pas, chevauchement = glissé, note forte = accent) ; celui d'un bloc 303 : <b>Changer en bloc de notes</b>, <b>Exporter en fichier MIDI</b>.</li>
+        <li><b>☆ Dans la bibliothèque</b> : enregistre le motif affiché (ou le bloc en cours de modification) dans la bibliothèque de sons, avec son son, comme <b>motif</b> (filtre <b>Motifs</b>) : vous le retrouvez dans tous vos projets, un clic l'écoute, glissez-le sur une piste ou une case du lanceur.</li>
       </ul>`,
     osc: `
       <p>Un synthé façon analogique pour fabriquer vos propres sons, joué au clavier de l'APC.</p>
@@ -482,6 +489,7 @@ export const HELP = {
       <p>Éditez les notes d'un bloc de notes de la timeline : hauteur, début, durée et vélocité.</p>
       <ul>
         <li><b>Ouvrir un bloc</b> : double-clic sur un bloc de notes de la timeline (quand cette fenêtre est ouverte, un clic suffit), ou <b>+ Nouveau bloc</b> (1 mesure à la tête de lecture, sur la piste armée). Un enregistrement du synthé devient un seul bloc de notes.</li>
+        <li><b>☆ Dans la bibliothèque</b> : enregistre le bloc, avec son instrument, comme <b>motif</b> de la bibliothèque de sons (aussi dans le menu de tout bloc de notes : <b>Dans la bibliothèque…</b>).</li>
         <li><b>Notes</b> : clic dans le vide pour poser une note (glisser pour sa durée), glisser une note pour la déplacer (<b>Alt</b> = copie), glisser son bord droit pour sa durée, <b>clic droit</b> (ou glisser en clic droit) pour effacer. <b>Maj + glisser</b> sélectionne un groupe, Maj + clic ajoute une note à la sélection.</li>
         <li><b>Transposer</b> (−12, −1, +1, +12) : les notes sélectionnées, ou toutes les notes du bloc si rien n'est sélectionné.</li>
         <li><b>Touches</b> : Suppr, Ctrl+A / C / X / V (collage au curseur vert, placé d'un clic sur la règle), Ctrl+D (duplique à la suite), ↑ / ↓ transposent (Maj = octave), ← / → déplacent d'une case (Maj = une mesure), Q quantifie, Espace = écouter, Ctrl+Z = annuler.</li>

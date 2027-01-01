@@ -1,5 +1,6 @@
 // Timeline : sélection multiple, glisser, lasso, copier / coller, raccourcis.
 import { t } from '../i18n.js';
+import { placeMotif } from './motifs-ui.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { splitAtPlayhead } from './clip-menu.js';
 import { $, state, timeline, wm } from './core.js';
@@ -131,7 +132,8 @@ export function tlLaneDown(e) {
     if (tlPicked.size && !libSelected) { tlSelect(null, null); renderTl(); return; }
     if (!libSelected) { toast(t('tl.noItem'), 3000); return; }
     const target = tlTarget(ev);
-    if (target) (libSelected.kind === 'fx' ? tlPlaceFx : tlPlaceItem)(libSelected, target.track, target.beat);
+    if (target && libSelected.motif) placeMotif(libSelected.motifId, target.track, target.beat);
+    else if (target) (libSelected.kind === 'fx' ? tlPlaceFx : tlPlaceItem)(libSelected, target.track, target.beat);
   };
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);

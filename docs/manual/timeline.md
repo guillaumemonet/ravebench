@@ -33,6 +33,18 @@ The main screen: the **sound library** on the left, the **timeline** on the righ
   - **■ Stop rec** (or REC again) ends the recording.
 - **Play**: ▶ (or PLAY on the APC, or the **space bar** anywhere except in a text field or a drop-down list) plays from the playhead, and the same button stops; the view follows the playhead. Loops recorded at another tempo follow the global tempo. The timeline has its own channel in the mixer.
 
+### Patterns in the library
+
+A good pattern can be kept in the library, **with the instrument that plays it**, and found again in every project: a TR-909 or TR-808 beat with its kit, a TB-303 line with its sound, a step sequencer grid with its sounds, notes (piano roll, generator, breizh) with their synth or sample instrument.
+
+- **Save**: **☆ To the library** in the TR-909, TR-808, TB-303, step sequencer and piano roll windows (the pattern shown, or the block being edited), or right-click a note block › **To the library…**. A small box asks for the name, the **family** and the **type**, already filled in from the instrument (TR-909 and sequencer: Drums › Beats; TB-303: Leads › Acid; notes: from their sound).
+- **Find**: the pattern is filed in the tree with the other sounds. The **Patterns** filter (next to All, One-shots, Loops) shows only them; they have a grid-like dot.
+- **Listen**: a click plays it through its instrument, at the project tempo, without opening anything; a second click stops it.
+- **Place**: drag it onto a track (a block, editable like the others: double-click) or onto a launcher slot; or right-click › **Timeline, at the playhead** or **Launcher**. The placed block is a copy: changing it does not change the pattern in the library.
+- **Its pads**: a sequencer grid or a sample instrument plays pads. The pattern keeps their sounds and settings: in another project, it finds these sounds on your pads, or puts them back on free pads (a message tells you).
+- **Rename and file…** and **Remove from the library**: right-click the pattern.
+- Your patterns are kept in the browser with your presets and sounds (opening another project does not erase them), and a saved project carries them.
+
 ### Automation
 
 [![Timeline of demo 3 with two automation lanes: the bass volume and the strings low-pass](../screenshots/automation-en.png)](../screenshots/automation-en.png)

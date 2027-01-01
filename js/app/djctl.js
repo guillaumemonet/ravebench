@@ -98,7 +98,7 @@ function browse(ticks) {
 
 function loadSelected(id) {
   if (musicReady()) loadMusic(id);
-  else if (libSelected && libSelected.kind !== 'fx') loadDeck(id, libSelected);
+  else if (libSelected && libSelected.kind !== 'fx' && !libSelected.motif) loadDeck(id, libSelected);
   else toast(t('deck.pickFirst'), 3000);
 }
 

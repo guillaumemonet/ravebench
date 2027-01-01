@@ -153,7 +153,7 @@ export function renderRollBar() {
   const f = rollFind();
   const clip = f?.clip;
   $('#roll-empty').hidden = !!clip;
-  for (const id of ['#roll-play', '#roll-preset', '#roll-shorter', '#roll-longer', '#roll-quant', '#roll-merge', '#roll-name']) $(id).disabled = !clip;
+  for (const id of ['#roll-play', '#roll-lib', '#roll-preset', '#roll-shorter', '#roll-longer', '#roll-quant', '#roll-merge', '#roll-name']) $(id).disabled = !clip;
   for (const b of document.querySelectorAll('.roll-transpose button')) b.disabled = !clip;
   $('#roll-play').textContent = rollPlay ? t('tr.stop') : t('roll.listen');
   $('#roll-play').dataset.icon = rollPlay ? 'stop' : 'play';

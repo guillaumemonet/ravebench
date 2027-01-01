@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-r8EV3udQXug/cnEAa84y+ZiWeeUQdVE6tMaoul/XkJQ=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-EmVNion9a7/kNPFR8YlYMwn+ayoRvK0JbJFLhV9LGBc=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Guillaume Monet">
   <title>Ravebench</title>
@@ -56,7 +56,7 @@
       </div>
       <div id="lib-cats" class="lib-cats"></div>
       <div id="lib-types" class="lib-types"></div>
-      <div id="lib-kind" class="lib-kind"><button data-kind="all" data-i18n="lib.all"></button><button data-kind="hit" data-i18n="lib.kind.hit"></button><button data-kind="loop" data-i18n="lib.kind.loop"></button></div>
+      <div id="lib-kind" class="lib-kind"><button data-kind="all" data-i18n="lib.all"></button><button data-kind="hit" data-i18n="lib.kind.hit"></button><button data-kind="loop" data-i18n="lib.kind.loop"></button><button data-kind="motif" data-i18n="lib.kind.motif" data-i18n-title="lib.kind.motif.title"></button></div>
       <div id="lib-list" class="lib-list"></div>
       <p class="hint" data-i18n="lib.hint"></p>
     </aside>
@@ -149,6 +149,7 @@
         <button id="tr-apc" class="tr-apc" data-icon="grid" data-i18n="tr.apcMode" data-i18n-title="tr.apcMode.title"></button>
         <button id="tr-random" data-icon="dice" data-i18n="acid.random" data-i18n-title="tr.random.title"></button>
         <button id="tr-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="drum.toTl.title"></button>
+        <button id="tr-to-lib" data-icon="star" data-i18n="motif.save" data-i18n-title="motif.save.title"></button>
         <button id="tr-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="tr-recmode" data-i18n-title="drum.recMode.title"></button>
         <span class="hint" data-i18n="tr.hint"></span>
@@ -171,6 +172,7 @@
         <button id="tr8-apc" class="tr-apc" data-icon="grid" data-i18n="tr8.apcMode" data-i18n-title="tr8.apcMode.title"></button>
         <button id="tr8-random" data-icon="dice" data-i18n="acid.random" data-i18n-title="tr8.random.title"></button>
         <button id="tr8-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="drum.toTl.title"></button>
+        <button id="tr8-to-lib" data-icon="star" data-i18n="motif.save" data-i18n-title="motif.save.title"></button>
         <button id="tr8-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="tr8-recmode" data-i18n-title="drum.recMode.title"></button>
         <span class="hint" data-i18n="tr.hint"></span>
@@ -201,6 +203,7 @@
         <span class="spacer"></span>
         <label class="seq-times" data-i18n-title="seq.times.title"><span data-i18n="seq.times"></span><select id="seq-times"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
         <button id="seq-to-tl" data-icon="roll" data-i18n="seq.toTl" data-i18n-title="seq.toTl.title"></button>
+        <button id="seq-to-lib" data-icon="star" data-i18n="motif.save" data-i18n-title="motif.save.title"></button>
         <button id="seq-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
       </div>
       <div id="seq-block" class="acid-block" hidden>
@@ -251,6 +254,7 @@
         <button id="acid-clear" data-icon="trash" data-i18n="acid.clear" data-i18n-title="acid.clear.title"></button>
         <label class="acid-len-wrap" data-i18n-title="acid.len.title"><span data-i18n="acid.len"></span> <input id="acid-len" type="number" min="1" max="64" step="1" value="16"></label>
         <button id="acid-to-tl" data-icon="roll" data-i18n="acid.toTl" data-i18n-title="acid.toTl.title"></button>
+        <button id="acid-to-lib" data-icon="star" data-i18n="motif.save" data-i18n-title="motif.save.title"></button>
         <button id="acid-cancel" data-icon="undo" data-i18n="block.cancel" data-i18n-title="block.cancel.title" hidden></button>
         <button id="acid-recmode" data-i18n-title="acid.recMode.title"></button>
       </div>
@@ -558,6 +562,7 @@
         <h2 data-i18n="roll.title"></h2>
         <button id="roll-play" data-icon="play"></button>
         <button id="roll-new" data-icon="plus" data-i18n="roll.new" data-i18n-title="roll.new.title"></button>
+        <button id="roll-lib" data-icon="star" data-i18n="motif.save" data-i18n-title="motif.save.rollTitle"></button>
         <select id="roll-preset" data-i18n-title="roll.preset.title"></select>
         <span class="tl-bars" data-i18n-title="roll.len.title"><button id="roll-shorter">−</button><span id="roll-len"></span><button id="roll-longer">+</button></span>
         <label class="roll-field"><span data-i18n="roll.grid"></span><select id="roll-grid"></select></label>
@@ -742,6 +747,8 @@
       "./js/melody.js": "./js/melody.js?v=169",
       "./js/midi.js": "./js/midi.js?v=169",
       "./js/midi-ports.js": "./js/midi-ports.js?v=169",
+      "./js/motifs.js": "./js/motifs.js?v=169",
+      "./js/app/motifs-ui.js": "./js/app/motifs-ui.js?v=169",
       "./js/midiout.js": "./js/midiout.js?v=169",
       "./js/midiclock.js": "./js/midiclock.js?v=169",
       "./js/smf.js": "./js/smf.js?v=169",

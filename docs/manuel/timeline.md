@@ -33,6 +33,18 @@ L'écran principal : la **bibliothèque de sons** à gauche, la **timeline** à 
   - **■ Arrêter rec** (ou REC à nouveau) termine l'enregistrement.
 - **Lire** : ▶ (ou PLAY sur l'APC, ou la **barre d'espace** partout sauf dans un champ de saisie ou une liste déroulante) joue depuis la tête de lecture, et le même bouton arrête ; la vue suit la tête de lecture. Les boucles faites à un autre tempo suivent le tempo global. La timeline a sa propre voie dans la table de mixage.
 
+### Motifs dans la bibliothèque
+
+Un motif réussi se garde dans la bibliothèque, **avec l'instrument qui le joue**, et se retrouve dans tous vos projets : un beat de TR-909 ou de TR-808 avec son kit, une ligne de TB-303 avec son son, une grille du séquenceur pas à pas avec ses sons, des notes (piano roll, générateur, breizh) avec leur synthé ou leur instrument échantillon.
+
+- **Enregistrer** : **☆ Dans la bibliothèque** dans les fenêtres TR-909, TR-808, TB-303, séquenceur pas à pas et piano roll (le motif affiché, ou le bloc en cours de modification), ou clic droit sur un bloc de notes › **Dans la bibliothèque…**. Une petite boîte demande le nom, la **famille** et le **type**, déjà remplis d'après l'instrument (TR-909 et séquenceur : Drums › Beats ; TB-303 : Leads › Acid ; notes : selon leur son).
+- **Retrouver** : le motif est rangé dans l'arbre avec les autres sons. Le filtre **Motifs** (à côté de Tout, Coups, Boucles) ne montre qu'eux ; ils se reconnaissent à leur pastille quadrillée.
+- **Écouter** : un clic le joue par son instrument, au tempo du projet, sans rien ouvrir ; un second clic l'arrête.
+- **Poser** : glissez-le sur une piste (un bloc, modifiable comme les autres : double-clic) ou sur une case du lanceur ; ou clic droit › **Timeline, à la tête de lecture** ou **Lanceur**. Le bloc posé est une copie : le modifier ne change pas le motif de la bibliothèque.
+- **Ses pads** : une grille du séquenceur ou un instrument échantillon jouent des pads. Le motif retient leurs sons et leurs réglages : dans un autre projet, il retrouve ces sons sur vos pads, ou les remet sur des pads libres (un message le signale).
+- **Renommer et ranger…** et **Retirer de la bibliothèque** : clic droit sur le motif.
+- Vos motifs sont gardés dans le navigateur avec vos presets et vos sons (ouvrir un autre projet ne les efface pas), et un projet enregistré les emporte.
+
 ### Automation
 
 [![Timeline de la démo 3 avec deux lignes d'automation : le volume de la basse et le passe-bas des cordes](../screenshots/automation-fr.png)](../screenshots/automation-fr.png)
