@@ -1,5 +1,6 @@
 // Fenêtres des boîtes à rythmes (TR-909, TR-808) et grille de l'APC en mode boîte à rythmes. Les deux fenêtres sont
-// construites par le même code : `id` = 'tr' (909) ou 'tr8' (808), les éléments de la page sont `#<id>-…`.
+// construites par le même code : `id` = 'tr' (909) ou 'tr8' (808), les éléments de la page sont `#<id>-…`. Elles
+// montrent les 8 motifs de la machine, ou un bloc TR de la timeline ouvert dedans (js/app/drum-blocks.js).
 import { t } from '../i18n.js';
 import { drumGroove } from '../patterngen.js';
 import { PATTERNS } from '../drummachine.js';
@@ -7,16 +8,17 @@ import { TR8_DEF } from '../tr808.js';
 import { TR_DEF } from '../tr909.js';
 import { setPage } from './actions.js';
 import { renderLeds } from './controller.js';
-import { $, apc, drum, drum808, state } from './core.js';
+import { $, apc, drum, drum808, drumSt, state } from './core.js';
 import { renderKnobs } from './knobs.js';
 import { toast } from './misc.js';
 import { save } from './save.js';
 import { renderScenes, setSceneMode } from './scenes.js';
+import { buildDrumBlockUi, renderDrumBlockUi, setDrumRender } from './drum-blocks.js';
 
 export const DRUM_IDS = ['tr', 'tr8'];
 export const DRUM_DEFS = { tr: TR_DEF, tr8: TR8_DEF };
 export const drumOf = id => (id === 'tr8' ? drum808 : drum);
-export const drumPattern = id => state[id].patterns[state[id].pattern];
+export const drumPattern = id => { const st = drumSt(id); return st.patterns[st.pattern]; };
 
 export let trMode = false;          // grille de l'APC transformée en boîte à rythmes
 export let trTarget = 'tr';         // celle que la grille pilote : la dernière dont on a utilisé la fenêtre
@@ -53,7 +55,7 @@ export function toggleTrMode(on = !trMode, id = trTarget) {
 }
 
 export function selectDrumInstr(id, inst) {
-  state[id].sel = inst;
+  drumSt(id).sel = inst;
   renderTr();
   if (state.page === id) renderKnobs();
   renderLeds();
@@ -73,7 +75,7 @@ export function cycleDrumStep(id, inst, step) {
 export const drumInstruments = id => DRUM_DEFS[id].instruments;
 export const drumApcKeys = id => { const n = drumInstruments(id).length; return { accent: 16 + n, clear: 17 + n, mute: 18 + n }; };
 export function trPad(i) {
-  const id = trTarget, st = state[id], sel = st.sel;
+  const id = trTarget, st = drumSt(id), sel = st.sel;
   const row = drumPattern(id)[sel];
   const keys = drumApcKeys(id), list = drumInstruments(id);
   if (i < 16) {
@@ -106,7 +108,7 @@ export function onDrumStep(id, step) {
 
 export function renderTrLeds() {
   const GREEN = 21, RED = 5, YELLOW = 13;
-  const id = trTarget, st = state[id], sel = st.sel, m = drumOf(id);
+  const id = trTarget, st = drumSt(id), sel = st.sel, m = drumOf(id);
   const pat = drumPattern(id), list = drumInstruments(id), keys = drumApcKeys(id);
   for (let i = 0; i < 16; i++) {
     const v = pat[sel][i];
@@ -122,7 +124,7 @@ export function renderTrLeds() {
   apc.setPad(keys.clear, RED, 'dim');
   apc.setPad(keys.mute, RED, st.mutes[sel] ? 'on' : 'dim');
   for (let k = 0; k < PATTERNS; k++) {
-    const used = list.some(({ id: inst }) => st.patterns[k][inst].some(Boolean));
+    const used = list.some(({ id: inst }) => st.patterns[k]?.[inst].some(Boolean));
     if (k === st.pattern) apc.setPad(32 + k, RED, 'on');
     else if (k === m.queued) apc.setPad(32 + k, YELLOW, 'blink');
     else apc.setPad(32 + k, GREEN, used ? 'dim' : 'off');
@@ -156,13 +158,15 @@ export function buildDrum(id) {
   $(`#${id}-apc`).addEventListener('click', () => toggleTrMode(!(trMode && trTarget === id), id));
   // Aléatoire : un groove du genre dans le pattern affiché (js/patterngen.js).
   $(`#${id}-random`).addEventListener('click', () => {
-    const st = state[id];
+    const st = drumSt(id);
     st.patterns[st.pattern] = { ...DRUM_DEFS[id].emptyPattern(), ...drumGroove(id, drumInstruments(id).map(i => i.id)) };
     renderTr();
     renderLeds();
     save();
   });
-  $(`#${id}-accent`).addEventListener('input', e => { state[id].globals.accent = e.target.value / 100; save(); });
+  $(`#${id}-accent`).addEventListener('input', e => { drumSt(id).globals.accent = e.target.value / 100; renderDrum(id); save(); });
+  buildDrumBlockUi(id);
+  setDrumRender(renderTr);
   buildPatternButtons($(`#${id}-patterns`), k => drumOf(id).selectPattern(k));
   const grid = $(`#${id}-grid`);
   drumInstruments(id).forEach(({ id: inst }, r) => {
@@ -185,7 +189,7 @@ export function buildDrum(id) {
 }
 
 export function renderDrum(id) {
-  const st = state[id], m = drumOf(id);
+  const st = drumSt(id), m = drumOf(id);
   if (!m || !drumCells[id].length) return;
   const play = $(`#${id}-play`);
   play.textContent = m.running ? t('tr.stop') : t('tr.play');
@@ -194,8 +198,9 @@ export function renderDrum(id) {
   $(`#${id}-apc`).classList.toggle('active', trMode && trTarget === id);
   $(`#${id}-accent`).value = Math.round(st.globals.accent * 100);
   const list = drumInstruments(id);
-  renderPatternButtons($(`#${id}-patterns`), st.pattern, m.queued, k => list.some(({ id: inst }) => st.patterns[k][inst].some(Boolean)));
+  renderPatternButtons($(`#${id}-patterns`), st.pattern, m.queued, k => list.some(({ id: inst }) => st.patterns[k]?.[inst].some(Boolean)));
   const pat = drumPattern(id);
+  renderDrumBlockUi(id);
   const names = $(`#${id}-grid`).querySelectorAll('.tr-name');
   list.forEach(({ id: inst }, r) => {
     names[r].classList.toggle('selected', inst === st.sel);

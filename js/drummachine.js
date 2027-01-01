@@ -2,6 +2,7 @@
 // moteur (même tempo et même mesure que les boucles des pads), patterns changés à la mesure suivante, shuffle ;
 // briques de synthèse analogique, distorsion par instrument, kits de son et potentiomètres.
 import { t } from './i18n.js';
+import { rng } from './rng.js';
 
 export const SHAPES = ['soft', 'hard', 'tube', 'fold', 'crush'];
 export const shapeIndex = pos => Math.round(pos * (SHAPES.length - 1));
@@ -121,6 +122,7 @@ export class StepClock {
         this.onPattern();
       }
       const time = this.timeOf(this.idx), step = this.pos;
+      this.onPlayed?.(step, time, this.st.pattern);   // (enregistrement en motifs sur la timeline)
       this.playStep(step, time);
       for (const listen of this.listeners) listen(mod(this.idx, 16), time, this.stepDur());
       const delay = Math.max(0, (time - now) * 1000);
@@ -133,21 +135,29 @@ export class StepClock {
   playStep() {}
 }
 
+// Deux secondes de bruit blanc (tirages de `rand`).
+export function noiseBuffer(ctx, rand) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
+  return b;
+}
+export const seededNoise = ctx => noiseBuffer(ctx, rng(0x5eed909));
+
 /**
  * Boîte à rythmes : instruments synthétisés en direct, chacun avec sa distorsion (Drive, Shape), et groupés vers les voies
  * de la table de mixage. Les sous-classes donnent `voice(id, time, out, level)` (le son de chaque instrument).
  */
 export class DrumMachine extends StepClock {
-  constructor(engine, getState, instruments, groups = {}) {
+  // noise : bruit partagé, tiré d'une graine (blocs TR de la timeline : le même son à chaque lecture et dans chaque rendu).
+  constructor(engine, getState, instruments, groups = {}, noise = null) {
     super(engine, getState);
     this.instruments = instruments;
     this.groups = groups;      // instrument -> groupe de la table de mixage ('all' par défaut)
     this.volume = 1;
     this.buses = {};           // groupe -> gain de volume, relié à la voie du mixeur (ou au master)
     this.dests = {};
-    this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = noise ?? noiseBuffer(this.ctx, Math.random);
+    this.noiseAt = null;       // départ dans le bruit du prochain coup (blocs TR : tiré du bloc et du pas), sinon au hasard
     this.openHat = null;
     this.onKick = () => {};    // (instant) : grosse caisse jouée, pour le sidechain
   }
@@ -183,7 +193,7 @@ export class DrumMachine extends StepClock {
   noiseSrc(time, dur) {
     const s = this.ctx.createBufferSource();
     s.buffer = this.noise;
-    s.start(time, Math.random() * 1.5);
+    s.start(time, this.noiseAt ?? Math.random() * 1.5);
     s.stop(time + dur);
     return s;
   }
@@ -264,7 +274,8 @@ export function drumMachineDef({ prefix, instruments, paramDefaults, globalDefau
     const patterns = Array.from({ length: PATTERNS }, emptyPattern);
     const set = (pat, id, steps, v = 1) => steps.forEach(s => { patterns[pat][id][s] = v; });
     init(set, [...Array(16).keys()]);
-    return { params: kitParams(kits.find(k => k.id === kitDefault)?.v), globals: { ...globalDefaults }, patterns, pattern: 0, sel: instruments[0].id, mutes: {}, kit: kitDefault, userKits: [] };
+    // recMode : enregistrement sur la timeline, 'audio' (une prise) ou 'motif' (des blocs TR).
+    return { params: kitParams(kits.find(k => k.id === kitDefault)?.v), globals: { ...globalDefaults }, patterns, pattern: 0, sel: instruments[0].id, mutes: {}, kit: kitDefault, userKits: [], recMode: 'audio' };
   }
 
   // Fusionne un état sauvegardé avec les valeurs par défaut (instruments ou champs ajoutés plus tard).
@@ -279,6 +290,7 @@ export function drumMachineDef({ prefix, instruments, paramDefaults, globalDefau
     base.pattern = Number.isInteger(saved.pattern) && saved.pattern >= 0 && saved.pattern < PATTERNS ? saved.pattern : 0;
     base.sel = instruments.some(i => i.id === saved.sel) ? saved.sel : instruments[0].id;
     base.mutes = saved.mutes ?? {};
+    if (saved.recMode === 'motif') base.recMode = 'motif';
     base.kit = typeof saved.kit === 'string' || saved.kit === null ? saved.kit : saved.params ? null : kitDefault;
     if (Array.isArray(saved.userKits)) {
       base.userKits = saved.userKits.filter(u => typeof u?.id === 'string' && u.id.startsWith('u:') && typeof u.name === 'string' && u.params)

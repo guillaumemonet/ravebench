@@ -130,6 +130,7 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   Object.assign(tl, {
     getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
     getAcidOut: () => { if (!acidIn) { acidIn = sc.acid; acidIn.connect(m.input('acid')); } return acidIn; },   // blocs 303 : voie TB-303
+    getDrumOut: id => m.input(id === 'tr8' ? 'tr8' : 'tr'),   // blocs TR : voie TR-909 / TR-808
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
     onKick: (time, ti) => { sc.kick(time); if (solo && ti === onlyTrack) opts.kicks?.push(T.constant ? (time - EXPORT_LEAD) / bd : tl.cycle.beatAt(time) - from); },
   });

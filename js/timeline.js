@@ -14,6 +14,11 @@ import { SampleSynth, sampleVoice } from './sampler.js';
 import { DUCK_BUS, FX_AUTO, buildInsert, cleanInsert, insAutoValue } from './mixer.js';
 import { hashSeed } from './rng.js';
 import { ACID_AUTO, ACID_PARAMS, ACID_STEP, acidValue, cleanAcidBlock, playAcidPhrase } from './acid.js';
+import { DRUM_STEP, cleanDrumBlock } from './drumblock.js';
+import { seededNoise } from './drummachine.js';
+import { TR808 } from './tr808.js';
+import { TR909 } from './tr909.js';
+import { rng } from './rng.js';
 import { cleanTempo, tempoMap } from './tempo-map.js';
 
 export const TL_TRACKS = 16;        // pistes au départ
@@ -163,9 +168,8 @@ export function defaultTlState() {
 
 // Bloc 303 : son motif et son son vérifiés (un motif illisible : le bloc reste un bloc de notes, ses notes jouées par le synthé).
 function cleanAcidClip(c) {
-  if (!c?.acid) return c;
-  const a = cleanAcidBlock(c.acid);
-  if (a) c.acid = a; else delete c.acid;
+  if (c?.acid) { const a = cleanAcidBlock(c.acid); if (a) c.acid = a; else delete c.acid; }
+  if (c?.drum) { const d = cleanDrumBlock(c.drum); if (d) c.drum = d; else delete c.drum; }   // (bloc TR : de même)
   return c;
 }
 
@@ -232,6 +236,8 @@ export class Timeline {
     this.synths = new Set();    // synthés qui ont reçu des notes (coupés net à l'arrêt)
     this.phrases = new Set();   // phrases des blocs 303 en cours (coupées à l'arrêt)
     this.getAcidOut = () => null;   // entrée de la voie TB-303 (blocs 303) : fournie par l'application
+    this.getDrumOut = () => null;   // ('tr' | 'tr8') -> entrée de la voie TR-909 / TR-808 (blocs TR) : fournie par l'application
+    this.drumMachines = new Map();  // bloc TR + piste -> sa machine (créée à sa première lecture)
     this.keyPrefix = 'tl:';     // préfixe des voix de synthé (une écoute de bloc a le sien : elle ne coupe pas le morceau)
     this.padHits = new Set();   // voix de pads programmées (toutes coupées à l'arrêt)
     this.chains = new Map();    // piste -> Map(destination -> TrackChain) : effets de piste
@@ -366,6 +372,7 @@ export class Timeline {
       for (const clip of track.clips) {
         // Bloc 303 : joué par la chaîne de la 303 (ses notes partent vers l'instrument externe d'une piste reliée en MIDI).
         if (clip.type === 'note' && clip.acid && !track.midi) { this.scheduleAcid(clip, ti, track, beat, len, cyc, jobs); continue; }
+        if (clip.type === 'note' && clip.drum && !track.midi) { this.scheduleDrum(clip, ti, beat, len, cyc, jobs, live); continue; }   // bloc TR
         if (clip.type === 'note') {
           if (track.midi && (!ext || !live)) continue;
           // Chaque note du bloc (motif répété) ; une note déjà commencée (lecture partie du milieu d'un bourdon,
@@ -509,11 +516,67 @@ export class Timeline {
     flush();
   }
 
+  // Machine d'un bloc TR sur la piste `ti` : la même que la fenêtre (TR909 / TR808), qui lit le kit et le motif du bloc ;
+  // tous ses instruments vers la tranche de la piste, puis la voie TR-909 / TR-808. Bruit tiré de l'id du bloc.
+  drumMachine(clip, ti) {
+    const key = `${clip.id}:${ti}`, d = clip.drum;
+    const dest = this.getDrumOut(d.machine);
+    if (!dest) return null;
+    let m = this.drumMachines.get(key);
+    if (m && m.kind === d.machine) {
+      const out = this.trackIn(ti, dest);   // (tranche de la piste refaite : effets, bus)
+      if (m.out !== out) { m.buses.all.disconnect(); m.buses.all.connect(out); m.out = out; }
+      return m;
+    }
+    const view = { get params() { return clip.drum.params; }, get globals() { return clip.drum.globals; }, get mutes() { return clip.drum.mutes; } };
+    this.drumNoise ??= seededNoise(this.ctx);   // (un seul bruit pour tous les blocs ; chaque coup y part d'un endroit tiré du bloc et du pas)
+    m = new (d.machine === 'tr8' ? TR808 : TR909)(this.engine, () => view, this.drumNoise);
+    m.kind = d.machine;
+    const bus = m.gain(m.volume);
+    m.out = this.trackIn(ti, dest);
+    bus.connect(m.out);
+    m.buses = { all: bus };
+    m.bus = () => bus;
+    m.vol = null;
+    this.drumMachines.set(key, m);
+    return m;
+  }
+
+  // Bloc TR : un départ par pas (le motif et le kit sont lus à ce moment : une case changée pendant la lecture s'entend
+  // au passage suivant). Shuffle du bloc sur les pas impairs, comme la machine ; la grosse caisse pompe le sidechain.
+  scheduleDrum(clip, ti, beat, len, cyc, jobs, live) {
+    const end = Math.min(clip.start + clip.len, len, this.cycle.until);
+    let k = Math.max(0, Math.ceil((beat - clip.start) / DRUM_STEP - 1e-6));
+    for (; clip.start + k * DRUM_STEP < end - 1e-6; k++) {
+      const b = clip.start + k * DRUM_STEP, step = k % 16;
+      const d = clip.drum, swing = step % 2 ? d.globals.shuffle * 0.5 * cyc.dur(b, DRUM_STEP) : 0;
+      const time = cyc.at(b) + swing, at = k;
+      if (live && d.pattern.bd?.[step] && !d.mutes.bd) this.onKick(time, ti);
+      jobs.push({ time, run: () => {
+        const m = this.drumMachine(clip, ti), dd = clip.drum;
+        if (!m || !dd) return;
+        if (m.vol !== dd.globals.volume) { m.setVolume(dd.globals.volume); m.vol = dd.globals.volume; }
+        m.onKick = () => {};   // (le sidechain est déjà programmé avec le bloc)
+        const accent = dd.globals.accent;
+        for (const { id } of m.instruments) {
+          const v = dd.pattern[id]?.[step];
+          if (!v || dd.mutes[id]) continue;
+          m.noiseAt = rng(hashSeed(clip.id, at, id))() * 1.5;
+          m.trigger(id, time, v === 2 ? 1 : 1 - accent * 0.45);
+        }
+      } });
+    }
+  }
+
   // Piste gelée : ses blocs ne jouent plus, mais leurs kicks pompent toujours le sidechain (mêmes instants qu'en direct).
   ghostKicks(track, ti, time, beat, len, until) {
     const at = this.cycleOf(time, beat).at;
     for (const clip of track.clips) {
-      if (clip.type === 'note') {
+      if (clip.type === 'note' && clip.drum) {   // bloc TR : sa grosse caisse
+        for (let b = clip.start, k = 0; b < Math.min(clip.start + clip.len, len) - 1e-6; b += DRUM_STEP, k++) {
+          if (b >= beat - 1e-6 && clip.drum.pattern.bd?.[k % 16] && !clip.drum.mutes.bd) this.onKick(at(b), ti);
+        }
+      } else if (clip.type === 'note') {
         if (!clip.kick) continue;
         for (const n of clipEvents(clip)) { const at0 = clip.start + n.t; if (at0 >= beat - 1e-6 && at0 < len) this.onKick(at(at0), ti); }
       } else if (clip.type === 'pad') {
@@ -1021,6 +1084,8 @@ export class Timeline {
     this.synths.clear();
     for (const p of this.phrases) safe(() => p.stop(this.ctx.currentTime));
     this.phrases.clear();
+    for (const m of this.drumMachines.values()) safe(() => { const g = m.buses.all; g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.01); setTimeout(() => g.disconnect(), 150); });   // blocs TR : coupés net
+    this.drumMachines.clear();
     for (const { key, v } of this.padHits) {
       safe(() => {
         this.engine.stopVoice(v);

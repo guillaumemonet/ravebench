@@ -33,7 +33,7 @@ Ravebench s'organise autour d'une **timeline** : on glisse des sons d'une biblio
   - cinq banques d'échantillons **libres de droits (CC0)**.
 - **Plugins** dans des fenêtres déplaçables et aimantées :
   - **Sampler 40 pads** avec 25 banques (les sons d'une banque se chargent quand vous l'affichez : démarrage rapide), des LEDs synchronisées avec l'écran, et le glisser-déposer de vos propres sons ;
-  - **Émulation TR-909** : les 11 instruments synthétisés en direct, **distorsion par instrument (drive + 5 formes)**, séquenceur 16 pas et 8 patterns ;
+  - **Émulation TR-909** : les 11 instruments synthétisés en direct, **distorsion par instrument (drive + 5 formes)**, séquenceur 16 pas et 8 patterns ; les motifs de la TR-909 et de la TR-808 vont sur la timeline en blocs de batterie qu'on rouvre dans leur fenêtre, et les blocs de notes ou fichiers MIDI se changent en motifs de batterie (carte General MIDI) ;
   - **Émulation TR-808** : ses 13 instruments (grosse caisse à longue tenue, cloche, claves, maracas…), avec le même séquenceur, les mêmes kits et la même distorsion que la 909 ;
   - **Séquenceur pas à pas** : n'importe quel son de pad sur 16 à 64 pas, 8 patterns, posé sur la timeline en blocs de pads ou enregistré en jouant ;
   - **Découpeur de breaks** : un break coupé sur ses coups (ou en parts égales), un pad par tranche et le motif d'origine dans le séquenceur pas à pas, pour le jouer à n'importe quel tempo sans changer de hauteur ;

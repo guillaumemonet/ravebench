@@ -24,7 +24,7 @@ import { buildAcid } from './app/acid-ui.js';
 import { onPadState, setPage } from './app/actions.js';
 import { bindController, renderLeds, setStatus } from './app/controller.js';
 import {
-  $, acid, acidSt, apc, decks, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
+  $, acid, acidSt, apc, decks, drumSt, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
   viz, wm
 } from './app/core.js';
 import { buildCurve } from './app/curve-ui.js';
@@ -170,11 +170,11 @@ async function start() {
   engine.setVoice(presetById(state.preset).voice);
   engine.onPadState = onPadState;
   provide({ recorder: new Recorder(engine.ctx, engine.output) });
-  provide({ drum: new TR909(engine, () => state.tr) });
+  provide({ drum: new TR909(engine, () => drumSt('tr')) });   // (ses motifs, ou le bloc TR ouvert dans sa fenêtre)
   drum.setVolume(state.tr.globals.volume);
   drum.onStep = step => onDrumStep('tr', step);
   drum.onPattern = () => { renderTr(); renderLeds(); save(); };
-  provide({ drum808: new TR808(engine, () => state.tr8) });
+  provide({ drum808: new TR808(engine, () => drumSt('tr8')) });
   drum808.setVolume(state.tr8.globals.volume);
   drum808.onStep = step => onDrumStep('tr8', step);
   drum808.onPattern = () => { renderTr(); renderLeds(); save(); };
@@ -233,6 +233,7 @@ async function start() {
   timeline.isDucked = clip => isDuckedSound(clip.sampleId, clip.cat) && !clip.kickBeats;
   timeline.isKickPad = pad => padCat(pad) === 'kick' && !soundKicks(pad.sampleId);
   timeline.kicksOf = clipKicks;
+  timeline.getDrumOut = id => mixer.input(id === 'tr8' ? 'tr8' : 'tr');   // blocs TR : voie TR-909 / TR-808 (comme les machines)
   timeline.getAcidOut = () => sidechain.acid;   // blocs 303 : voie TB-303 (après le volume de la 303 de la fenêtre)
   timeline.onKick = time => sidechain.kick(time);
   timeline.onHalt = () => sidechain.clear();

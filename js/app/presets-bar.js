@@ -7,7 +7,7 @@ import { OSC_CATS, OSC_PRESETS, OSC_PRESET_CAT } from '../osc.js';
 import { PAGES, toValue } from '../params.js';
 import { FAMILIES, PRESETS } from '../presets.js';
 import { renderAcid, renderAcidKnobs } from './acid-ui.js';
-import { $, acid, acidSt, engine, state } from './core.js';
+import { $, acid, acidSt, drumSt, engine, state } from './core.js';
 import { kickChanged, renderKick } from './kick-ui.js';
 import { renderKnobs } from './knobs.js';
 import { toast } from './misc.js';
@@ -133,7 +133,7 @@ export function presetBar(wrap, cfg) {
 // Kits de son des boîtes à rythmes (TR-909 : 'tr', TR-808 : 'tr8').
 export const drumPresets = {};
 export function buildDrumPresets(id) {
-  const def = DRUM_DEFS[id], st = () => state[id];
+  const def = DRUM_DEFS[id], st = () => drumSt(id);   // (la machine, ou le bloc TR ouvert dans sa fenêtre)
   drumPresets[id] = presetBar($(`#${id}-pbar`), {
     kind: id,
     cats: def.cats,

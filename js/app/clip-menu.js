@@ -1,12 +1,14 @@
 // Menu contextuel d'un bloc de la timeline (clic droit) : écouter, gain, fondus, inverser, transposer (notes),
 // autotune (son), dupliquer, ouvrir dans le piano roll, rendre en audio, supprimer. Sur un bloc sélectionné, les réglages s'appliquent à toute la sélection.
 import { ACID_STEP, acidSeq } from '../acid.js';
+import { DRUM_STEP, drumSeq } from '../drumblock.js';
 import { t } from '../i18n.js';
 import { clipEvents } from '../notes.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { state, timeline } from './core.js';
 import { bounceTrack } from './freeze.js';
 import { acidBlockMidi, acidToNotes, notesToAcid, openAcidBlock } from './acid-ui.js';
+import { drumBlockMidi, drumMachineName, drumToNotes, notesToDrum, openDrumBlock } from './drum-blocks.js';
 import { openRoll } from './roll-ui.js';
 import { openSendTo } from './send-to.js';
 import { save } from './save.js';
@@ -59,6 +61,11 @@ export function splitClip(track, clip, at) {
     const st = clip.acid.steps, r = Math.round(cut / ACID_STEP) % st.length;
     second.acid.steps = [...st.slice(r), ...st.slice(0, r)].map(x => ({ ...x }));
     Object.assign(second, acidSeq(second.acid.steps));
+  } else if (clip.drum) {
+    // Bloc TR : de même, chaque ligne du motif à partir du pas de la coupe.
+    const r = Math.round(cut / DRUM_STEP) % 16;
+    for (const [id, row] of Object.entries(clip.drum.pattern)) second.drum.pattern[id] = [...row.slice(r), ...row.slice(0, r)];
+    Object.assign(second, drumSeq(second.drum));
   } else if (clip.type === 'note') {
     // Seconde moitié : les notes qui commencent après la coupe (motif déplié), à partir de 0.
     second.seq = clipEvents(clip).filter(e => e.t >= cut - 1e-6).map(e => ({ t: +(e.t - cut).toFixed(4), len: e.len, note: e.note, vel: e.vel }));
@@ -212,8 +219,16 @@ export function openClipMenu(track, clip, x, y, at = null) {
     item(t('cm.acidOpen'), () => { closeClipMenu(); openAcidBlock(clip); }, '', 'acid');
     item(t('cm.acidMidi'), () => { closeClipMenu(); acidBlockMidi(clip); }, '', 'download');
     item(t('cm.acidToNotes'), () => { closeClipMenu(); acidToNotes(clip); }, '', 'roll').title = t('cm.acidToNotesTitle');
+  } else if (notes && clips.length === 1 && clip.drum) {
+    // Bloc TR : de même, dans la fenêtre de sa boîte à rythmes.
+    item(t('cm.drumOpen', { machine: drumMachineName(clip.drum.machine) }), () => { closeClipMenu(); openDrumBlock(clip); }, '', 'tr');
+    item(t('cm.acidMidi'), () => { closeClipMenu(); drumBlockMidi(clip); }, '', 'download');
+    item(t('cm.acidToNotes'), () => { closeClipMenu(); drumToNotes(clip); }, '', 'roll').title = t('cm.drumToNotesTitle');
   } else if (notes && clips.length === 1) item(t('cm.roll'), () => { closeClipMenu(); openRoll(clip, true); }, '', 'roll');
-  if (notes && clips.length === 1 && !clip.acid && !clip.kick && !clip.smps && !state.tl.tracks[track].midi) item(t('cm.toAcid'), () => { closeClipMenu(); notesToAcid(clip); }, '', 'acid').title = t('cm.toAcidTitle');
+  if (notes && clips.length === 1 && !clip.acid && !clip.drum && !clip.kick && !clip.smps && !state.tl.tracks[track].midi) {
+    item(t('cm.toAcid'), () => { closeClipMenu(); notesToAcid(clip); }, '', 'acid').title = t('cm.toAcidTitle');
+    for (const id of ['tr', 'tr8']) item(t('cm.toDrum', { machine: drumMachineName(id) }), () => { closeClipMenu(); notesToDrum(clip, id); }, '', 'tr').title = t('cm.toDrumTitle');
+  }
   // Autotune : la voix du bloc recalée sur une gamme ou sur une mélodie (fenêtre Autotune).
   if (audio && clips.length === 1 && clip.sampleId && !state.tl.tracks[track].frozen) item(clip.tune ? t('cm.tuneOn') : t('cm.tune'), () => { closeClipMenu(); openTune(track, clip); }, '', 'tune').title = t('cm.tuneTitle');
   if (audio && clips.length === 1 && clip.sampleId) item(t('cm.slice'), () => { closeClipMenu(); openSlicer({ sampleId: clip.sampleId, name: clip.name, bpm: clip.bpm || 0 }); }, '', 'slice').title = t('cm.sliceTitle');

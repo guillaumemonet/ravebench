@@ -36,6 +36,7 @@ export const HELP = {
         <li><b>Knobs</b> (under the grid, also on the APC knobs K1-K8 when this window is active): K1-K4 = parameters of the selected instrument, K5 = <b>drive</b>, K6 = distortion <b>shape</b> (soft, hard, tube, fold, crush), K7 = shuffle, K8 = 909 volume.</li>
         <li><b>APC grid</b> (Shift + PLAY): rows 1-2 = the 16 steps, row 3-4 = instruments, Accent, Clear, Mute, row 5 = patterns. A SCENE LAUNCH button brings the pads back.</li>
         <li>The bass drum also triggers the <b>sidechain</b> (Mixer window).</li>
+        <li><b>To the timeline</b>: the pattern and the kit become a <b>drum block</b> (4 bars at the playhead). <b>Double-click</b> the block to edit it here (<b>Back to my patterns</b> to finish). A note block's menu offers <b>Change into a TR-909 / TR-808 block</b> (General MIDI drum map); a drum block's menu: <b>Change into a note block</b>, <b>Export as a MIDI file</b>. Recording: <b>Rec: audio</b> or <b>Rec: pattern</b> (drum blocks).</li>
       </ul>`,
     tr8: `
       <p>TR-808 emulation: 13 synthesised instruments (long resonant bass drum, two-oscillator snare, toms, rim shot, clap, hi-hats and cymbal made of six square oscillators, cowbell, claves, maracas) and the same 16-step sequencer as the TR-909.</p>
@@ -46,6 +47,7 @@ export const HELP = {
         <li><b>Knobs</b> (also K1-K8 on the APC when this window is active): K1-K4 = parameters of the selected instrument (the bass drum <b>Decay</b> goes from a dry hit to the long boom), K5 = <b>drive</b>, K6 = distortion <b>shape</b>, K7 = shuffle, K8 = 808 volume.</li>
         <li><b>APC grid</b> (Shift + PLAY): the grid drives the drum machine whose window you used last (909 or 808): rows 1-2 = steps, rows 3-4 = the 13 instruments, then Accent, Clear, Mute, row 5 = patterns.</li>
         <li>The 808 has its own <b>mixer channel</b> (shown in the Mixer window; the APC mixer pages keep the first seven channels) and can be <b>recorded</b> on a track (source TR-808). The bass drum triggers the sidechain.</li>
+        <li><b>To the timeline</b>, drum blocks, <b>Rec: pattern</b>: as on the TR-909.</li>
       </ul>`,
     seq: `
       <p>A step sequencer for any pad sound: one row per pad (any bank), 16, 32 or 64 steps, 8 patterns. The pads play with their own settings (volume, pitch, filter, sends) and the kicks drive the sidechain.</p>
@@ -387,6 +389,7 @@ export const HELP = {
         <li><b>Potentiomètres</b> (sous la grille, aussi sur les potentiomètres K1-K8 de l'APC quand cette fenêtre est active) : K1-K4 = paramètres de l'instrument choisi, K5 = <b>drive</b>, K6 = <b>forme</b> de distorsion (douce, dure, lampe, repli, crush), K7 = shuffle, K8 = volume 909.</li>
         <li><b>Grille de l'APC</b> (Maj + PLAY) : rangées 1-2 = les 16 pas, rangées 3-4 = instruments, Accent, Effacer, Muet, rangée 5 = patterns. Un bouton SCENE LAUNCH ramène les pads.</li>
         <li>La grosse caisse déclenche aussi le <b>sidechain</b> (fenêtre Mixeur).</li>
+        <li><b>Vers la timeline</b> : le motif et le kit deviennent un <b>bloc de batterie</b> (4 mesures à la tête de lecture). <b>Double-cliquez</b> sur le bloc pour le modifier ici (<b>Retour à mes motifs</b> pour terminer). Le menu d'un bloc de notes propose <b>Changer en bloc TR-909 / TR-808</b> (carte de batterie General MIDI) ; celui d'un bloc de batterie : <b>Changer en bloc de notes</b>, <b>Exporter en fichier MIDI</b>. Enregistrement : <b>Enr. : audio</b> ou <b>Enr. : motif</b> (blocs de batterie).</li>
       </ul>`,
     tr8: `
       <p>Émulation de la TR-808 : 13 instruments synthétisés (grosse caisse résonante et longue, caisse claire à deux oscillateurs, toms, rim shot, clap, charleys et cymbale faits de six oscillateurs carrés, cloche, claves, maracas) et le même séquenceur 16 pas que la TR-909.</p>
@@ -397,6 +400,7 @@ export const HELP = {
         <li><b>Potentiomètres</b> (aussi K1-K8 sur l'APC quand cette fenêtre est active) : K1-K4 = réglages de l'instrument choisi (le <b>Déclin</b> de la grosse caisse va du coup sec au long boom), K5 = <b>drive</b>, K6 = <b>forme</b> de la distorsion, K7 = shuffle, K8 = volume 808.</li>
         <li><b>Grille de l'APC</b> (Maj + PLAY) : la grille pilote la boîte à rythmes dont vous avez utilisé la fenêtre en dernier (909 ou 808) : rangées 1-2 = pas, rangées 3-4 = les 13 instruments, puis Accent, Effacer, Muet, rangée 5 = patterns.</li>
         <li>La 808 a sa propre <b>voie de mixage</b> (dans la fenêtre Mixeur ; les pages mixeur de l'APC gardent les sept premières voies) et s'<b>enregistre</b> sur une piste (source TR-808). La grosse caisse déclenche le sidechain.</li>
+        <li><b>Vers la timeline</b>, blocs de batterie, <b>Enr. : motif</b> : comme sur la TR-909.</li>
       </ul>`,
     seq: `
       <p>Un séquenceur pas à pas pour n'importe quel son de pad : une ligne par pad (de n'importe quelle banque), 16, 32 ou 64 pas, 8 patterns. Les pads jouent avec leurs propres réglages (volume, hauteur, filtre, envois) et les kicks pilotent le sidechain.</p>

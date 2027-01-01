@@ -63,7 +63,7 @@ export const mergeTr8State = TR8_DEF.mergeState;
 export const tr8KnobDefs = TR8_DEF.knobDefs;
 
 export class TR808 extends DrumMachine {
-  constructor(engine, getState) { super(engine, getState, TR8_INSTR); }
+  constructor(engine, getState, noise = null) { super(engine, getState, TR8_INSTR, {}, noise); }
 
   voice(id, time, out) {
     const tune = this.p(id, 'tune');

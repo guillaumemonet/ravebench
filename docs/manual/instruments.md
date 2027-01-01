@@ -52,6 +52,13 @@ The window works exactly like the TR-909's (the same code builds both): 16 steps
 - **APC grid** (Shift + PLAY): it drives the drum machine whose window you used last. For the 808: rows 1-2 = the 16 steps, rows 3-4 = the 13 instruments then **Accent**, **Clear**, **Mute**, row 5 = patterns.
 - The 808 has its **mixer channel** (in the Mixer window; the APC mixer pages keep the first seven channels), is **recorded as audio** on a track (source TR-808), plays from a **MIDI device** (General MIDI drum map) and its patterns are part of the **scenes**. Its bass drum triggers the sidechain.
 
+### Drum blocks on the timeline (TR-909 and TR-808)
+
+- **To the timeline** (in the TR-909 or TR-808 window) puts the pattern shown and its kit on the timeline as a **drum block** of 4 bars, at the playhead bar, on the armed track or the first free one. It is played by the same drum machine (same voices, accent, shuffle, volume), on the TR-909 or TR-808 mixer channel, repeats when lengthened, follows the tempo track, and sounds the same in playback, in the WAV export and in the stems; its bass drum triggers the sidechain.
+- **Double-click** the block (or **Open in the TR-909 / TR-808** in its menu) to edit it in the machine's window: the grid, the accent, the knobs and the kits then change the block, not the 8 patterns (**Back to my patterns** to finish). A change during playback is heard on the next pass. A copy is independent; a cut keeps the pattern going from the right step.
+- **Change into a TR-909 / TR-808 block** (menu of a note block): the notes become a 16-step pattern on the General MIDI drum map (kick 36, snare 38, clap 39, closed hat 42, open hat 46, crash 49, ride 51…; close notes go to the nearest instrument, loud notes = accent). A message says how many notes were lost or moved. **Change into a note block** and **Export as a MIDI file** (channel 10) give the same notes back; a round trip gives the same pattern.
+- **Recording** (source TR-909 or TR-808): **Rec: audio** records the sound, **Rec: pattern** turns the steps played into drum blocks.
+
 ## Step sequencer
 
 [![Step sequencer: one row per pad sound, 16 steps, patterns and length](../screenshots/seq-en.png)](../screenshots/seq-en.png)

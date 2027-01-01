@@ -66,7 +66,7 @@ export const mergeTrState = TR_DEF.mergeState;
 export const trKnobDefs = TR_DEF.knobDefs;
 
 export class TR909 extends DrumMachine {
-  constructor(engine, getState) { super(engine, getState, TR_INSTR, TR_GROUPS); }
+  constructor(engine, getState, noise = null) { super(engine, getState, TR_INSTR, TR_GROUPS, noise); }
 
   metal909(time, dur, base) { return this.metal(time, dur, [2, 3, 4.16, 5.43, 6.79, 8.21].map(r => base * r)); }
 

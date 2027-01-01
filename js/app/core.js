@@ -159,6 +159,42 @@ export function acidSt() {
   return v;
 }
 
+// Fenêtres des boîtes à rythmes : leurs motifs (state.tr, state.tr8), ou un bloc TR de la timeline ouvert dedans.
+// drumSt(id) : l'état que la fenêtre et la machine jouent (vue du bloc : son motif, son kit, ses réglages ; l'instrument
+// choisi, les kits perso et le mode d'enregistrement restent ceux de la machine).
+export const drumEdit = { tr: null, tr8: null };
+export function drumBlock(id) {
+  const e = drumEdit[id];
+  if (!e) return null;
+  for (const tr of state.tl.tracks) { const c = tr.clips.find(x => x.id === e && x.drum?.machine === id); if (c) return c; }
+  return null;
+}
+const drumViews = new WeakMap();
+export function drumSt(id) {
+  const c = drumBlock(id);
+  if (!c) return state[id];
+  let v = drumViews.get(c);
+  if (!v) {
+    const d = () => c.drum, m = () => state[id];
+    const pats = new Proxy([], {
+      get: (o, k) => (k === '0' ? d().pattern : k === 'length' ? 1 : Reflect.get([d().pattern], k)),
+      set: (o, k, x) => { if (k === '0') d().pattern = x; return true; },
+    });
+    v = {
+      get params() { return d().params; }, set params(x) { d().params = x; },
+      get globals() { return d().globals; }, set globals(x) { d().globals = x; },
+      get mutes() { return d().mutes; }, set mutes(x) { d().mutes = x; },
+      get kit() { return d().kit; }, set kit(x) { d().kit = x; },
+      patterns: pats, get pattern() { return 0; }, set pattern(x) { /* un seul motif */ },
+      get sel() { return m().sel; }, set sel(x) { m().sel = x; },
+      get userKits() { return m().userKits; }, set userKits(x) { m().userKits = x; },
+      block: c,
+    };
+    drumViews.set(c, v);
+  }
+  return v;
+}
+
 export function provide(services) {
   if ('engine' in services) engine = services.engine;
   if ('apc' in services) apc = services.apc;

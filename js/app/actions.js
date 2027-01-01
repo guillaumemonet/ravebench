@@ -10,7 +10,7 @@ import * as store from '../storage.js';
 import { renderAcidKnobs } from './acid-ui.js';
 import { renderLeds } from './controller.js';
 import {
-  acid, acidSt, currentPad, decks, drum, drum808, engine, mixer, newPad, oscSynth, padKey, performer, pickerColors, playing, shiftHeld,
+  acid, acidSt, currentPad, drumSt, decks, drum, drum808, engine, mixer, newPad, oscSynth, padKey, performer, pickerColors, playing, shiftHeld,
   sidechain, state, stepSeq, timeline
 } from './core.js';
 import { renderDecks } from './decks-ui.js';
@@ -157,7 +157,7 @@ export function knobTarget(def, page = state.page) {
   if (def.osc) return state.osc.params;
   if (def.viz) return state.viz.k;
   if (def.deck) return def.deck === 'x' ? state.decks : state.decks[def.deck];
-  if (DRUM_IDS.includes(page)) return def.group === 'global' ? state[page].globals : state[page].params[state[page].sel];
+  if (DRUM_IDS.includes(page)) { const st = drumSt(page); return def.group === 'global' ? st.globals : st.params[st.sel]; }   // (ou le bloc TR ouvert)
   return state.globals;
 }
 
@@ -202,7 +202,7 @@ export function turnKnob(index, { delta, value }, page = state.page) {
     engine.set(def.id, toValue(def, target[def.id]));
     if (page === 'synth') synthTouched();
   }
-  if (DRUM_IDS.includes(page) && def.group === 'inst' && state[page].kit !== null) { state[page].kit = null; drumPresets[page]?.render(); }
+  if (DRUM_IDS.includes(page) && def.group === 'inst' && drumSt(page).kit !== null) { drumSt(page).kit = null; drumPresets[page]?.render(); }
   if (def.id === 'master') renderMixer();
   if (page === 'synth') renderSynthKnobs();
   flashKnob(page, index);

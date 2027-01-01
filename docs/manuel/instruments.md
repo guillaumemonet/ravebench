@@ -52,6 +52,13 @@ La fenêtre fonctionne exactement comme celle de la TR-909 (le même code les co
 - **Grille de l'APC** (Maj + PLAY) : elle pilote la boîte à rythmes dont vous avez utilisé la fenêtre en dernier. Pour la 808 : rangées 1-2 = les 16 pas, rangées 3-4 = les 13 instruments puis **Accent**, **Effacer**, **Muet**, rangée 5 = patterns.
 - La 808 a sa **voie dans la table de mixage** (dans la fenêtre Mixeur ; les pages mixeur de l'APC gardent les sept premières voies), s'**enregistre en audio** sur une piste (source TR-808), joue un **appareil MIDI** (plan de batterie General MIDI) et ses patterns font partie des **scènes**. Sa grosse caisse déclenche le sidechain.
 
+### Blocs de batterie sur la timeline (TR-909 et TR-808)
+
+- **Vers la timeline** (dans la fenêtre TR-909 ou TR-808) pose le motif affiché et son kit sur la timeline en **bloc de batterie** de 4 mesures, à la mesure de la tête de lecture, sur la piste armée ou la première libre. Il est joué par la même boîte à rythmes (mêmes voix, accent, shuffle, volume), sur la voie TR-909 ou TR-808 du mixeur, se répète quand vous l'allongez, suit la piste de tempo et sonne pareil en lecture, dans l'export WAV et dans les stems ; sa grosse caisse déclenche le sidechain.
+- **Double-cliquez** sur le bloc (ou **Ouvrir dans la TR-909 / TR-808** dans son menu) pour le modifier dans la fenêtre de la machine : la grille, l'accent, les potentiomètres et les kits modifient alors le bloc, pas les 8 motifs (**Retour à mes motifs** pour terminer). Un changement pendant la lecture s'entend au passage suivant. Une copie est indépendante ; une coupe garde la suite du motif au bon pas.
+- **Changer en bloc TR-909 / TR-808** (menu d'un bloc de notes) : les notes deviennent un motif de 16 pas d'après la carte de batterie General MIDI (grosse caisse 36, caisse claire 38, clap 39, charley fermé 42, charley ouvert 46, crash 49, ride 51… ; les notes voisines vont à l'instrument le plus proche, les notes fortes = accent). Un message indique combien de notes ont été perdues ou déplacées. **Changer en bloc de notes** et **Exporter en fichier MIDI** (canal 10) redonnent les mêmes notes ; un aller-retour redonne le même motif.
+- **Enregistrement** (source TR-909 ou TR-808) : **Enr. : audio** enregistre le son, **Enr. : motif** change les pas joués en blocs de batterie.
+
 ## Séquenceur pas à pas
 
 [![Séquenceur pas à pas : une ligne par son de pad, 16 pas, patterns et longueur](../screenshots/seq-fr.png)](../screenshots/seq-fr.png)
