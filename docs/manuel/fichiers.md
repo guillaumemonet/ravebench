@@ -26,7 +26,9 @@ Ravebench enregistre tout automatiquement dans le navigateur, et vous pouvez aus
 
 Vos banques, vos sons et vos réglages sont sauvegardés automatiquement dans le navigateur (Ravebench lui demande de les garder, pour qu'il ne les efface pas quand le disque manque de place). Si l'enregistrement échoue (disque plein, navigation privée), un message le signale : exportez alors le projet avec 💾 pour ne pas le perdre. Une sauvegarde en attente est écrite dès que l'onglet est masqué ou fermé.
 
-Si l'application ne peut pas démarrer (sauvegarde abîmée, par exemple), l'écran de démarrage propose **Télécharger la sauvegarde** (la sauvegarde telle quelle, dans un fichier JSON) et **Démarrer avec un projet vide** : la sauvegarde actuelle est mise de côté dans le navigateur, pas effacée, et vos presets, courbes et sons restent.
+Si l'application ne peut pas démarrer (sauvegarde abîmée, par exemple), l'écran de démarrage propose **Télécharger la sauvegarde** (la sauvegarde telle quelle, dans un fichier JSON) et **Démarrer avec un projet vide** : la sauvegarde actuelle est mise de côté dans le navigateur, pas effacée, et vos presets, courbes et sons restent. Tant qu'une sauvegarde est mise de côté, l'écran de démarrage la signale avec sa date et propose **La reprendre** (le projet en cours est mis de côté à sa place), **L'exporter avec ses sons** (un fichier projet `.ravebench` complet, enregistrements compris) et **La supprimer**. Ses enregistrements sont gardés tant qu'elle existe.
+
+Les enregistrements et sons importés qui ne servent plus nulle part (timeline, pads, platines, vos sons, découpeur, lanceur, sauvegarde mise de côté) sont effacés du navigateur au démarrage suivant, pas à la suppression d'un bloc : **Annuler** peut encore les ramener pendant la séance. Un projet exporté emporte aussi les sons du lanceur et du découpeur.
 
 **Les fichiers ouverts sont sûrs** : un nom ou un son d'un fichier est toujours lu comme du texte ou de l'audio, jamais comme du code, et un son embarqué doit être dans le fichier lui-même (un fichier ne fait jamais contacter une autre adresse par l'application).
 

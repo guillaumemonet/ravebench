@@ -267,8 +267,9 @@ main {
 .overlay-box h1 span { color: var(--accent); }
 .overlay-box h1 img { display: block; width: 300px; max-width: 70vw; height: auto; margin: 0 auto 4px; }
 .overlay-box .credit { margin-top: 28px; }
-#start-rescue { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-#start-rescue button { font-size: 14px; padding: 8px 16px; margin: 6px 0; }
+#start-rescue, #start-aside { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#start-aside .hint { flex-basis: 100%; margin: 4px 0 0; }
+#start-rescue button, #start-aside button { font-size: 14px; padding: 8px 16px; margin: 6px 0; }
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px 24px; }
 
 /* --- TR-909 --- */

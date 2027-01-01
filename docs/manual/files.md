@@ -26,7 +26,9 @@ Ravebench saves everything automatically in the browser, and you can also keep y
 
 Your banks, sounds and settings are saved automatically in the browser (Ravebench asks it to keep them, so that it does not erase them when the disk runs short of space). If saving fails (disk full, private browsing), a message says so: export the project with 💾 so as not to lose it. A pending save is written as soon as the tab is hidden or closed.
 
-If the application cannot start (a damaged save, for example), the start screen offers **Download the save** (the save as it is, in a JSON file) and **Start with an empty project**: the current save is put aside in the browser, not deleted, and your presets, curves and sounds stay.
+If the application cannot start (a damaged save, for example), the start screen offers **Download the save** (the save as it is, in a JSON file) and **Start with an empty project**: the current save is put aside in the browser, not deleted, and your presets, curves and sounds stay. While a save is put aside, the start screen shows it with its date and offers **Take it back** (the current project is put aside in its place), **Export it with its sounds** (a complete `.ravebench` project file, recordings included) and **Delete it**. Its recordings are kept as long as it exists.
+
+Recordings and imported sounds that are no longer used anywhere (timeline, pads, decks, your sounds, slicer, launcher, save put aside) are deleted from the browser at the next start, not when a block is removed: **Undo** can still bring them back during the session. An exported project also carries the sounds of the launcher and the slicer.
 
 **Files you open are safe**: a name or a sound in a file is always read as text or audio, never as code, and an embedded sound must be in the file itself (a file never makes the application contact another address).
 

@@ -298,10 +298,15 @@ export const FILE_TOOLS = Object.keys(TOOL_IO);
 // Sons utilisés par le morceau, par le projet.
 // (avec le son d'origine d'un bloc passé à l'autotune : il peut être retouché ou retrouvé)
 export const songSampleIds = () => state.tl.tracks.flatMap(tr => tr.clips.flatMap(c => [c.sampleId, c.tune?.src])).filter(Boolean);
-export const projectSampleIds = () => [
-  ...songSampleIds(), ...state.banks.flat().map(p => p?.sampleId), ...state.userSounds.map(s => s.sampleId),
-  ...DECK_IDS.map(id => state.decks[id]?.sampleId), state.slicer.sampleId,
-].filter(Boolean);
+// Sons cités par un état (le projet en cours ou une sauvegarde du navigateur) : timeline, pads, vos sons, platines,
+// découpeur, lanceur. Une seule liste pour le fichier projet et le ménage du démarrage.
+export const sampleIdsOf = s => [
+  ...(s?.tl?.tracks ?? []).flatMap(tr => (tr?.clips ?? []).flatMap(c => [c?.sampleId, c?.tune?.src])),
+  ...(s?.banks ?? []).flat().map(p => p?.sampleId), ...(s?.userSounds ?? []).map(u => u?.sampleId),
+  ...DECK_IDS.map(id => s?.decks?.[id]?.sampleId), s?.slicer?.sampleId,
+  ...(s?.launcher?.slots ?? []).flat().flatMap(c => [c?.sampleId, c?.tune?.src]),
+].filter(id => typeof id === 'string' && id);
+export const projectSampleIds = () => sampleIdsOf(state);
 
 export async function saveFile(kind) {
   let data, ids = [];

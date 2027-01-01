@@ -5,7 +5,7 @@ import { APC } from './apc.js';
 import { Engine } from './audio.js';
 import { Decks } from './decks.js';
 import { CueOut, MasterOut } from './cue-out.js';
-import { t } from './i18n.js';
+import { lang, t } from './i18n.js';
 import { renderDefaultKit } from './kit.js';
 import { Mixer } from './mixer.js';
 import { OscSynth, oscValues } from './osc.js';
@@ -13,7 +13,7 @@ import { KickSynth } from './kicksynth.js';
 import { Patch } from './patch.js';
 import { Performer } from './performer.js';
 import { presetById } from './presets.js';
-import { Recorder } from './recorder.js';
+import { Recorder, download } from './recorder.js';
 import { Sidechain } from './sidechain.js';
 import { Timeline } from './timeline.js';
 import { StepSeq } from './stepseq.js';
@@ -30,7 +30,8 @@ import {
 import { buildCurve } from './app/curve-ui.js';
 import { buildDecks } from './app/decks-ui.js';
 import { buildProjectName } from './app/project-name.js';
-import { FILE_TOOLS, bindFiles, bindKits, openFile, kitExportBank, kitImport, saveFile } from './app/files.js';
+import { FILE_TOOLS, bindFiles, bindKits, openFile, kitExportBank, kitImport, sampleIdsOf, saveFile } from './app/files.js';
+import { FILE_EXT, packFile } from './project.js';
 import { buildFreeze } from './app/freeze.js';
 import { buildMidiOut } from './app/midi-out-ui.js';
 import { buildBreizh } from './app/breizh-ui.js';
@@ -116,6 +117,42 @@ async function startRescue() {
   box.append(exp, fresh);
   $('#start-msg').after(box);
 }
+
+// Sauvegarde mise de côté (« Démarrer avec un projet vide ») : la reprendre (la sauvegarde courante est mise de côté à
+// sa place), l'exporter en fichier projet avec ses sons, ou la supprimer. Ses sons restent gardés tant qu'elle existe.
+async function showAside() {
+  $('#start-aside')?.remove();
+  const [aside] = await store.listAside().catch(() => []);
+  if (!aside) return;
+  const box = document.createElement('div');
+  box.id = 'start-aside';
+  const when = new Date(aside.date);
+  const info = Object.assign(document.createElement('p'), { className: 'hint',
+    textContent: t('start.aside', { date: Number.isNaN(+when) ? aside.date : when.toLocaleString(lang) }) });
+  const mk = (key, icon, fn) => {
+    const b = Object.assign(document.createElement('button'), { textContent: t(key), title: t(`${key}.title`) });
+    b.dataset.icon = icon;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const back = mk('start.asideRestore', 'undo', async () => {
+    if (!confirm(t('start.asideRestore.confirm'))) return;
+    await store.restoreAside(aside.key);
+    location.reload();
+  });
+  const exp = mk('start.asideExport', 'download', async () => {
+    const blob = await packFile('project', aside.state, sampleIdsOf(aside.state), id => store.loadSample(id));
+    download(blob, `ravebench-${t('start.asideSlug')}${FILE_EXT}`);
+  });
+  const del = mk('start.asideDelete', 'trash', async () => {
+    if (!confirm(t('start.asideDelete.confirm'))) return;
+    await store.deleteAside(aside.key);
+    showAside();
+  });
+  box.append(info, back, exp, del);
+  $('#start-msg').after(box);
+}
+showAside();
 
 async function start() {
   $('#start-btn').disabled = true;

@@ -51,6 +51,23 @@ export async function setAsideState() {
   if (main) await tx('state', 'readwrite', s => s.put(main, `broken:${new Date().toISOString()}`));
   await tx('state', 'readwrite', s => s.delete('main'));
 }
+// Sauvegardes mises de côté, la plus récente d'abord : [{ key: 'broken:<date>', date, state }].
+export async function listAside() {
+  const keys = (await tx('state', 'readonly', s => s.getAllKeys())).filter(k => typeof k === 'string' && k.startsWith('broken:')).sort().reverse();
+  return Promise.all(keys.map(async key => ({ key, date: key.slice(7), state: await tx('state', 'readonly', s => s.get(key)) })));
+}
+// Reprendre une sauvegarde mise de côté : elle redevient la sauvegarde courante, et la courante est mise de côté à sa place.
+export async function restoreAside(key) {
+  const aside = await tx('state', 'readonly', s => s.get(key));
+  if (!aside) return;
+  const main = await loadState();
+  await tx('state', 'readwrite', s => {
+    if (main) s.put(main, `broken:${new Date().toISOString()}`);
+    s.put(aside, 'main');
+    return s.delete(key);
+  });
+}
+export const deleteAside = key => tx('state', 'readwrite', s => s.delete(key));
 export const clearAll = () => Promise.all([
   tx('state', 'readwrite', s => s.clear()),
   tx('samples', 'readwrite', s => s.clear()),

@@ -1,10 +1,10 @@
 // Annuler / rétablir dans la timeline.
-import { DECK_IDS } from '../decks.js';
 import { History } from '../history.js';
 import { t } from '../i18n.js';
 import { defaultPositions } from '../params.js';
 import * as store from '../storage.js';
 import { cleanBus, cleanTrack } from '../timeline.js';
+import { projectSampleIds, sampleIdsOf } from './files.js';
 import { renderAcid } from './acid-ui.js';
 import { renderBuses } from './buses-ui.js';
 import { $, engine, padKey, provide, state, timeline, tlHistory } from './core.js';
@@ -107,13 +107,13 @@ export function renderUndo() {
   $('#tl-redo').disabled = !tlHistory?.canRedo;
 }
 
-// Enregistrements (sons « rec: ») qui ne servent plus à aucun bloc ni pad : effacés au démarrage.
-// (Pas à la suppression d'un bloc : « Annuler » doit pouvoir le faire revenir.)
-// Enregistrements (« rec: ») et sons importés (« user: ») qui ne servent plus nulle part (pads, timeline, platines,
-// bibliothèque) : effacés au démarrage, pas à la suppression (« Annuler » doit pouvoir les ramener).
+// Enregistrements (« rec: ») et sons importés (« user: ») qui ne servent plus nulle part (timeline, pads, platines,
+// vos sons, découpeur, lanceur, sauvegardes mises de côté) : effacés au démarrage, pas à la suppression (« Annuler »
+// doit pouvoir les ramener).
 export async function cleanRecordings() {
-  const used = new Set([...state.tl.tracks.flatMap(tr => tr.clips.flatMap(c => [c.sampleId, c.tune?.src])), ...state.banks.flat().map(p => p?.sampleId),
-    ...DECK_IDS.map(id => state.decks[id].sampleId), ...state.userSounds.map(u => u.sampleId)]);
+  const aside = await store.listAside().catch(() => null);
+  if (!aside) return;   // sauvegardes mises de côté illisibles : rien n'est effacé
+  const used = new Set([...projectSampleIds(), ...aside.flatMap(a => sampleIdsOf(a.state))]);
   const ids = await store.listSampleIds().catch(() => []);
   for (const id of ids) if (typeof id === 'string' && /^(rec|user):/.test(id) && !used.has(id)) store.deleteSample(id).catch(() => {});
 }
