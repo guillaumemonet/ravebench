@@ -78,6 +78,40 @@ function skin(seed, { f = 150, sec = 0.6, d = 0.16, bend = 0.25, slap = 0.3 } = 
   return [s, s.slice()];
 }
 
+// Grosse caisse de bagad : grand fût à deux peaux non étouffées, frappé à la mailloche de feutre. Une peau ronde ne sonne
+// pas comme deux sinus : ses modes sont inharmoniques (zéros de Bessel : 1, 1,59, 2,14, 2,30…), les aigus s'éteignent
+// vite, la peau de résonance répond un peu plus haut (battements), la hauteur baisse légèrement en fin d'attaque ;
+// le feutre donne un « tok » sourd, l'air du fût un grondement de bruit grave, la salle quelques réflexions (stéréo).
+const MODES = [[1, 1], [1.59, 0.55], [2.14, 0.42], [2.3, 0.3], [2.65, 0.26], [2.92, 0.2], [3.16, 0.17], [3.5, 0.13], [3.6, 0.11], [4.06, 0.09], [4.15, 0.08], [4.6, 0.06]];
+function bassDrum(seed, { f = 52, sec = 1.5 } = {}) {
+  const r = rng(seed), n = Math.round(SR * sec), L = new Float32Array(n), R = new Float32Array(n);
+  const modes = [];
+  for (const [k, a] of MODES) {
+    const d = 0.55 / k ** 1.1;   // les modes aigus s'éteignent plus vite
+    modes.push({ w: TAU * f * k * (1 + 0.004 * (r() - 0.5)) / SR, a, d, ph: 0 });
+    modes.push({ w: TAU * f * k * (1.018 + 0.01 * r()) / SR, a: a * 0.45, d: d * 0.8, ph: 0 });   // peau de résonance
+  }
+  const tok = lp1(1400), tokH = hp1(180), rumble = lp1(160), rumble2 = lp1(160), dry = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, glide = 1 + 0.06 * Math.exp(-t / 0.05);   // tension de la peau sous le coup
+    let v = 0;
+    for (const m of modes) { m.ph += m.w * glide; v += m.a * Math.sin(m.ph) * Math.exp(-t / m.d); }
+    const x = r() * 2 - 1, atk = Math.min(1, t / 0.0015);
+    v = v * atk * 0.6
+      + tok(tokH(x)) * 2.2 * Math.exp(-t / 0.009)                              // feutre contre la peau
+      + rumble2(rumble(x)) * 9 * Math.min(1, t / 0.012) * Math.exp(-t / 0.32);   // air du fût
+    dry[i] = v;
+  }
+  // Salle : quelques réflexions, pas les mêmes à gauche et à droite, plus sourdes.
+  const refl = [[0.011, 0.32, 0.29], [0.017, 0.26, 0.31], [0.023, 0.27, 0.2], [0.031, 0.18, 0.2], [0.043, 0.13, 0.15]];
+  L.set(dry); R.set(dry);
+  for (const [dt, gl, gr] of refl) {
+    const o = Math.round(dt * SR), o2 = Math.round(dt * 1.13 * SR), fl = lp1(2500), fr = lp1(2500);
+    for (let i = 0; i + o2 < n; i++) { L[i + o] += fl(dry[i]) * gl; R[i + o2] += fr(dry[i]) * gr; }
+  }
+  return [L, R];
+}
+
 // [fichier, nom, couleur, type, rendu]
 export const HITS = [
   ['snare', 'Pipe snare', 4, 'Snares', () => snare(101, false, 0.3, [[0, 1, 1]])],
@@ -93,7 +127,7 @@ export const HITS = [
   ['tenor-high', 'Tenor high', 6, 'Percussion', () => skin(301, { f: 196, sec: 0.55, d: 0.13, slap: 0.35 })],
   ['tenor-mid', 'Tenor mid', 6, 'Percussion', () => skin(302, { f: 147, sec: 0.6, d: 0.15, slap: 0.3 })],
   ['tenor-low', 'Tenor low', 6, 'Percussion', () => skin(303, { f: 110, sec: 0.7, d: 0.18, slap: 0.28 })],
-  ['bass', 'Bagad bass drum', 7, 'Kicks', () => skin(304, { f: 55, sec: 0.9, d: 0.3, bend: 0.4, slap: 0.22 })],
+  ['bass', 'Bagad bass drum', 7, 'Kicks', () => bassDrum(304)],
 ];
 
 // Fin sans clic (20 ms) et crête à -1 dBFS (même gain sur les deux canaux).
