@@ -35,6 +35,15 @@ Ou téléchargez le ZIP depuis GitHub et décompressez-le.
 
 L'en-tête affiche **1 appareil branché** avec un point vert quand le contrôleur est détecté ; un clic dessus montre la liste des appareils (APC Key 25 mk1 ou mk2, autres appareils MIDI).
 
+## Production et Live
+
+À gauche de la barre des plugins, deux espaces de travail pour le même projet : **Production** et **Live**. Passer de l'un à l'autre n'arrête pas le son, et tout reste dans le projet.
+
+- **Production** montre les fenêtres qui servent à composer, modifier, mixer et exporter : les instruments, le piano roll, l'éditeur de pad, le découpeur, les designers et générateurs, le mixeur, les bus, la fenêtre de masquage et le câblage.
+- **Live** montre les fenêtres qui servent sur scène : les instruments et les pads, les platines, le lanceur, les scènes, les effets de performance, le visualiseur et le mixeur.
+- Chaque mode garde sa **disposition** : les fenêtres ouvertes, leur place et leur taille. La première fois que vous passez en Live, les fenêtres déjà ouvertes qui y servent restent en place.
+- **Autres fenêtres** (à droite de la barre) montre aussi les fenêtres de l'autre mode ; une fenêtre ouverte garde toujours son bouton. **Ce mode seulement** les cache de nouveau.
+
 ## Nouveau morceau : démarrer par un style
 
 **Nouveau morceau…** (en-tête, ou barre des plugins, groupe Outils) lance un morceau en quelques secondes.

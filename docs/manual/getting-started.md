@@ -35,6 +35,15 @@ Or download the ZIP from GitHub and unzip it.
 
 The header shows **1 device connected** with a green dot once the controller is detected; click it to see the device list (APC Key 25 mk1 or mk2, other MIDI devices).
 
+## Production and Live
+
+The left of the plugin bar has two workspaces for the same project: **Production** and **Live**. Switching does not stop the sound, and everything stays in the project.
+
+- **Production** shows the windows you use to compose, edit, mix and export: the instruments, the piano roll, the pad editor, the slicer, the designers and generators, the mixer, the buses, the masking window and the patch bay.
+- **Live** shows the windows you use on stage: the instruments and pads, the decks, the launcher, the scenes, the performance effects, the visualizer and the mixer.
+- Each mode remembers its **layout**: which windows are open, where they are and their size. The first time you go to Live, the windows already open that are useful there stay in place.
+- **Other windows** (right of the bar) also shows the windows of the other mode; an open window always keeps its button. **This mode only** hides them again.
+
 ## New song: start from a style
 
 **New song…** (header, or the plugin bar, Tools group) starts a song in a few seconds.

@@ -1,8 +1,8 @@
 // Barre des plugins et ouverture des fenêtres.
 import { DECK_IDS } from '../decks.js';
 import { t } from '../i18n.js';
-import { WINDOWS } from '../windows.js';
-import { $, acid, decks, drum, drum808, playing, stepSeq, viz, wm } from './core.js';
+import { WINDOWS, mergeWindows } from '../windows.js';
+import { $, acid, decks, drum, drum808, playing, state, stepSeq, viz, wm } from './core.js';
 import { launcherPlaying } from './launcher.js';
 import { curvePreviewStop, renderCurveCanvas } from './curve-ui.js';
 import { inputWinOpened } from './audio-input.js';
@@ -22,6 +22,7 @@ import { renderSeq } from './seq-ui.js';
 import { drawSlicer, stopSlicerPreview } from './slicer-ui.js';
 import { renderStart } from './start-ui.js';
 import { renderMasking } from './masking-ui.js';
+import { saveSettings } from './save.js';
 
 // ---------- Fenêtres des plugins ----------
 
@@ -35,8 +36,55 @@ export const PLUGIN_GROUPS = [
 
 export const PLUGIN_ICONS = { start: 'plus', pads: 'pads', tr: 'tr', tr8: 'tr8', seq: 'seq', slicer: 'slice', acid: 'acid', piano: 'keys', osc: 'osc', decks: 'decks', roll: 'roll', editor: 'editor', kick: 'kick', curve: 'curve', gen: 'wand', breizh: 'triskell', buildup: 'rise', banks: 'pads', voice: 'voice', texture: 'bounce', tune: 'tune', buses: 'mix', mask: 'viz', launcher: 'grid', input: 'rec', mix: 'mix', patch: 'patch', scenes: 'scenes', perf: 'perf', monitor: 'monitor', viz: 'viz' };
 
+// ---------- Espaces de travail : Production et Live ----------
+// Même projet, même moteur audio : chaque mode a sa barre (les fenêtres qui lui servent) et sa disposition (fenêtres
+// ouvertes, place, taille), mémorisée. « Autres fenêtres » montre aussi celles de l'autre mode ; une fenêtre ouverte
+// garde toujours son bouton. Changer de mode n'arrête pas le son.
+export const MODES = ['prod', 'live'];
+const PLAYED = ['pads', 'tr', 'tr8', 'seq', 'acid', 'piano'];
+export const MODE_WINDOWS = {
+  prod: [...PLAYED, 'osc', ...PLUGIN_GROUPS[1][1], 'mix', 'buses', 'mask', 'banks', 'patch', 'monitor', 'input'],
+  live: [...PLAYED, 'decks', 'launcher', 'scenes', 'perf', 'viz', 'mix', 'monitor', 'input'],
+};
+const inMode = (id, mode = state.workspace.mode) => MODE_WINDOWS[mode].includes(id);
+let showAll = false;
+
+// Passer d'un mode à l'autre : la disposition du mode quitté est gardée, celle de l'autre revient (la première fois :
+// les fenêtres ouvertes qui servent dans ce mode, à leur place).
+export function setMode(mode) {
+  const ws = state.workspace;
+  if (!MODES.includes(mode) || mode === ws.mode) return;
+  const before = state.windows;
+  ws.layouts[ws.mode] = structuredClone(before);
+  const next = ws.layouts[mode] ?? Object.fromEntries(Object.entries(before).map(([id, b]) => [id, { ...b, open: b.open && inMode(id, mode) }]));
+  state.windows = mergeWindows(next);
+  ws.layouts[mode] = null;   // (la disposition en cours est state.windows)
+  ws.mode = mode;
+  showAll = false;
+  wm.closeHelp?.();
+  wm.applyAll();
+  for (const id of WINDOWS) if (!!before[id]?.open !== wm.isOpen(id)) wm.onToggle(id, wm.isOpen(id));
+  wm.pickActive();
+  renderPluginBar();
+  saveSettings();
+}
+
 export function buildPluginBar() {
   const nav = $('#plugins');
+  const sw = document.createElement('div');
+  sw.className = 'segmented mode-switch';
+  sw.id = 'mode-switch';
+  sw.title = t('mode.title');
+  for (const m of MODES) {
+    const b = document.createElement('button');
+    b.dataset.mode = m;
+    b.dataset.icon = m === 'live' ? 'play' : 'editor';
+    b.textContent = t(`mode.${m}`);
+    b.title = t(`mode.${m}.title`);
+    b.addEventListener('click', () => setMode(m));
+    sw.appendChild(b);
+  }
+  nav.appendChild(sw);
   for (const [group, ids] of PLUGIN_GROUPS) {
     const g = document.createElement('div');
     g.className = 'plugin-group';
@@ -54,11 +102,29 @@ export function buildPluginBar() {
     }
     nav.appendChild(g);
   }
+  const more = document.createElement('button');
+  more.id = 'plugins-more';
+  more.dataset.icon = 'plus';
+  more.addEventListener('click', () => { showAll = !showAll; renderPluginBar(); });
+  nav.appendChild(more);
   renderPluginBar();
 }
 
 export function renderPluginBar() {
-  for (const btn of $('#plugins').querySelectorAll('button[data-plugin]')) btn.classList.toggle('active', wm.isOpen(btn.dataset.plugin));
+  const nav = $('#plugins'), mode = state.workspace.mode;
+  for (const btn of nav.querySelectorAll('button[data-plugin]')) {
+    const id = btn.dataset.plugin, open = wm.isOpen(id);
+    btn.classList.toggle('active', open);
+    btn.hidden = !(showAll || open || inMode(id));
+    btn.classList.toggle('other-mode', !inMode(id));
+  }
+  for (const g of nav.querySelectorAll('.plugin-group')) g.hidden = ![...g.querySelectorAll('button[data-plugin]')].some(b => !b.hidden);
+  for (const b of nav.querySelectorAll('#mode-switch button')) b.classList.toggle('active', b.dataset.mode === mode);
+  document.body.dataset.mode = mode;
+  const more = $('#plugins-more');
+  more.textContent = t(showAll ? 'mode.less' : 'mode.more');
+  more.title = t(showAll ? 'mode.less.title' : 'mode.more.title');
+  more.classList.toggle('active', showAll);
   renderRunning();
 }
 

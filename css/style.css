@@ -506,6 +506,11 @@ footer { padding: 4px 20px 8px; }
 .plugins button[data-icon]::before { margin-right: 0.32em; }
 .plugin-group { display: flex; align-items: center; gap: 4px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line); }
 .plugin-group:last-child { border-right: none; }
+.plugin-group[hidden], .plugins button[hidden] { display: none; }
+.mode-switch { margin-right: 10px; }
+.mode-switch button { font-weight: 600; }
+.plugins button.other-mode:not(.active) { opacity: 0.7; }
+#plugins-more { margin-left: auto; }
 .plugin-group-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
 .apc-page { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .apc-page select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }

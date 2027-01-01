@@ -63,6 +63,7 @@ export async function restore() {
   state.tune = mergeTuneState(saved?.tune);
   state.viz = mergeViz(saved?.viz);
   state.projectName = cleanProjectName(saved?.projectName);
+  state.workspace = mergeWorkspace(saved?.workspace);
   state.banks = Array.from({ length: BANKS }, () => new Array(40).fill(null));
   if (!saved) {
     kit.forEach((s, i) => { state.banks[0][i] = newPad(soundName(s.name), s.color, `builtin:${i}`, s.buffer); });
@@ -187,6 +188,12 @@ export async function importLibrary() {
   return added;
 }
 
+// Espace de travail (Production ou Live) et disposition des fenêtres de l'autre mode (js/app/plugins.js).
+export function mergeWorkspace(s) {
+  const lay = m => (s?.layouts?.[m] && typeof s.layouts[m] === 'object' ? s.layouts[m] : null);
+  return { mode: s?.mode === 'live' ? 'live' : 'prod', layouts: { prod: lay('prod'), live: lay('live') } };
+}
+
 export let saveTimer;
 // État enregistré (dans le navigateur, et dans un fichier projet).
 export function stateSnapshot() {
@@ -205,6 +212,7 @@ export function stateSnapshot() {
     slicer: state.slicer,
     mix: state.mix,
     windows: state.windows,
+    workspace: state.workspace,
     tl: state.tl,
     scenes: state.scenes,
     play: state.play,
