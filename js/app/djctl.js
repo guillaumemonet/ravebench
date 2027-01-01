@@ -161,6 +161,9 @@ class PartyMix {
     if (!out) return;
     // Branché à chaud : les LED partent une fois la sortie ouverte (sinon elles seraient perdues).
     Promise.resolve(out.open?.()).catch(() => {}).then(() => { if (this.out === out) { this.leds.clear(); this.refresh(); } });
+    // L'appareil qui vient d'être branché peut ignorer les premiers messages (il démarre encore) : l'état complet des
+    // LED est renvoyé 0,5 s, 1,5 s et 3 s après (sans cela, il fallait appuyer une fois sur une commande).
+    for (const ms of [500, 1500, 3000]) setTimeout(() => { if (this.out === out) { this.leds.clear(); this.light = [-1, -1, -1]; this.refresh(); } }, ms);
     this.refresh();   // LED des modes des pads, des decks
   }
 

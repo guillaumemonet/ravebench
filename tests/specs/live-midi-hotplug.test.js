@@ -33,6 +33,10 @@ export default async function (t, A) {
   t.ok(hub.inputs.length === 1 && hub.inputs[0].name === 'Party Mix MIDI', 'contrôleur branché à chaud : reconnu');
   t.ok(hub.inputs[0].connection === 'open', 'son entrée est ouverte');
   t.ok(sent.some(m => m[0] === 0x94 && m[1] === 0x00 && m[2] === 0x7f), 'ses LED arrivent une fois la sortie ouverte');
+  // Un appareil qui démarre peut ignorer les premiers messages : l'état des LED est renvoyé peu après, sans appui.
+  const first = sent.length;
+  await t.until(() => sent.slice(first).some(m => m[0] === 0x94 && m[1] === 0x00 && m[2] === 0x7f), 4000);
+  t.ok(sent.slice(first).some(m => m[0] === 0x94 && m[1] === 0x00 && m[2] === 0x7f), 'LED renvoyées peu après le branchement, sans appuyer sur une commande');
   t.ok(A.deviceList().some(d => d.kind === 'dj' && d.id === 'Party Mix MIDI'), 'liste des appareils : contrôleur DJ');
 
   // Ses commandes pilotent les platines.
