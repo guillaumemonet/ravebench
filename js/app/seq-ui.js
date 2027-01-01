@@ -1,11 +1,13 @@
 // Fenêtre du séquenceur pas à pas (js/stepseq.js) : une ligne par son de pad, 16 à 64 pas, 8 patterns. Les coups jouent
 // les pads (mêmes réglages, même sidechain), s'enregistrent dans la timeline (source « Séquenceur ») et le pattern peut
-// y être posé en blocs de pads.
+// y être posé en bloc séquenceur, rouvert ensuite dans cette fenêtre (ou changé en blocs de pads).
 import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
-import { SEQ_LENS, SEQ_ROWS_MAX, seqPatternUsed, seqRow, setSeqLength } from '../stepseq.js';
+import { SEQ_LENS, SEQ_ROWS_MAX, cleanSeqBlock, seqBlockNotes, seqPatternUsed, seqRow, setSeqLength } from '../stepseq.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { $, engine, padKey, sidechain, state, stepSeq, timeline, uiColor, wm } from './core.js';
+import { $, engine, padKey, seqBlock, seqEdit, seqSt, setSeqEdit, sidechain, state, stepSeq, timeline, uiColor, wm } from './core.js';
+import { catColor } from '../library.js';
+import { freeTracks } from './midi-files.js';
 import { buildPatternButtons, renderPatternButtons } from './drum-ui.js';
 import { freeLanes } from './gen.js';
 import { toast } from './misc.js';
@@ -13,16 +15,16 @@ import { save } from './save.js';
 import { openSendTo } from './send-to.js';
 import { padCat } from './sidechain-ui.js';
 import { loadPad, loadPads } from './sounds.js';
-import { growSong, renderTl } from './tl.js';
+import { growSong, renderTl, trackName } from './tl.js';
 import { REC_GRID, tlRecordPad } from './tl-record.js';
 
-export const seqPat = () => state.seq.patterns[state.seq.pattern];
+export const seqPat = () => { const st = seqSt(); return st.patterns[st.pattern]; };   // (motif affiché, ou celui du bloc ouvert)
 export const seqPad = row => state.banks[row.bank]?.[row.pad] ?? null;
 export let seqHead = -1;
 export let seqPaint = null;   // valeur posée en glissant sur la grille
 
 // Sons des lignes : décodés avant de jouer.
-export const loadSeqPads = () => loadPads(state.seq.patterns.flatMap(p => p.rows.map(seqPad)));
+export const loadSeqPads = () => loadPads([...state.seq.patterns, seqPat()].flatMap(p => p.rows.map(seqPad)));
 
 // Un coup du séquenceur : le pad joue à l'instant prévu (et s'enregistre si la timeline enregistre le séquenceur).
 export function seqHit(row, time, vel) {
@@ -100,12 +102,10 @@ export function auditionRow(row) {
 
 // ---- Vers la timeline : le pattern en blocs de pads, une piste par ligne ----
 
-export function seqToTimeline(times = state.seq.times) {
-  const p = seqPat();
+export function seqToTimeline(times = state.seq.times, p = seqPat(), accent = seqSt().globals.accent, start = Math.floor(state.tl.playhead / BEATS_PER_BAR) * BEATS_PER_BAR) {
   const rows = p.rows.filter(r => !r.mute && seqPad(r) && r.steps.some(Boolean));
   if (!rows.length) { toast(t('seq.emptyPattern'), 3000); return null; }
   const steps = p.len, stepBeats = 0.25, total = steps * stepBeats * times;
-  const start = Math.floor(state.tl.playhead / BEATS_PER_BAR) * BEATS_PER_BAR;
   const lanes = freeLanes(start, total, rows.length);
   if (!lanes) return null;
   rows.forEach((row, k) => {
@@ -116,7 +116,7 @@ export function seqToTimeline(times = state.seq.times) {
     hits.forEach((h, j) => {
       const next = hits[j + 1]?.beat ?? total;   // le coup suivant coupe celui-ci (même pad)
       const clip = { id: crypto.randomUUID(), type: 'pad', bank: row.bank, pad: row.pad, sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums',
-        start: start + h.beat, len: Math.min(natural, next - h.beat), loop: false, vel: h.v === 2 ? 1 : 1 - state.seq.globals.accent * 0.45 };
+        start: start + h.beat, len: Math.min(natural, next - h.beat), loop: false, vel: h.v === 2 ? 1 : 1 - accent * 0.45 };
       state.tl.tracks[lanes[k]].clips.push(clip);
       growSong(clip);
     });
@@ -133,8 +133,8 @@ export function buildSeq() {
   $('[data-win="seq"]').addEventListener('pointerdown', () => loadSeqPads(), { once: true });
   $('#seq-play').addEventListener('click', toggleSeqPlay);
   buildPatternButtons($('#seq-patterns'), k => { stepSeq.selectPattern(k); });
-  $('#seq-accent').addEventListener('input', e => { state.seq.globals.accent = e.target.value / 100; save(); });
-  $('#seq-shuffle').addEventListener('input', e => { state.seq.globals.shuffle = e.target.value / 100; save(); });
+  $('#seq-accent').addEventListener('input', e => { seqSt().globals.accent = e.target.value / 100; seqTouched(); save(); });
+  $('#seq-shuffle').addEventListener('input', e => { seqSt().globals.shuffle = e.target.value / 100; save(); });
   for (const len of SEQ_LENS) {
     const b = document.createElement('button');
     b.dataset.len = len;
@@ -146,7 +146,8 @@ export function buildSeq() {
   $('#seq-add').addEventListener('click', () => addSeqRow());
   $('#seq-clear').addEventListener('click', clearSeqPattern);
   $('#seq-times').addEventListener('change', e => { state.seq.times = +e.target.value; save(); });
-  $('#seq-to-tl').addEventListener('click', () => seqToTimeline());
+  $('#seq-to-tl').addEventListener('click', () => seqBlockToTimeline());
+  $('#seq-back').addEventListener('click', () => closeSeqBlock());
   window.addEventListener('pointerup', () => { seqPaint = null; });
   renderSeq();
 }
@@ -154,12 +155,17 @@ export function buildSeq() {
 export function renderSeq() {
   const el = $('#seq-grid');
   if (!el) return;
-  const st = state.seq, p = seqPat();
+  if (seqEdit && !seqBlock()) closeSeqBlock(false);   // bloc supprimé (ou annulé) : retour aux motifs
+  const st = seqSt(), p = seqPat(), block = seqBlock();
+  $('#seq-patterns').hidden = !!block;
+  $('#seq-to-tl').hidden = !!block;
+  $('#seq-block').hidden = !block;
+  if (block) $('#seq-block-name').textContent = t('drum.blockEdit', { name: block.name, track: trackName(state.tl.tracks.findIndex(tr => tr.clips.includes(block))) });
   const play = $('#seq-play');
   play.textContent = stepSeq.running ? t('tr.stop') : t('tr.play');
   play.dataset.icon = stepSeq.running ? 'stop' : 'play';
   play.classList.toggle('active', stepSeq.running);
-  renderPatternButtons($('#seq-patterns'), st.pattern, stepSeq.queued, k => seqPatternUsed(st.patterns[k]));
+  renderPatternButtons($('#seq-patterns'), st.pattern, stepSeq.queued, k => !!st.patterns[k] && seqPatternUsed(st.patterns[k]));
   $('#seq-accent').value = Math.round(st.globals.accent * 100);
   $('#seq-shuffle').value = Math.round(st.globals.shuffle * 100);
   $('#seq-times').value = st.times;
@@ -219,6 +225,77 @@ export function renderSeq() {
   renderSeqCells();
 }
 
+// ---- Bloc séquenceur sur la timeline ----
+
+// Notes du bloc tirées de son motif (affichage, sortie MIDI).
+export function syncSeqNotes(clip) {
+  Object.assign(clip, seqBlockNotes(clip.seqp));
+  delete clip.note; delete clip.notes; delete clip.vel;
+}
+// Le bloc ouvert a changé : ses notes et la timeline suivent (la lecture lit le motif à chaque pas).
+let seqSig = '';
+function seqTouched() {
+  const c = seqBlock();
+  if (!c) { seqSig = ''; return; }
+  const sig = JSON.stringify([c.seqp.pattern, c.seqp.globals.accent]);
+  if (sig === seqSig) return;
+  const first = !seqSig;
+  seqSig = sig;
+  if (first) return;
+  syncSeqNotes(c);
+  renderTl();
+}
+
+// « Poser sur la timeline » : le motif en un bloc séquenceur, répété ×1 à ×8, à la mesure de la tête de lecture, sur la
+// piste armée ou la première libre. Double-clic : il se modifie dans cette fenêtre.
+export function seqBlockToTimeline(times = state.seq.times) {
+  const st = seqSt(), p = seqPat();
+  if (!seqPatternUsed(p)) { toast(t('seq.emptyPattern'), 3000); return null; }
+  const d = cleanSeqBlock({ pattern: p, globals: st.globals });
+  const start = Math.floor(state.tl.playhead / BEATS_PER_BAR) * BEATS_PER_BAR, len = p.len * 0.25 * times;
+  const [track] = freeTracks(start, start + len, 1);
+  if (track === undefined) { toast(t('lib.menu.noTrack'), 3000); return null; }
+  const n = state.tl.tracks.flatMap(tr => tr.clips).filter(c => c.seqp).length + 1;
+  const clip = { id: crypto.randomUUID(), type: 'note', start, len, name: `${t('seq.blockName')} ${n}`, color: catColor('drums'), cat: 'drums', seqp: d };
+  syncSeqNotes(clip);
+  state.tl.tracks[track].clips.push(clip);
+  growSong(clip);
+  renderTl();
+  save();
+  toast(t('seq.placed', { track: trackName(track), bar: start / BEATS_PER_BAR + 1 }), 3000);
+  return { track, clip };
+}
+
+export function openSeqBlock(clip) {
+  if (!clip?.seqp) return;
+  if (stepSeq.running) stepSeq.stop();
+  setSeqEdit(clip.id);
+  seqSig = JSON.stringify([clip.seqp.pattern, clip.seqp.globals.accent]);
+  state.seq.page = 0;
+  wm.toggle('seq', true);
+  loadSeqPads();
+  renderSeq();
+}
+export function closeSeqBlock(render = true) {
+  if (!seqEdit) return;
+  if (stepSeq.running) stepSeq.stop();
+  setSeqEdit(null);
+  seqSig = '';
+  state.seq.page = Math.min(state.seq.page, seqPat().len / 16 - 1);
+  if (render) renderSeq();
+}
+
+// Bloc séquenceur -> blocs de pads (un bloc par coup, une piste par ligne, comme avant) : le bloc est retiré.
+export function seqBlockToPads(track, clip) {
+  if (!clip.seqp) return false;
+  const i = state.tl.tracks[track].clips.indexOf(clip);
+  if (i >= 0) state.tl.tracks[track].clips.splice(i, 1);   // (sa place se libère pour les coups)
+  const lanes = seqToTimeline(Math.max(1, Math.round(clip.len / (clip.seqp.pattern.len * 0.25))), clip.seqp.pattern, clip.seqp.globals.accent, clip.start);
+  if (!lanes && i >= 0) { state.tl.tracks[track].clips.splice(i, 0, clip); renderTl(); }
+  if (seqEdit === clip.id && lanes) closeSeqBlock();
+  return !!lanes;
+}
+
 export function renderSeqCells() {
   const p = seqPat();
   for (const cell of $('#seq-grid').querySelectorAll('.tr-cell')) {
@@ -227,6 +304,7 @@ export function renderSeqCells() {
     cell.classList.toggle('accent', v === 2);
   }
   renderSeqHead();
+  seqTouched();
 }
 
 export function renderSeqHead() {

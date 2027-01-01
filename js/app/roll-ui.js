@@ -3,6 +3,7 @@ import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
 import { openAcidBlock } from './acid-ui.js';
 import { openDrumBlock } from './drum-blocks.js';
+import { openSeqBlock } from './seq-ui.js';
 import { catColor } from '../library.js';
 import { clipEvents, mergeNotes, patLen, toSeq } from '../notes.js';
 import { OSC_PRESETS } from '../osc.js';
@@ -65,6 +66,7 @@ export function openRoll(clip, show) {
   if (clip.type !== 'note') return;
   if (clip.acid) { if (show) openAcidBlock(clip); return; }   // bloc 303 : il s'édite dans la fenêtre de la TB-303
   if (clip.drum) { if (show) openDrumBlock(clip); return; }   // bloc TR : dans la fenêtre de sa boîte à rythmes
+  if (clip.seqp) { if (show) openSeqBlock(clip); return; }   // bloc séquenceur : dans la fenêtre du séquenceur
   const fresh = !clip.seq;
   toSeq(clip);
   if (state.roll.clip !== clip.id) rollStop();

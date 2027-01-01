@@ -24,7 +24,7 @@ import { buildAcid } from './app/acid-ui.js';
 import { onPadState, setPage } from './app/actions.js';
 import { bindController, renderLeds, setStatus } from './app/controller.js';
 import {
-  $, acid, acidSt, apc, decks, drumSt, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
+  $, acid, acidSt, apc, decks, drumSt, seqSt, drum, drum808, engine, kickSynth, libAdded, mixer, oscSynth, padKey, patch, performer, provide, sidechain, state, stepSeq, timeline,
   viz, wm
 } from './app/core.js';
 import { buildCurve } from './app/curve-ui.js';
@@ -178,7 +178,7 @@ async function start() {
   drum808.setVolume(state.tr8.globals.volume);
   drum808.onStep = step => onDrumStep('tr8', step);
   drum808.onPattern = () => { renderTr(); renderLeds(); save(); };
-  provide({ stepSeq: new StepSeq(engine, () => state.seq) });
+  provide({ stepSeq: new StepSeq(engine, () => seqSt()) });   // (ses motifs, ou le bloc séquenceur ouvert dans sa fenêtre)
   stepSeq.onHit = seqHit;
   stepSeq.onStep = onSeqStep;
   stepSeq.onPattern = () => { renderSeq(); save(); };

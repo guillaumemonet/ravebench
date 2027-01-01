@@ -16,6 +16,7 @@ import { hashSeed } from './rng.js';
 import { ACID_AUTO, ACID_PARAMS, ACID_STEP, acidValue, cleanAcidBlock, playAcidPhrase } from './acid.js';
 import { DRUM_STEP, cleanDrumBlock } from './drumblock.js';
 import { seededNoise } from './drummachine.js';
+import { cleanSeqBlock } from './stepseq.js';
 import { TR808 } from './tr808.js';
 import { TR909 } from './tr909.js';
 import { rng } from './rng.js';
@@ -170,6 +171,7 @@ export function defaultTlState() {
 function cleanAcidClip(c) {
   if (c?.acid) { const a = cleanAcidBlock(c.acid); if (a) c.acid = a; else delete c.acid; }
   if (c?.drum) { const d = cleanDrumBlock(c.drum); if (d) c.drum = d; else delete c.drum; }   // (bloc TR : de même)
+  if (c?.seqp) { const d = cleanSeqBlock(c.seqp); if (d) c.seqp = d; else delete c.seqp; }   // (bloc séquenceur)
   return c;
 }
 
@@ -373,6 +375,7 @@ export class Timeline {
         // Bloc 303 : joué par la chaîne de la 303 (ses notes partent vers l'instrument externe d'une piste reliée en MIDI).
         if (clip.type === 'note' && clip.acid && !track.midi) { this.scheduleAcid(clip, ti, track, beat, len, cyc, jobs); continue; }
         if (clip.type === 'note' && clip.drum && !track.midi) { this.scheduleDrum(clip, ti, beat, len, cyc, jobs, live); continue; }   // bloc TR
+        if (clip.type === 'note' && clip.seqp && !track.midi) { this.scheduleSeqBlock(clip, ti, beat, len, cyc, jobs, live); continue; }   // bloc séquenceur
         if (clip.type === 'note') {
           if (track.midi && (!ext || !live)) continue;
           // Chaque note du bloc (motif répété) ; une note déjà commencée (lecture partie du milieu d'un bourdon,
@@ -568,11 +571,48 @@ export class Timeline {
     }
   }
 
+  // Bloc séquenceur : un départ par pas ; chaque ligne joue son pad (ses réglages, sa sortie) dans la tranche de la piste.
+  // Le motif est lu à ce moment (une case changée s'entend au passage suivant) ; shuffle sur les pas impairs ; un pad de
+  // kick pompe le sidechain.
+  scheduleSeqBlock(clip, ti, beat, len, cyc, jobs, live) {
+    const end = Math.min(clip.start + clip.len, len, this.cycle.until);
+    let k = Math.max(0, Math.ceil((beat - clip.start) / 0.25 - 1e-6));
+    for (; clip.start + k * 0.25 < end - 1e-6; k++) {
+      const b = clip.start + k * 0.25, d = clip.seqp, n = d.pattern.len, step = k % n;
+      const time = cyc.at(b) + (step % 2 ? d.globals.shuffle * 0.5 * cyc.dur(b, 0.25) : 0);
+      for (const row of d.pattern.rows) {
+        const pad = row.steps[step] && !row.mute ? this.getPad(row.bank, row.pad) : null;
+        if (!pad) continue;
+        if (!pad.buffer) this.loadPad(pad);   // pas encore décodé : prêt pour le prochain passage
+        else if (live && this.isKickPad(pad)) this.onKick(time, ti);
+      }
+      jobs.push({ time, run: () => {
+        const dd = clip.seqp;
+        if (!dd) return;
+        const accent = dd.globals.accent, st = k % dd.pattern.len;
+        for (const row of dd.pattern.rows) {
+          const v = row.steps[st];
+          const pad = v && !row.mute ? this.getPad(row.bank, row.pad) : null;
+          if (!pad?.buffer) continue;
+          const key = this.padKey(row.bank, row.pad), out = this.trackIn(ti, this.engine.padOut(pad) ?? this.engine.padBus);
+          const hit = this.engine.playPad(key, pad, { when: time, oneShot: true, vel: (v === 2 ? 1 : 1 - accent * 0.45) * (clip.gain ?? 1), out });
+          if (hit) this.padHits.add({ key, v: hit });
+        }
+      } });
+    }
+  }
+
   // Piste gelée : ses blocs ne jouent plus, mais leurs kicks pompent toujours le sidechain (mêmes instants qu'en direct).
   ghostKicks(track, ti, time, beat, len, until) {
     const at = this.cycleOf(time, beat).at;
     for (const clip of track.clips) {
-      if (clip.type === 'note' && clip.drum) {   // bloc TR : sa grosse caisse
+      if (clip.type === 'note' && clip.seqp) {   // bloc séquenceur : ses pads de kick
+        const d = clip.seqp;
+        for (let b = clip.start, k = 0; b < Math.min(clip.start + clip.len, len) - 1e-6; b += 0.25, k++) {
+          if (b < beat - 1e-6) continue;
+          if (d.pattern.rows.some(r => r.steps[k % d.pattern.len] && !r.mute && (p => p && this.isKickPad(p))(this.getPad(r.bank, r.pad)))) this.onKick(at(b), ti);
+        }
+      } else if (clip.type === 'note' && clip.drum) {   // bloc TR : sa grosse caisse
         for (let b = clip.start, k = 0; b < Math.min(clip.start + clip.len, len) - 1e-6; b += DRUM_STEP, k++) {
           if (b >= beat - 1e-6 && clip.drum.pattern.bd?.[k % 16] && !clip.drum.mutes.bd) this.onKick(at(b), ti);
         }

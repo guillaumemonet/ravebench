@@ -50,6 +50,25 @@ export function setSeqLength(p, len) {
   p.len = len;
 }
 
+// Bloc séquenceur de la timeline (clip.seqp = { pattern: { len, rows }, globals: { accent, shuffle } }) : vérifié, ou null.
+export function cleanSeqBlock(d) {
+  if (!d || typeof d !== 'object') return null;
+  const m = mergeSeqState({ patterns: [d.pattern], globals: d.globals });
+  if (!d.pattern || !Array.isArray(d.pattern.rows)) return null;
+  return { pattern: m.patterns[0], globals: m.globals };
+}
+// Notes du bloc (affichage, sortie MIDI, export en notes) : une note par coup, celle du pad comme dans un fichier MIDI
+// (36 + numéro du pad) ; accent en vélocité forte.
+export function seqBlockNotes(d) {
+  const seq = [];
+  for (const row of d.pattern.rows) {
+    if (row.mute) continue;
+    row.steps.forEach((v, k) => { if (v) seq.push({ t: k * 0.25, len: 0.125, note: 36 + (row.pad % 40), vel: +(v === 2 ? 1 : 1 - d.globals.accent * 0.45).toFixed(3) }); });
+  }
+  seq.sort((a, b) => a.t - b.t || a.note - b.note);
+  return { seq, pat: d.pattern.len * 0.25 };
+}
+
 export class StepSeq extends StepClock {
   constructor(engine, getState) {
     super(engine, getState);

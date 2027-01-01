@@ -35,7 +35,7 @@ Ravebench is built around a **timeline**: drag sounds from a library sorted by c
   - **40-pad sampler** with 25 banks (a bank's sounds load when you show it, so startup is fast), pad LEDs synced to the screen, and drag & drop of your own sounds;
   - **TR-909 emulation**: the 11 instruments synthesised live, per-instrument **distortion (drive + 5 shapes)**, 16-step sequencer with 8 patterns; TR-909 and TR-808 patterns go on the timeline as drum blocks you open again in their window, and note blocks or MIDI files change into drum patterns (General MIDI drum map);
   - **TR-808 emulation**: its 13 instruments (long booming bass drum, cowbell, claves, maracas…), with the same sequencer, kits and distortion as the 909;
-  - **Step sequencer**: any pad sound on 16 to 64 steps, 8 patterns, laid on the timeline as pad blocks or recorded live;
+  - **Step sequencer**: any pad sound on 16 to 64 steps, 8 patterns, laid on the timeline as a sequencer block you open again in the sequencer (or as pad blocks), or recorded live;
   - **Break slicer**: a break cut on its hits (or into equal parts), one pad per slice and the original pattern in the step sequencer, to play it at any tempo without changing pitch;
   - **Piano roll**: edit the notes of the synth blocks (pitch, length, velocity, copy / paste, quantize, step input from the APC keyboard);
   - **Kick designer**: build your own distorted kick from 12 knobs and 12 presets, or in expert mode layer by layer (click, body, tail with deboom and saturation in two bands), tune its tail to the key of the song, make it play a kick melody in the piano roll, then send it to a pad or the library;

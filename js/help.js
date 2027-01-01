@@ -56,7 +56,7 @@ export const HELP = {
         <li>Row buttons: <b>pad</b> (choose its sound in the pad grid of any bank), <b>mute</b>, <b>remove</b>. <b>Add a row</b> uses the selected pad. Each pattern has its own rows.</li>
         <li><b>Steps 16 / 32 / 64</b> (1, 2 or 4 bars): lengthening repeats what is written; <b>Bar 1-4</b> shows each part. <b>Accent</b> and <b>Shuffle</b> as on the drum machines.</li>
         <li><b>Patterns 1-8</b>: a change waits for the end of the pattern; scenes remember the pattern and whether it plays.</li>
-        <li><b>Put on the timeline</b>: the pattern as pad blocks (one track per row) from the playhead bar, repeated 1 to 8 times. To record it live, choose the <b>Step sequencer</b> source on an armed track: it starts with the recording.</li>
+        <li><b>Put on the timeline</b>: the pattern as one <b>sequencer block</b> at the playhead bar, repeated 1 to 8 times; <b>double-click</b> it to edit it here (<b>Back to my patterns</b> to finish); its menu can change it into pad blocks (one track per row). To record it live, choose the <b>Step sequencer</b> source on an armed track: it starts with the recording.</li>
         <li>The <b>break slicer</b> fills a pattern with the hits of a break.</li>
       </ul>`,
     slicer: `
@@ -409,7 +409,7 @@ export const HELP = {
         <li>Boutons d'une ligne : <b>pad</b> (choisir son son dans la grille des pads de n'importe quelle banque), <b>couper</b>, <b>supprimer</b>. <b>Ajouter une ligne</b> prend le pad sélectionné. Chaque pattern a ses lignes.</li>
         <li><b>Pas 16 / 32 / 64</b> (1, 2 ou 4 mesures) : en allongeant, ce qui est écrit se répète ; <b>Mesure 1-4</b> montre chaque partie. <b>Accent</b> et <b>Shuffle</b> comme sur les boîtes à rythmes.</li>
         <li><b>Patterns 1-8</b> : un changement attend la fin du pattern ; les scènes retiennent le pattern et s'il joue.</li>
-        <li><b>Poser sur la timeline</b> : le pattern en blocs de pads (une piste par ligne) à partir de la mesure de la tête de lecture, répété de 1 à 8 fois. Pour l'enregistrer en jouant, choisissez la source <b>Séquenceur pas à pas</b> sur une piste armée : il démarre avec l'enregistrement.</li>
+        <li><b>Poser sur la timeline</b> : le pattern en un <b>bloc séquenceur</b> à la mesure de la tête de lecture, répété de 1 à 8 fois ; <b>double-cliquez</b> dessus pour le modifier ici (<b>Retour à mes motifs</b> pour terminer) ; son menu peut le changer en blocs de pads (une piste par ligne). Pour l'enregistrer en jouant, choisissez la source <b>Séquenceur pas à pas</b> sur une piste armée : il démarre avec l'enregistrement.</li>
         <li>Le <b>découpeur de breaks</b> remplit un pattern avec les coups d'un break.</li>
       </ul>`,
     slicer: `

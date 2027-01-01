@@ -72,6 +72,7 @@ export function padsInUse() {
   for (const clip of state.tl.tracks.flatMap(tr => tr.clips)) {
     if (clip.type === 'pad') add(clip.bank, clip.pad);
     for (const r of clip.smps ?? []) add(r.bank, r.pad);   // instrument échantillon
+    for (const r of clip.seqp?.pattern.rows ?? []) add(r.bank, r.pad);   // bloc séquenceur
   }
   for (const sc of state.scenes) for (const key of sc?.loops ?? []) add(Math.floor(key / 40), key % 40);
   for (const p of state.seq.patterns) for (const row of p.rows) add(row.bank, row.pad);

@@ -195,6 +195,38 @@ export function drumSt(id) {
   return v;
 }
 
+// Fenêtre du séquenceur pas à pas : ses motifs (state.seq), ou un bloc séquenceur de la timeline ouvert dedans.
+// seqSt() : l'état que la fenêtre et le séquenceur jouent (vue du bloc : son motif, son accent et son shuffle ; la page
+// affichée et les répétitions restent celles du séquenceur).
+export let seqEdit = null;
+export const setSeqEdit = id => { seqEdit = id; };
+export function seqBlock() {
+  if (!seqEdit) return null;
+  for (const tr of state.tl.tracks) { const c = tr.clips.find(x => x.id === seqEdit && x.seqp); if (c) return c; }
+  return null;
+}
+const seqViews = new WeakMap();
+export function seqSt() {
+  const c = seqBlock();
+  if (!c) return state.seq;
+  let v = seqViews.get(c);
+  if (!v) {
+    const pats = new Proxy([], {
+      get: (o, k) => (k === '0' ? c.seqp.pattern : k === 'length' ? 1 : Reflect.get([c.seqp.pattern], k)),
+      set: (o, k, x) => { if (k === '0') c.seqp.pattern = x; return true; },
+    });
+    v = {
+      get globals() { return c.seqp.globals; }, set globals(x) { c.seqp.globals = x; },
+      patterns: pats, get pattern() { return 0; }, set pattern(x) { /* un seul motif */ },
+      get page() { return state.seq.page; }, set page(x) { state.seq.page = x; },
+      get times() { return state.seq.times; }, set times(x) { state.seq.times = x; },
+      block: c,
+    };
+    seqViews.set(c, v);
+  }
+  return v;
+}
+
 export function provide(services) {
   if ('engine' in services) engine = services.engine;
   if ('apc' in services) apc = services.apc;

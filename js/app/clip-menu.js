@@ -2,6 +2,7 @@
 // autotune (son), dupliquer, ouvrir dans le piano roll, rendre en audio, supprimer. Sur un bloc sélectionné, les réglages s'appliquent à toute la sélection.
 import { ACID_STEP, acidSeq } from '../acid.js';
 import { DRUM_STEP, drumSeq } from '../drumblock.js';
+import { seqBlockNotes } from '../stepseq.js';
 import { t } from '../i18n.js';
 import { clipEvents } from '../notes.js';
 import { BEATS_PER_BAR } from '../timeline.js';
@@ -9,6 +10,7 @@ import { state, timeline } from './core.js';
 import { bounceTrack } from './freeze.js';
 import { acidBlockMidi, acidToNotes, notesToAcid, openAcidBlock } from './acid-ui.js';
 import { drumBlockMidi, drumMachineName, drumToNotes, notesToDrum, openDrumBlock } from './drum-blocks.js';
+import { openSeqBlock, seqBlockToPads } from './seq-ui.js';
 import { openRoll } from './roll-ui.js';
 import { openSendTo } from './send-to.js';
 import { save } from './save.js';
@@ -61,6 +63,11 @@ export function splitClip(track, clip, at) {
     const st = clip.acid.steps, r = Math.round(cut / ACID_STEP) % st.length;
     second.acid.steps = [...st.slice(r), ...st.slice(0, r)].map(x => ({ ...x }));
     Object.assign(second, acidSeq(second.acid.steps));
+  } else if (clip.seqp) {
+    // Bloc séquenceur : de même, chaque ligne à partir du pas de la coupe.
+    const n = clip.seqp.pattern.len, r = Math.round(cut / 0.25) % n;
+    for (const row of second.seqp.pattern.rows) row.steps = [...row.steps.slice(r), ...row.steps.slice(0, r)];
+    Object.assign(second, seqBlockNotes(second.seqp));
   } else if (clip.drum) {
     // Bloc TR : de même, chaque ligne du motif à partir du pas de la coupe.
     const r = Math.round(cut / DRUM_STEP) % 16;
@@ -224,8 +231,12 @@ export function openClipMenu(track, clip, x, y, at = null) {
     item(t('cm.drumOpen', { machine: drumMachineName(clip.drum.machine) }), () => { closeClipMenu(); openDrumBlock(clip); }, '', 'tr');
     item(t('cm.acidMidi'), () => { closeClipMenu(); drumBlockMidi(clip); }, '', 'download');
     item(t('cm.acidToNotes'), () => { closeClipMenu(); drumToNotes(clip); }, '', 'roll').title = t('cm.drumToNotesTitle');
+  } else if (notes && clips.length === 1 && clip.seqp) {
+    // Bloc séquenceur : dans la fenêtre du séquenceur, ou en blocs de pads.
+    item(t('cm.seqOpen'), () => { closeClipMenu(); openSeqBlock(clip); }, '', 'seq');
+    item(t('cm.seqToPads'), () => { closeClipMenu(); if (seqBlockToPads(track, clip)) { renderTl(); save(); } }, '', 'pads').title = t('cm.seqToPadsTitle');
   } else if (notes && clips.length === 1) item(t('cm.roll'), () => { closeClipMenu(); openRoll(clip, true); }, '', 'roll');
-  if (notes && clips.length === 1 && !clip.acid && !clip.drum && !clip.kick && !clip.smps && !state.tl.tracks[track].midi) {
+  if (notes && clips.length === 1 && !clip.acid && !clip.drum && !clip.seqp && !clip.kick && !clip.smps && !state.tl.tracks[track].midi) {
     item(t('cm.toAcid'), () => { closeClipMenu(); notesToAcid(clip); }, '', 'acid').title = t('cm.toAcidTitle');
     for (const id of ['tr', 'tr8']) item(t('cm.toDrum', { machine: drumMachineName(id) }), () => { closeClipMenu(); notesToDrum(clip, id); }, '', 'tr').title = t('cm.toDrumTitle');
   }
