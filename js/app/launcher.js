@@ -53,7 +53,7 @@ function startPlayer(c, row, at) {
   const track = state.tl.tracks[c] ?? {};
   const st = { bars: beats / BEATS_PER_BAR, loop: true, playhead: 0, tracks: [{ ...track, mute: false, solo: false, bus: null, auto: {}, clips: [one], fx: [] }], buses: [] };
   const tl = new Timeline(engine, () => st, clipBuffer, mixer.input('tl'));
-  Object.assign(tl, { getPad: timeline.getPad, padKey, getPatch: presetPatch, getOsc: x => oscFor(x, oscSynth), getKick: x => ({ synth: kickSynth, values: x.kick }), getAcidOut: timeline.getAcidOut, getDrumOut: timeline.getDrumOut, keyPrefix: `ln${c}:`,
+  Object.assign(tl, { getPad: timeline.getPad, padKey, rowPad: timeline.rowPad, rowKey: timeline.rowKey, getPatch: presetPatch, getOsc: x => oscFor(x, oscSynth), getKick: x => ({ synth: kickSynth, values: x.kick }), getAcidOut: timeline.getAcidOut, getDrumOut: timeline.getDrumOut, keyPrefix: `ln${c}:`,
     duckOutput: timeline.duckOutput, isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: timeline.kicksOf, onKick: timeline.onKick, warpOf: timeline.warpOf, sidechain: timeline.sidechain });
   const keep = engine.origin;
   tl.play(0, at);

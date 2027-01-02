@@ -63,13 +63,15 @@ The window works exactly like the TR-909's (the same code builds both): 16 steps
 
 [![Step sequencer: one row per pad sound, 16 steps, patterns and length](../screenshots/seq-en.png)](../screenshots/seq-en.png)
 
-A sequencer for **any pad sound**: one row per pad (from any bank), 16, 32 or 64 steps, 8 patterns. It uses the same clock as the drum machines: same tempo, same bar grid, same shuffle, and a pattern change waits for the end of the current pattern. The pads play with their own settings (volume, pitch, filter, sends, track effects) and the kicks drive the sidechain.
+A sequencer for **any sound**: one row per sound, taken from a pad (from any bank) or from the library, 16, 32 or 64 steps, 8 patterns. It uses the same clock as the drum machines: same tempo, same bar grid, same shuffle, and a pattern change waits for the end of the current pattern. Each row plays with the settings of the pad it comes from (volume, pitch, filter, sends, track effects) and the kicks drive the sidechain.
+
+**A row keeps its sound.** It takes the sound and settings of its pad when you create it, then keeps them: if you change that pad later, the row (and the sequencer block placed on the timeline, and the pattern filed in the library) still sounds the same. Its name then shows **≠**; pick the pad again (**pad** button) to take its new sound and settings. Rows of older projects take the sound of their pad when opened: they sound as before.
 
 - **Steps**: a click cycles note → accent → off; **drag** to paint the same value over several steps. A click on a **row name** plays its sound.
-- **Rows**: **Add a row** uses the selected pad; the **pad** button of a row opens the pad grid (the one of "Send to…") to choose its sound in any bank; **mute** and **remove**. Each pattern has its own rows (up to 32).
+- **Rows**: **Add a row** uses the selected pad; the **pad** button of a row opens the pad grid (the one of "Send to…") to choose its sound in any bank; **mute** and **remove**. A library sound too: right-click it › **Step sequencer (a new row)** (settings of a new pad). Each pattern has its own rows (up to 32).
 - **Steps 16 / 32 / 64** (1, 2 or 4 bars): lengthening a pattern repeats what is written; the **Bar 1-4** buttons show each part.
 - **Put on the timeline**: the pattern becomes one **sequencer block** at the playhead bar, on the armed track or the first free one, repeated 1 to 8 times (**Repeat**). It plays the pads (their settings and outputs) through the track, with the pattern's accent and shuffle; the kick pads trigger the sidechain. **Double-click** it (or **Open in the step sequencer** in its menu) to edit it in the sequencer window: the grid, the rows, the length, the accent and the shuffle then change the block, not the 8 patterns (**Confirm changes** keeps them, as one step for Undo; **Cancel** puts the block back as it was); a change during playback is heard on the next pass. A copy is independent, a cut keeps the pattern going. **Change into pad blocks** (menu of the block) gives the former layout: one pad block per hit, one track per row, each stopping at the next hit of the same pad.
-- **Record by playing**: choose the **Step sequencer** source on an armed track; it starts with the recording and its hits become pad blocks, with their velocity.
+- **Record by playing**: choose the **Step sequencer** source on an armed track; it starts with the recording and its hits become pad blocks, with their velocity (an audio block for a row whose sound is no longer its pad's).
 - **Scenes** remember its pattern and whether it plays; its patterns are undone with Ctrl+Z and exported to a file (⤒ / ⤓).
 - The [break slicer](pads.md#break-slicer) fills a pattern with the hits of a break.
 

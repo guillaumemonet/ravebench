@@ -51,7 +51,7 @@ export const HELP = {
         <li><b>To the timeline</b>, drum blocks, <b>Rec: pattern</b>: as on the TR-909.</li>
       </ul>`,
     seq: `
-      <p>A step sequencer for any pad sound: one row per pad (any bank), 16, 32 or 64 steps, 8 patterns. The pads play with their own settings (volume, pitch, filter, sends) and the kicks drive the sidechain.</p>
+      <p>A step sequencer for any sound: one row per sound, taken from a pad (any bank) or from the library (right-click a sound › Step sequencer), 16, 32 or 64 steps, 8 patterns. A row keeps the sound and settings (volume, pitch, filter, sends) of its pad even if the pad changes later (≠ on its name: pick the pad again to take the new ones); the kicks drive the sidechain.</p>
       <ul>
         <li><b>Click a step</b>: note → accent → off; <b>drag</b> to paint several steps. <b>Click a row name</b> to hear its sound.</li>
         <li>Row buttons: <b>pad</b> (choose its sound in the pad grid of any bank), <b>mute</b>, <b>remove</b>. <b>Add a row</b> uses the selected pad. Each pattern has its own rows.</li>
@@ -417,7 +417,7 @@ export const HELP = {
         <li><b>Vers la timeline</b>, blocs de batterie, <b>Enr. : motif</b> : comme sur la TR-909.</li>
       </ul>`,
     seq: `
-      <p>Un séquenceur pas à pas pour n'importe quel son de pad : une ligne par pad (de n'importe quelle banque), 16, 32 ou 64 pas, 8 patterns. Les pads jouent avec leurs propres réglages (volume, hauteur, filtre, envois) et les kicks pilotent le sidechain.</p>
+      <p>Un séquenceur pas à pas pour n'importe quel son : une ligne par son, pris sur un pad (de n'importe quelle banque) ou dans la bibliothèque (clic droit sur un son › Séquenceur pas à pas), 16, 32 ou 64 pas, 8 patterns. Une ligne garde le son et les réglages (volume, hauteur, filtre, envois) de son pad même si le pad change ensuite (≠ sur son nom : choisissez à nouveau le pad pour reprendre les nouveaux) ; les kicks pilotent le sidechain.</p>
       <ul>
         <li><b>Clic sur un pas</b> : note → accent → silence ; <b>glisser</b> pour peindre plusieurs pas. <b>Clic sur le nom d'une ligne</b> pour écouter son son.</li>
         <li>Boutons d'une ligne : <b>pad</b> (choisir son son dans la grille des pads de n'importe quelle banque), <b>couper</b>, <b>supprimer</b>. <b>Ajouter une ligne</b> prend le pad sélectionné. Chaque pattern a ses lignes.</li>

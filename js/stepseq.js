@@ -1,5 +1,5 @@
-// Séquenceur pas à pas : n'importe quel son de pad, sur une grille de 16 à 64 pas. Chaque pattern a ses lignes (un pad
-// par ligne : banque, pad, muet, pas) et sa longueur ; même horloge, même shuffle et mêmes changements de pattern à la
+// Séquenceur pas à pas : n'importe quel son, sur une grille de 16 à 64 pas. Chaque pattern a ses lignes (un son par
+// ligne : banque et pad d'où il vient, muet, pas) et sa longueur ; même horloge, même shuffle et mêmes changements de pattern à la
 // mesure que les boîtes à rythmes (js/drummachine.js). Le moteur ne connaît pas les pads : l'application joue chaque coup
 // (onHit).
 import { PATTERNS, StepClock } from './drummachine.js';
@@ -8,7 +8,21 @@ export const SEQ_LENS = [16, 32, 64];   // pas : 1, 2 ou 4 mesures
 export const SEQ_ROWS_MAX = 32;
 const BANKS = 25;
 
-export const seqRow = (bank, pad, len = 16) => ({ bank, pad, mute: false, steps: new Array(len).fill(0) });
+// `snd` : le son de la ligne et ses réglages (un pad sans son buffer : sampleId, nom, couleur, tempo, potentiomètres p,
+// instrument échantillon smp). Une ligne qui l'a joue ce son, même si le pad d'où elle vient change ; sans lui (anciens
+// projets, avant leur ouverture), elle joue le pad. Une ligne venue de la bibliothèque n'a pas de pad : banque et pad -1.
+export const seqRow = (bank, pad, len = 16, snd = null) => ({ bank, pad, mute: false, steps: new Array(len).fill(0), ...(snd ? { snd } : {}) });
+/** Son de ligne valide, ou null. */
+export function cleanSnd(x) {
+  if (!x || typeof x !== 'object' || typeof x.sampleId !== 'string' || !/^(lib|user|rec|builtin):/.test(x.sampleId) || x.sampleId.length > 300) return null;
+  if (!x.p || typeof x.p !== 'object' || Array.isArray(x.p)) return null;
+  const p = {};
+  for (const [k, v] of Object.entries(x.p)) if (typeof k === 'string' && k.length < 32 && Number.isFinite(v)) p[k] = v;
+  const out = { sampleId: x.sampleId, name: String(x.name ?? '').slice(0, 40), color: Number.isInteger(x.color) && x.color >= 0 && x.color < 128 ? x.color : 0,
+    bpm: Number.isFinite(x.bpm) && x.bpm >= 0 && x.bpm <= 400 ? x.bpm : 0, p };
+  if (x.smp && typeof x.smp === 'object' && !Array.isArray(x.smp)) { try { out.smp = JSON.parse(JSON.stringify(x.smp)); } catch { /* écarté */ } }
+  return out;
+}
 export const emptySeqPattern = () => ({ len: 16, rows: [] });
 export const seqPatternUsed = p => p.rows.some(r => r.steps.some(Boolean));
 
@@ -32,8 +46,8 @@ export function mergeSeqState(saved) {
       const p = saved.patterns[k];
       if (!p || !Array.isArray(p.rows)) return def;
       const len = SEQ_LENS.includes(p.len) ? p.len : 16;
-      const rows = p.rows.filter(r => int(r?.bank, BANKS) && int(r?.pad, 40)).slice(0, SEQ_ROWS_MAX)
-        .map(r => ({ bank: r.bank, pad: r.pad, mute: !!r.mute, steps: Array.from({ length: len }, (_, s) => ([0, 1, 2].includes(r.steps?.[s]) ? r.steps[s] : 0)) }));
+      const rows = p.rows.filter(r => (int(r?.bank, BANKS) && int(r?.pad, 40)) || (r?.bank === -1 && r?.pad === -1 && cleanSnd(r.snd))).slice(0, SEQ_ROWS_MAX)
+        .map(r => { const snd = cleanSnd(r.snd); return { bank: r.bank, pad: r.pad, mute: !!r.mute, steps: Array.from({ length: len }, (_, s) => ([0, 1, 2].includes(r.steps?.[s]) ? r.steps[s] : 0)), ...(snd ? { snd } : {}) }; });
       return { len, rows };
     });
   }
@@ -58,12 +72,13 @@ export function cleanSeqBlock(d) {
   return { pattern: m.patterns[0], globals: m.globals };
 }
 // Notes du bloc (affichage, sortie MIDI, export en notes) : une note par coup, celle du pad comme dans un fichier MIDI
-// (36 + numéro du pad) ; accent en vélocité forte.
+// (36 + numéro du pad ; une ligne venue de la bibliothèque : 76 + son rang) ; accent en vélocité forte.
 export function seqBlockNotes(d) {
   const seq = [];
-  for (const row of d.pattern.rows) {
+  for (const [i, row] of d.pattern.rows.entries()) {
     if (row.mute) continue;
-    row.steps.forEach((v, k) => { if (v) seq.push({ t: k * 0.25, len: 0.125, note: 36 + (row.pad % 40), vel: +(v === 2 ? 1 : 1 - d.globals.accent * 0.45).toFixed(3) }); });
+    const note = row.pad >= 0 ? 36 + (row.pad % 40) : 76 + (i % 40);
+    row.steps.forEach((v, k) => { if (v) seq.push({ t: k * 0.25, len: 0.125, note, vel: +(v === 2 ? 1 : 1 - d.globals.accent * 0.45).toFixed(3) }); });
   }
   seq.sort((a, b) => a.t - b.t || a.note - b.note);
   return { seq, pat: d.pattern.len * 0.25 };

@@ -1,11 +1,12 @@
-// Fenêtre du séquenceur pas à pas (js/stepseq.js) : une ligne par son de pad, 16 à 64 pas, 8 patterns. Les coups jouent
-// les pads (mêmes réglages, même sidechain), s'enregistrent dans la timeline (source « Séquenceur ») et le pattern peut
+// Fenêtre du séquenceur pas à pas (js/stepseq.js) : une ligne par son, 16 à 64 pas, 8 patterns. Une ligne prend le son
+// et les réglages d'un pad (ou un son de la bibliothèque) et les garde : changer le pad ensuite ne change pas la ligne
+// (« Reprendre le pad » recopie ses réglages). Les coups jouent ce son (même sidechain), s'enregistrent dans la timeline (source « Séquenceur ») et le pattern peut
 // y être posé en bloc séquenceur, rouvert ensuite dans cette fenêtre (ou changé en blocs de pads).
 import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
 import { SEQ_LENS, SEQ_ROWS_MAX, cleanSeqBlock, seqBlockNotes, seqPatternUsed, seqRow, setSeqLength } from '../stepseq.js';
 import { BEATS_PER_BAR } from '../timeline.js';
-import { $, engine, padKey, seqBlock, seqEdit, seqSt, setSeqEdit, sidechain, state, stepSeq, timeline, tlHistory, uiColor, wm } from './core.js';
+import { $, engine, seqBlock, seqEdit, seqSt, setSeqEdit, sidechain, state, stepSeq, timeline, tlHistory, uiColor, wm } from './core.js';
 import { catColor } from '../library.js';
 import { freeTracks } from './midi-files.js';
 import { buildPatternButtons, renderPatternButtons } from './drum-ui.js';
@@ -14,12 +15,13 @@ import { toast } from './misc.js';
 import { save } from './save.js';
 import { openSendTo } from './send-to.js';
 import { padCat } from './sidechain-ui.js';
-import { loadPad, loadPads } from './sounds.js';
+import { loadPad, loadPads, padSnapshot, rowKey, rowPad } from './sounds.js';
+import { defaultPositions } from '../params.js';
 import { growSong, renderTl, trackName } from './tl.js';
-import { REC_GRID, tlRecordPad } from './tl-record.js';
+import { REC_GRID, hitClip, tlRecordPad } from './tl-record.js';
 
 export const seqPat = () => { const st = seqSt(); return st.patterns[st.pattern]; };   // (motif affiché, ou celui du bloc ouvert)
-export const seqPad = row => state.banks[row.bank]?.[row.pad] ?? null;
+export const seqPad = rowPad;   // le son que joue une ligne (le sien, sinon celui de son pad)
 export let seqHead = -1;
 export let seqPaint = null;   // valeur posée en glissant sur la grille
 
@@ -31,9 +33,9 @@ export function seqHit(row, time, vel) {
   const pad = seqPad(row);
   if (!pad) return;
   if (!pad.buffer) { loadPad(pad); return; }   // pas encore décodé : prêt pour le prochain passage
-  const v = engine.playPad(padKey(row.bank, row.pad), pad, { when: time, oneShot: true, vel });
+  const v = engine.playPad(rowKey(row), pad, { when: time, oneShot: true, vel });
   if (padCat(pad) === 'kick') sidechain.kick(time);
-  if (v) tlRecordPad(row.bank, row.pad, time, 'seq', vel);
+  if (v) tlRecordPad(row.bank, row.pad, time, 'seq', vel, pad);
 }
 
 export function toggleSeqPlay() {
@@ -53,6 +55,8 @@ export function setSeqRow(r, bank, pad) {
   const row = seqPat().rows[r];
   if (!row) return;
   Object.assign(row, { bank, pad });
+  const snd = padSnapshot(state.banks[bank]?.[pad]);
+  if (snd) row.snd = snd; else delete row.snd;
   loadPad(seqPad(row));
   renderSeq();
   save();
@@ -60,10 +64,34 @@ export function setSeqRow(r, bank, pad) {
 export function addSeqRow(bank = state.bank, pad = state.selected) {
   const p = seqPat();
   if (p.rows.length >= SEQ_ROWS_MAX) { toast(t('seq.full', { n: SEQ_ROWS_MAX }), 3000); return; }
-  p.rows.push(seqRow(bank, pad, p.len));
+  p.rows.push(seqRow(bank, pad, p.len, padSnapshot(state.banks[bank]?.[pad])));
   loadPad(seqPad(p.rows[p.rows.length - 1]));
   renderSeq();
   save();
+}
+// Une ligne qui joue un son de la bibliothèque (clic droit sur le son › Séquenceur), réglages d'un pad neuf.
+export function addSeqRowSound(item) {
+  const p = seqPat();
+  if (p.rows.length >= SEQ_ROWS_MAX) { toast(t('seq.full', { n: SEQ_ROWS_MAX }), 3000); return null; }
+  const snd = { sampleId: item.sampleId, name: String(item.name ?? '').slice(0, 24), color: catColor(item.cat ?? 'drums'), bpm: 0, p: defaultPositions('pad') };
+  p.rows.push(seqRow(-1, -1, p.len, snd));
+  loadPad(seqPad(p.rows[p.rows.length - 1]));
+  wm.toggle('seq', true);
+  renderSeq();
+  save();
+  toast(t('seq.rowAdded', { name: snd.name }), 2500);
+  return p.rows.length - 1;
+}
+// « Reprendre le pad » : la ligne recopie le son et les réglages actuels du pad d'où elle vient.
+export function refreshSeqRow(r) {
+  const row = seqPat().rows[r];
+  const snd = row && padSnapshot(state.banks[row.bank]?.[row.pad]);
+  if (!snd) return false;
+  row.snd = snd;
+  loadPad(seqPad(row));
+  renderSeq();
+  save();
+  return true;
 }
 export function removeSeqRow(r) {
   seqPat().rows.splice(r, 1);
@@ -97,7 +125,7 @@ export function pickRowPad(r, x, y) {
 
 export function auditionRow(row) {
   const pad = seqPad(row);
-  if (pad) loadPad(pad).then(buf => buf && engine.playPad(padKey(row.bank, row.pad), pad, { oneShot: true }));
+  if (pad) loadPad(pad).then(buf => buf && engine.playPad(rowKey(row), pad, { oneShot: true }));
 }
 
 // ---- Vers la timeline : le pattern en blocs de pads, une piste par ligne ----
@@ -115,8 +143,8 @@ export function seqToTimeline(times = state.seq.times, p = seqPat(), accent = se
     const natural = pad.buffer ? Math.max(REC_GRID, Math.ceil(pad.buffer.duration / timeline.beatDur / REC_GRID) * REC_GRID) : 1;
     hits.forEach((h, j) => {
       const next = hits[j + 1]?.beat ?? total;   // le coup suivant coupe celui-ci (même pad)
-      const clip = { id: crypto.randomUUID(), type: 'pad', bank: row.bank, pad: row.pad, sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums',
-        start: start + h.beat, len: Math.min(natural, next - h.beat), loop: false, vel: h.v === 2 ? 1 : 1 - accent * 0.45 };
+      const vel = h.v === 2 ? 1 : 1 - accent * 0.45;
+      const clip = { ...hitClip(row.bank, row.pad, pad, start + h.beat, Math.min(natural, next - h.beat), vel), ...(state.banks[row.bank]?.[row.pad]?.sampleId === pad.sampleId ? { vel } : {}) };
       state.tl.tracks[lanes[k]].clips.push(clip);
       growSong(clip);
     });
@@ -190,7 +218,11 @@ export function renderSeq() {
     const name = document.createElement('button');
     name.className = 'tr-name seq-name';
     name.textContent = pad?.name ?? '—';
-    name.title = t('seq.rowTitle', { bank: row.bank + 1, pad: row.pad + 1 });
+    // Le pad d'où vient la ligne a changé depuis (autre son ou autres réglages) : la ligne garde le sien, signalé.
+    const src = row.pad >= 0 ? state.banks[row.bank]?.[row.pad] : null;
+    const changed = !!row.snd && row.pad >= 0 && JSON.stringify(padSnapshot(src)) !== JSON.stringify(row.snd);
+    name.classList.toggle('changed', changed);
+    name.title = row.pad < 0 ? t('seq.rowLibTitle') : t(changed ? 'seq.rowChangedTitle' : 'seq.rowTitle', { bank: row.bank + 1, pad: row.pad + 1 });
     if (pad) name.style.setProperty('--c', PALETTE[uiColor(pad.color)]);
     name.classList.toggle('muted', row.mute);
     name.addEventListener('click', () => auditionRow(row));

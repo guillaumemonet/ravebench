@@ -34,16 +34,24 @@ export function recPosition() {
 }
 
 // src : l'instrument qui joue le pad (les pads eux-mêmes, ou le séquenceur pas à pas) ; vel : force du coup.
-export function tlRecordPad(bank, i, at, src = 'pads', vel = 1) {
+// Un coup posé sur la timeline : un coup de pad (qui garde les réglages du pad) quand le pad joue ce son, sinon (ligne
+// du séquenceur qui a son propre son) un bloc audio de ce son.
+export function hitClip(bank, i, pad, start, len, vel) {
+  const same = state.banks[bank]?.[i]?.sampleId === pad.sampleId;
+  return same ? { id: crypto.randomUUID(), type: 'pad', bank, pad: i, sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums', start, len, loop: false, ...(vel < 1 ? { vel } : {}) }
+    : { id: crypto.randomUUID(), sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums', start, len, loop: false, bpm: 0, ...(vel < 1 ? { gain: vel } : {}) };
+}
+
+export function tlRecordPad(bank, i, at, src = 'pads', vel = 1, padObj = null) {
   const ti = tlRec?.events[src];
   if (ti === undefined || !timeline.playing) return;
-  const pad = state.banks[bank][i];
+  const pad = padObj ?? state.banks[bank]?.[i];
   if (!pad?.buffer) return;
   // Départ calé sur la grille : le coup est posé là où il sonne vraiment, pas à l'instant de l'appui.
   const ahead = at ? Math.max(0, at - engine.ctx.currentTime) / timeline.beatDur : 0;
   const start = ahead ? snapRec((timeline.position() + ahead) % (timeline.length || Infinity)) : recPosition();
   const len = Math.max(REC_GRID, Math.ceil(pad.buffer.duration / timeline.beatDur / REC_GRID) * REC_GRID);
-  const clip = { id: crypto.randomUUID(), type: 'pad', bank, pad: i, sampleId: pad.sampleId, name: pad.name, color: pad.color, cat: 'drums', start, len, loop: false, ...(vel < 1 ? { vel } : {}) };
+  const clip = hitClip(bank, i, pad, start, len, vel);
   state.tl.tracks[freeTrack(start, len, ti, src)].clips.push(clip);
   tlRec.dirty = true;
 }

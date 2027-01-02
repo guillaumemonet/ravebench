@@ -28,7 +28,7 @@ export async function tlPreviewClip(track, clip, trackObj = state.tl.tracks[trac
   // Longueur = celle du bloc : l'écoute s'arrête pile à sa fin.
   const st = { bars: beats / BEATS_PER_BAR, loop: false, playhead: 0, tracks: [{ ...trackObj, mute: false, clips: [one], fx: [] }] };
   const tl = new Timeline(engine, () => st, clipBuffer, mixer.input('tl'));
-  Object.assign(tl, { getPad: timeline.getPad, padKey, getPatch: presetPatch, getOsc: c => oscFor(c, oscSynth), getKick: c => ({ synth: kickSynth, values: c.kick }), getAcidOut: timeline.getAcidOut, getDrumOut: timeline.getDrumOut, keyPrefix: 'tlp:', warpOf: timeline.warpOf });
+  Object.assign(tl, { getPad: timeline.getPad, padKey, rowPad: timeline.rowPad, rowKey: timeline.rowKey, getPatch: presetPatch, getOsc: c => oscFor(c, oscSynth), getKick: c => ({ synth: kickSynth, values: c.kick }), getAcidOut: timeline.getAcidOut, getDrumOut: timeline.getDrumOut, keyPrefix: 'tlp:', warpOf: timeline.warpOf });
   tl.onStop = () => { if (tlPrev?.tl === tl) { tlPrev = null; renderTl(); onPreviewEnd(); } };
   const origin = engine.origin;
   tl.play(0);

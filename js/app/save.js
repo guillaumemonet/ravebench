@@ -41,7 +41,7 @@ import { libManifest, setLibManifest } from './library-ui.js';
 import { mergeRoll } from './roll-ui.js';
 import { mergeScenes } from './scenes.js';
 import { tlRec } from './tl.js';
-import { loadPad, padLayers, padsInUse } from './sounds.js';
+import { freezeSeqRows, loadPad, padLayers, padsInUse } from './sounds.js';
 import { cleanInputState } from './audio-input.js';
 import { cleanLauncher } from './launcher.js';
 import { cleanMidiMap } from './midi-ui.js';
@@ -133,6 +133,8 @@ export async function restore() {
   const added = await importLibrary();
   refreshLibNames();
   setLibAdded(firstRun ? [] : added);   // au premier lancement, tout est nouveau : pas de message
+
+  freezeSeqRows();   // lignes du séquenceur d'avant : le son de leur pad, gardé (js/app/sounds.js)
 
   // Sons décodés tout de suite : la banque affichée et les pads joués par la timeline ou les scènes.
   // Les autres banques se chargent quand on les affiche (js/app/sounds.js).

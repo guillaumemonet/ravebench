@@ -71,7 +71,7 @@ import { buildDrumPresets, buildKickPresets } from './app/presets-bar.js';
 import { buildRoll } from './app/roll-ui.js';
 import { bindSaveFlush, restore, save } from './app/save.js';
 import { buildScenes } from './app/scenes.js';
-import { bufferCache, loadPad, loadSound, padLayers } from './app/sounds.js';
+import { bufferCache, loadPad, loadSound, padLayers, rowKey, rowPad } from './app/sounds.js';
 import { needsWarp, warpedBuffer } from './app/warp.js';
 import { buildSidechain, clipKicks, isDuckedSound, padCat, padLoopKicks, soundKicks } from './app/sidechain-ui.js';
 import { buildPresets } from './app/synth-ui.js';
@@ -220,6 +220,7 @@ async function start() {
   provide({ timeline: new Timeline(engine, () => state.tl, clipBuffer, mixer.input('tl')) });
   engine.gridBusy = () => timeline.playing;
   timeline.getPad = (b, i) => state.banks[b]?.[i];
+  Object.assign(timeline, { rowPad, rowKey });   // lignes du séquenceur : leur propre son
   timeline.loadPad = loadPad;
   engine.onPadLayers = pad => { if (padLayers.has(pad.sampleId)) loadPad(pad); };   // couches d'un son (forces, variantes)
   timeline.padKey = padKey;

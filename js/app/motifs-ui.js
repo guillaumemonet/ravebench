@@ -20,6 +20,7 @@ import { setSlot } from './launcher.js';
 import { ensureBuffer, growSong, renderTl, trackName } from './tl.js';
 import { setPreviewEnd, stopTlPreview, tlPrev, tlPreviewClip } from './tl-listen.js';
 import { tlSelect } from './tl-select.js';
+import { padSnapshot } from './sounds.js';
 
 const NAMES = { tr: 'TR-909', tr8: 'TR-808' };
 export const motifKindLabel = m => (m.kind === 'drum' ? NAMES[m.clip.drum.machine] ?? 'TR' : t(`motif.kind.${m.kind}`));
@@ -142,6 +143,9 @@ export function openMotifDialog({ clip = null, motif = null, sound = null, place
   name.select();
 }
 
+// Lignes de séquenceur d'un motif posé : celles qui n'ont pas leur son (motifs d'avant) prennent celui du pad retrouvé.
+const freezeRows = clip => { for (const r of clip.seqp?.pattern.rows ?? []) if (!r.snd && r.pad >= 0) { const snd = padSnapshot(state.banks[r.bank]?.[r.pad]); if (snd) r.snd = snd; } };
+
 // ---------- Les pads d'un motif ----------
 
 // Les pads que joue le motif (séquenceur, instrument échantillon) : celui d'origine s'il a toujours le même son, sinon un
@@ -180,6 +184,7 @@ export async function previewMotif(id) {
   const { map } = await resolvePads(m, { place: false });
   const clip = { ...motifClip(m, 0), id: `motif:${m.id}` };
   remapPads(clip, map);
+  freezeRows(clip);
   await tlPreviewClip(-1, clip, cleanTrack({}));
   renderLibrary();
 }
@@ -192,6 +197,7 @@ export async function placeMotif(id, track, beat) {
   const res = await resolvePads(m);
   const clip = motifClip(m, beat);
   remapPads(clip, res.map);
+  freezeRows(clip);
   state.tl.tracks[track].clips.push(clip);
   growSong(clip);
   tlSelect(track, clip);
@@ -218,6 +224,7 @@ export async function motifToSlot(id, row, col) {
   const res = await resolvePads(m);
   const clip = motifClip(m, 0);
   remapPads(clip, res.map);
+  freezeRows(clip);
   setSlot(row, col, clip);
   padsToast(res);
 }

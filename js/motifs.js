@@ -31,7 +31,7 @@ export function motifPlace(clip) {
 export function padRefs(clip) {
   const out = new Map();
   const put = r => { if (Number.isInteger(r?.bank) && Number.isInteger(r?.pad)) out.set(`${r.bank}:${r.pad}`, { bank: r.bank, pad: r.pad }); };
-  for (const r of clip.seqp?.pattern?.rows ?? []) put(r);
+  for (const r of clip.seqp?.pattern?.rows ?? []) if (!r.snd) put(r);   // (une ligne qui a son son n'a pas besoin de pad)
   for (const r of Array.isArray(clip.smps) ? clip.smps : []) put(r);
   return [...out.values()];
 }
@@ -99,4 +99,4 @@ export const cleanMotifs = list => (Array.isArray(list) ? list : []).map(cleanMo
 export const motifClip = (m, start) => ({ ...clone(m.clip), id: crypto.randomUUID(), start, motif: m.id });   // (motif : d'où vient le bloc)
 
 /** Sons cités par les motifs (pour les garder dans le navigateur et les emporter dans un fichier projet). */
-export const motifSampleIds = list => (Array.isArray(list) ? list : []).flatMap(m => (m?.pads ?? []).map(p => p?.snap?.sampleId)).filter(Boolean);
+export const motifSampleIds = list => (Array.isArray(list) ? list : []).flatMap(m => [...(m?.pads ?? []).map(p => p?.snap?.sampleId), ...(m?.clip?.seqp?.pattern?.rows ?? []).map(r => r?.snd?.sampleId)]).filter(Boolean);

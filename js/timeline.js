@@ -580,6 +580,10 @@ export class Timeline {
     }
   }
 
+  // Ligne du séquenceur : son propre son (rowPad, fourni par l'application), sinon le pad d'où elle vient.
+  rowPadOf(row) { return this.rowPad ? this.rowPad(row) : this.getPad(row.bank, row.pad); }
+  rowKeyOf(row) { return this.rowKey ? this.rowKey(row) : this.padKey(row.bank, row.pad); }
+
   // Bloc séquenceur : un départ par pas ; chaque ligne joue son pad (ses réglages, sa sortie) dans la tranche de la piste.
   // Le motif est lu à ce moment (une case changée s'entend au passage suivant) ; shuffle sur les pas impairs ; un pad de
   // kick pompe le sidechain.
@@ -590,7 +594,7 @@ export class Timeline {
       const b = clip.start + k * 0.25, d = clip.seqp, n = d.pattern.len, step = k % n;
       const time = cyc.at(b) + (step % 2 ? d.globals.shuffle * 0.5 * cyc.dur(b, 0.25) : 0);
       for (const row of d.pattern.rows) {
-        const pad = row.steps[step] && !row.mute ? this.getPad(row.bank, row.pad) : null;
+        const pad = row.steps[step] && !row.mute ? this.rowPadOf(row) : null;
         if (!pad) continue;
         if (!pad.buffer) this.loadPad(pad);   // pas encore décodé : prêt pour le prochain passage
         else if (live && this.isKickPad(pad)) this.onKick(time, ti);
@@ -601,9 +605,9 @@ export class Timeline {
         const accent = dd.globals.accent, st = k % dd.pattern.len;
         for (const row of dd.pattern.rows) {
           const v = row.steps[st];
-          const pad = v && !row.mute ? this.getPad(row.bank, row.pad) : null;
+          const pad = v && !row.mute ? this.rowPadOf(row) : null;
           if (!pad?.buffer) continue;
-          const key = this.padKey(row.bank, row.pad), out = this.trackIn(ti, this.engine.padOut(pad) ?? this.engine.padBus);
+          const key = this.rowKeyOf(row), out = this.trackIn(ti, this.engine.padOut(pad) ?? this.engine.padBus);
           const hit = this.engine.playPad(key, pad, { when: time, oneShot: true, vel: (v === 2 ? 1 : 1 - accent * 0.45) * (clip.gain ?? 1), out });
           if (hit) this.padHits.add({ key, v: hit });
         }
@@ -619,7 +623,7 @@ export class Timeline {
         const d = clip.seqp;
         for (let b = clip.start, k = 0; b < Math.min(clip.start + clip.len, len) - 1e-6; b += 0.25, k++) {
           if (b < beat - 1e-6) continue;
-          if (d.pattern.rows.some(r => r.steps[k % d.pattern.len] && !r.mute && (p => p && this.isKickPad(p))(this.getPad(r.bank, r.pad)))) this.onKick(at(b), ti);
+          if (d.pattern.rows.some(r => r.steps[k % d.pattern.len] && !r.mute && (p => p && this.isKickPad(p))(this.rowPadOf(r)))) this.onKick(at(b), ti);
         }
       } else if (clip.type === 'note' && clip.drum) {   // bloc TR : sa grosse caisse
         for (let b = clip.start, k = 0; b < Math.min(clip.start + clip.len, len) - 1e-6; b += DRUM_STEP, k++) {

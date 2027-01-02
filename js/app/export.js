@@ -20,7 +20,7 @@ import { toast } from './misc.js';
 import { fmtDb, fmtLufs, setLastExport } from './master-ui.js';
 import { prepareWarp } from './warp.js';
 import { tempoMap } from '../tempo-map.js';
-import { loadPad, padsInUse } from './sounds.js';
+import { loadPad, padsInUse, rowKey, rowPad } from './sounds.js';
 import { oscFor } from './osc-ui.js';
 import { clipKicks, isDuckedSound, padCat } from './sidechain-ui.js';
 import { clipBuffer, tlRec, tlStopRec } from './tl.js';
@@ -128,7 +128,7 @@ export async function renderSong(onlyTrack = null, opts = {}) {
   let acidIn = null;
   const tl = new Timeline(e, () => tlState, clipBuffer, m.input('tl'));
   Object.assign(tl, {
-    getPad: (b, i) => state.banks[b]?.[i], padKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
+    getPad: (b, i) => state.banks[b]?.[i], padKey, rowPad, rowKey, getPatch: presetPatch, getOsc: clip => oscFor(clip, os), getKick: clip => ({ synth: ks, values: clip.kick }), duckOutput: sc.tl, sidechain: sc,
     getAcidOut: () => { if (!acidIn) { acidIn = sc.acid; acidIn.connect(m.input('acid')); } return acidIn; },   // blocs 303 : voie TB-303
     getDrumOut: id => m.input(id === 'tr8' ? 'tr8' : 'tr'),   // blocs TR : voie TR-909 / TR-808
     isDucked: timeline.isDucked, isKickPad: timeline.isKickPad, kicksOf: clipKicks, warpOf: timeline.warpOf,
