@@ -1,7 +1,7 @@
 // Fenêtre de la bibliothèque de sons.
 import { PALETTE } from '../apc.js';
 import { t } from '../i18n.js';
-import { MY_SOUNDS, catColor, familyColor, libraryItems, libraryTree } from '../library.js';
+import { catColor, familyColor, libraryItems, libraryTree } from '../library.js';
 import { BEATS_PER_BAR } from '../timeline.js';
 import { FX_FAMILY_COLORS } from '../trackfx.js';
 import { loadItemIntoPad } from './actions.js';
@@ -24,7 +24,7 @@ export let libCat = 'Drums';          // famille choisie (sons) ou famille d'eff
 export let libTab = 'sounds';          // onglet de la bibliothèque : sons ou effets de piste
 export const libCats = { sounds: 'Drums', fx: 'volume' };
 export let libType = '';               // type choisi dans la famille ('' : tous)
-export let libKind = 'all';            // all, hit (coups), loop (boucles) ou motif (motifs : blocs de notes enregistrés)
+export let libKind = 'all';            // all, hit (coups), loop (boucles), motif (motifs : blocs de notes enregistrés) ou mine (★ à vous)
 export let libQuery = '';
 export let libSelected = null;     // dernier son choisi : un clic dans une case vide le pose
 // Pad qui joue un son de la bibliothèque (banque `bankName`, son `name`) : celui des banques s'il y est, sinon posé sur
@@ -84,10 +84,10 @@ export function setLibTab(tab) {
   renderLibrary();
 }
 // Montre un onglet et une famille (après un ajout fait ailleurs : courbe, kick).
-export function showLibrary(tab, cat, query = libQuery) {
+export function showLibrary(tab, cat, query = libQuery, type = '') {
   libTab = tab;
   libCat = libCats[tab] = cat;
-  libType = '';
+  libType = type;
   libQuery = query;
   renderLibrary();
 }
@@ -114,14 +114,18 @@ export function renderLibrary() {
   const tree = sounds ? libraryTree(libManifest, items) : null;
   const cats = sounds ? tree.map(n => ({ id: n.family, color: familyColor(n.family), label: n.family }))
     : FX_FAMILIES.map(id => ({ id, color: PALETTE[FX_FAMILY_COLORS[id]], label: t(`tfx.family.${id}`) }));
-  const kindOk = i => !sounds || libKind === 'all' || (libKind === 'motif' ? !!i.motif : !i.motif && (libKind === 'loop') === !!i.loop);
+  const kindOk = i => !sounds || libKind === 'all' || (libKind === 'mine' ? !!i.mine : libKind === 'motif' ? !!i.motif : !i.motif && (libKind === 'loop') === !!i.loop);
   const inCat = i => (sounds ? i.family : i.cat) === libCat;
   const pick = () => { libQuery = ''; $('#lib-search').value = ''; renderLibrary(); };
   // Familles (sons) ou familles d'effets.
   $('#lib-cats').innerHTML = '';
+  // Avec un filtre (★ à vous, motifs), seules les familles qui ont des sons restent ; la famille choisie suit.
+  const count = c => items.filter(i => (sounds ? i.family : i.cat) === c.id && kindOk(i)).length;
+  const narrow = sounds && (libKind === 'mine' || libKind === 'motif');
+  if (narrow && !libQuery && !count({ id: libCat })) { const first = cats.find(count); if (first) { libCat = libCats.sounds = first.id; libType = ''; } }
   for (const c of cats) {
-    const n = items.filter(i => (sounds ? i.family : i.cat) === c.id && kindOk(i)).length;
-    if (!n && (c.id === MY_SOUNDS || c.id === 'Recordings')) continue;
+    const n = count(c);
+    if (!n && narrow) continue;
     $('#lib-cats').appendChild(chip('lib-cat', c.label, c.color, n, c.id === libCat && !libQuery, () => { libCat = libCats[libTab] = c.id; libType = ''; pick(); }));
   }
   // Types de la famille choisie, et le filtre coups / boucles.
@@ -152,8 +156,9 @@ export function renderLibrary() {
     const small = item.kind === 'fx' ? t(`tfx.family.${item.family}`) : item.motif ? `${t('lib.motif')} · ${t('lib.bars', { n: +item.bars.toFixed(2) })}`
       : [item.note, item.loop ? t('lib.bars', { n: item.bars || '↻' }) : t('lib.oneshot')].filter(Boolean).join(' · ');
     if (item.motif) row.classList.add('motif');
+    if (item.mine) row.classList.add('mine');   // ★ : à vous (vos sons, vos prises, vos motifs)
     // Texte brut : le nom vient parfois d'un fichier ouvert (jamais interprété comme du HTML).
-    row.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: item.name ?? '' }), Object.assign(document.createElement('small'), { textContent: small }));
+    row.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: item.name ?? '' }), ...(item.mine ? [Object.assign(document.createElement('b'), { className: 'lib-star', textContent: '★' })] : []), Object.assign(document.createElement('small'), { textContent: small }));
     if (item.kind === 'fx') row.title = t(item.curveId ? 'curve.libTitle' : 'tfx.libTitle');
     else row.title = [`${item.family} › ${item.type}`, item.bpm ? `${item.bpm} BPM` : '', (item.tags ?? []).join(', ')].filter(Boolean).join(' · ');
     if (item.curveId) {

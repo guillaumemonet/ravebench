@@ -37,7 +37,9 @@ export function guessCat(name = '') {
 
 // ---- Arbre : familles › types (noms anglais dans les deux langues, comme les bibliothèques de sons du métier) ----
 
-// Familles du catalogue (l'ordre et les types viennent de sounds/library.json : `tree`), puis les sons de l'utilisateur.
+// Familles du catalogue (l'ordre et les types viennent de sounds/library.json : `tree`). Vos sons y sont rangés avec les
+// autres (une ★ les distingue, filtre « ★ À moi ») : les anciennes familles « My Sounds » et « Recordings » ne sont plus
+// que des noms gardés pour les anciens appels.
 export const MY_SOUNDS = 'My Sounds';
 export const RECORDINGS = 'Recordings';
 // Couleur d'une famille à l'écran (bibliothèque) : une couleur franche par famille, indépendante de la palette du
@@ -51,8 +53,11 @@ const FAMILY_CAT = { Drums: 'drums', Bass: 'bass', Leads: 'lead', Keys: 'keys', 
 // Place dans l'arbre d'un son sans entrée au catalogue (kit de départ, son importé) d'après sa catégorie de mixage.
 const CAT_PLACE = { kick: ['Drums', 'Kicks'], drums: ['Drums', 'Percussion'], bass: ['Bass', 'Synth Bass'], lead: ['Leads', 'Synth Leads'],
   keys: ['Keys', 'Stabs'], pad: ['Pads & Strings', 'Pads'], voice: ['Vocals', 'Vocal FX'], fx: ['FX', 'Bleeps'], guitar: ['Guitars', 'Riffs'] };
-// Types de « My Sounds » : la catégorie du son (un kick du designer, une boucle importée…).
-const MINE_TYPE = { kick: 'Kicks', drums: 'Drums', bass: 'Bass', lead: 'Leads', keys: 'Keys', pad: 'Pads & Strings', voice: 'Vocals', fx: 'FX', guitar: 'Guitars', mine: 'Imports' };
+// Place d'un de vos sons : celle que vous avez choisie (famille › type), sinon d'après sa catégorie (un kick du designer
+// avec les kicks, une voix avec les voix), sinon d'après son nom (un fichier importé).
+const minePlace = (s, cat) => (typeof s.family === 'string' && s.family && typeof s.type === 'string' && s.type ? { family: s.family, type: s.type }
+  : { family: CAT_PLACE[cat]?.[0] ?? 'FX', type: CAT_PLACE[cat]?.[1] ?? 'Bleeps' });
+const mineCat = (cat, name) => (CAT_PLACE[cat] ? cat : guessCat(name ?? ''));
 
 /** Familles et types à afficher : [{ family, types: [type] }] (celles du catalogue, puis les sons de l'utilisateur). */
 export function libraryTree(manifest, items) {
@@ -62,8 +67,7 @@ export function libraryTree(manifest, items) {
     if (!node) tree.push(node = { family: item.family, types: [] });
     if (!node.types.includes(item.type)) node.types.push(item.type);
   }
-  const rank = f => (f === RECORDINGS ? 2 : f === MY_SOUNDS ? 1 : 0);
-  return tree.sort((a, b) => rank(a.family) - rank(b.family));
+  return tree;
 }
 
 // Construit la liste des sons : { sampleId, name, cat, family, type, note, tags, bpm, bars, loop }.
@@ -96,14 +100,19 @@ export function libraryItems({ manifest, kit, banks, tl, userSounds = [] }) {
     }
   }
   kit?.forEach((s, i) => { const cat = guessCat(s.name); add({ sampleId: `builtin:${i}`, name: soundName(s.name), cat, ...place(cat), tags: [], bpm: 0, bars: 0, loop: false, archive: true }); });
-  // Sons perso : un kick du designer (coup), ou une boucle importée avec son tempo et sa longueur en mesures.
-  for (const s of userSounds) add({ sampleId: s.sampleId, name: s.name, cat: s.cat, family: MY_SOUNDS, type: MINE_TYPE[s.cat] ?? 'Imports', tags: [], bpm: s.bpm || 0, bars: s.bars || 0, loop: !!s.loop, own: true });
+  // Vos sons (★), rangés avec les autres : un kick du designer, une boucle importée avec son tempo et sa longueur en
+  // mesures, le son d'un pad chargé depuis un fichier, une prise ou un son fait par un outil posé sur la timeline.
+  for (const s of userSounds) { const cat = mineCat(s.cat, s.name); add({ sampleId: s.sampleId, name: s.name, cat, ...minePlace(s, cat), tags: [], bpm: s.bpm || 0, bars: s.bars || 0, loop: !!s.loop, own: true, mine: true }); }
   for (const pad of banks.flat()) {
     if (!pad?.sampleId?.startsWith('user:')) continue;
-    add({ sampleId: pad.sampleId, name: pad.name, cat: 'mine', family: MY_SOUNDS, type: 'Imports', tags: [], bpm: pad.bpm || 0, bars: 0, loop: !!pad.bpm });
+    const cat = mineCat(null, pad.name);
+    add({ sampleId: pad.sampleId, name: pad.name, cat, ...minePlace({}, cat), tags: [], bpm: pad.bpm || 0, bars: 0, loop: !!pad.bpm, mine: true });
   }
   for (const clip of tl.tracks.flatMap(tr => tr.clips)) {
-    if (clip.sampleId?.startsWith('rec:')) add({ sampleId: clip.sampleId, name: clip.name, cat: 'rec', family: RECORDINGS, type: 'Takes', tags: [], bpm: 0, bars: 0, loop: false });
+    if (!clip.sampleId?.startsWith('rec:')) continue;
+    // (une prise du micro ou une piste gelée, sans catégorie connue : FX › Takes)
+    const cat = CAT_PLACE[clip.cat] ? clip.cat : 'rec';
+    add({ sampleId: clip.sampleId, name: clip.name, cat, ...(cat === 'rec' ? { family: 'FX', type: 'Takes' } : minePlace({}, cat)), tags: [], bpm: 0, bars: 0, loop: false, mine: true, take: true });
   }
   return [...items.values()];
 }

@@ -40,7 +40,7 @@ Les enregistrements et sons importés qui ne servent plus nulle part (timeline, 
 ## Modules de tracker (.mod, .xm)
 
 **Ouvrir…** importe aussi les modules des trackers d'Amiga et de PC : `.mod` (ProTracker et compatibles, de 4 à 32 voies) et `.xm` (FastTracker 2).
-- Les **samples** du module vont sur les pads de la **première banque vide** (à partir de la banque affichée), avec leur nom ; ils rejoignent aussi la bibliothèque (My Sounds › Imports). Un module de plus de 40 samples prend plusieurs banques à la suite.
+- Les **samples** du module vont sur les pads de la **première banque vide** (à partir de la banque affichée), avec leur nom ; ils rejoignent aussi la bibliothèque (★, rangés d'après leur nom). Un module de plus de 40 samples prend plusieurs banques à la suite.
 - Chaque **voie** du module devient une **piste** (libre, à partir de la piste armée), avec un **bloc de notes par passage de pattern**, dans l'ordre du morceau, à partir de la mesure de la tête de lecture. Un pattern joué plusieurs fois donne des blocs **de même nom et de même couleur** (« Pattern 3 · voie 2 ») : les répétitions se voient d'un coup d'œil. Une note tenue d'un pattern au suivant continue dans le bloc suivant là où le son en était, sans nouvelle attaque.
 - Les blocs sont joués par l'**instrument échantillon** : il joue le son d'un pad à la hauteur de chaque note, avec sa boucle (les boucles aller-retour comprises).
 - Le **tempo** du module est repris si la timeline est vide (4 lignes par temps à la vitesse de départ) ; sinon le morceau garde le sien et les notes sont recalées pour garder la même durée.
@@ -72,7 +72,7 @@ Les enregistrements et sons importés qui ne servent plus nulle part (timeline, 
 ## Entrée audio (micro, carte son)
 
 - La fenêtre **Entrée audio** (barre des plugins, groupe Système) : **Activer l'entrée** (le navigateur demande l'autorisation la première fois), choix de l'**appareil** (micro, entrée de carte son), **niveau** et vumètre.
-- **Enregistrer** : choisissez **Entrée audio** comme source d'une piste armée (panneau de la piste) ou dans **Enregistrer**, puis **REC**. La prise devient un bloc audio (et un son de la rubrique Enregistrements), comme celles de la TR-909 ou des platines ; elle peut être enregistrée en même temps que d'autres pistes.
+- **Enregistrer** : choisissez **Entrée audio** comme source d'une piste armée (panneau de la piste) ou dans **Enregistrer**, puis **REC**. La prise devient un bloc audio (et un son de la bibliothèque, marqué ★), comme celles de la TR-909 ou des platines ; elle peut être enregistrée en même temps que d'autres pistes.
 - **Latence** : en jouant par-dessus le morceau, vous l'entendez un peu en retard, et l'entrée arrive elle aussi en retard. La prise est recalée de cette latence pour tomber en place : **automatique** par défaut (d'après ce qu'annonce le navigateur), ou réglée à la main si une prise reste un peu en retard ou en avance.
 - **Écoute de retour** : envoie l'entrée vers les haut-parleurs (par la voie Timeline du mixeur). Laissez-la coupée avec un micro près des haut-parleurs : larsen.
 

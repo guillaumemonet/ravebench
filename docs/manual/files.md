@@ -40,7 +40,7 @@ Recordings and imported sounds that are no longer used anywhere (timeline, pads,
 ## Tracker modules (.mod, .xm)
 
 **Open…** also imports modules from Amiga and PC trackers: `.mod` (ProTracker and compatibles, 4 to 32 channels) and `.xm` (FastTracker 2).
-- The **samples** of the module go on the pads of the **first empty bank** (from the shown bank), with their names; they also join the library (My Sounds › Imports). A module with more than 40 samples takes several banks in a row.
+- The **samples** of the module go on the pads of the **first empty bank** (from the shown bank), with their names; they also join the library (★, filed from their names). A module with more than 40 samples takes several banks in a row.
 - Each **channel** of the module becomes a **track** (a free one, from the armed track), with **one note block per pattern played**, in song order, from the playhead bar. A pattern played several times gives blocks with **the same name and colour** ("Pattern 3 · channel 2"): repeats show at a glance. A note held from one pattern to the next goes on in the next block where the sound was, without a new attack.
 - The blocks are played by the **sample instrument**: it plays the sound of a pad at the pitch of each note, with its loop (ping-pong loops included).
 - The module **tempo** is used if the timeline is empty (4 rows per beat at the starting speed); otherwise the song keeps its own and the notes are moved to keep the same length.
@@ -72,7 +72,7 @@ Recordings and imported sounds that are no longer used anywhere (timeline, pads,
 ## Audio input (microphone, sound card)
 
 - The **Audio input** window (plugin bar, System group): **Turn the input on** (the browser asks for permission the first time), choose the **device** (microphone, sound card input), **level** and meter.
-- **Record**: choose **Audio input** as the source of an armed track (track panel) or in **Record**, then **REC**. The take becomes an audio block (and a sound in the Recordings section), like the TR-909 or deck takes; it can be recorded at the same time as other tracks.
+- **Record**: choose **Audio input** as the source of an armed track (track panel) or in **Record**, then **REC**. The take becomes an audio block (and a sound of the library, marked ★), like the TR-909 or deck takes; it can be recorded at the same time as other tracks.
 - **Latency**: when you play along with the song you hear it slightly late, and the input arrives late too. The take is shifted by this latency so it lands in time: **automatic** by default (from what the browser reports), or set by hand if a take is still a little late or early.
 - **Monitoring**: sends the input to the speakers (through the mixer's Timeline channel). Keep it off with a microphone near the speakers: feedback.
 

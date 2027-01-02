@@ -399,7 +399,8 @@ export async function loadFile(file, demo = false) {
       if (typeof u?.sampleId !== 'string' || !u.sampleId.startsWith('user:') || state.userSounds.some(x => x.sampleId === u.sampleId)) continue;
       const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : 0);
       state.userSounds.push({ sampleId: u.sampleId, name: String(u.name ?? '').slice(0, 40), cat: LIB_CATS.some(c => c.id === u.cat) ? u.cat : 'mine',
-        bpm: num(u.bpm, 40, 400), bars: num(u.bars, 0, 256), loop: !!u.loop, ...(['kick', 'ir', 'import', 'slice'].includes(u.from) ? { from: u.from } : {}) });
+        bpm: num(u.bpm, 40, 400), bars: num(u.bars, 0, 256), loop: !!u.loop, ...(['kick', 'ir', 'import', 'slice'].includes(u.from) ? { from: u.from } : {}),
+        ...(typeof u.family === 'string' && typeof u.type === 'string' && u.family && u.type ? { family: u.family.slice(0, 40), type: u.type.slice(0, 40) } : {}) });
     }
     // Courbes du designer d'effet : celles qu'on n'a pas encore rejoignent les tiennes.
     for (const c of (Array.isArray(f.data.curves) ? f.data.curves : []).map(cleanCurve)) {

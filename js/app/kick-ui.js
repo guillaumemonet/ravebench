@@ -7,7 +7,7 @@ import { t } from '../i18n.js';
 import { onRecipeLoad, recordRecipe } from './recipes.js';
 import { KICK_BASE_NOTE, KICK_LAYERS, KICK_PARAMS, KICK_PRESETS, KICK_SIMPLE, kickDefaults, kickFmt, kickNoteName, kickSteps, kickTailNote, renderKick as synthKick } from '../kickdesign.js';
 import { prepareKickClips } from '../kicksynth.js';
-import { MY_SOUNDS, catColor } from '../library.js';
+import { catColor } from '../library.js';
 import { download, encodeWav } from '../recorder.js';
 import * as store from '../storage.js';
 import { BEATS_PER_BAR } from '../timeline.js';
@@ -296,7 +296,7 @@ export async function kickToLibrary() {
   bufferCache.set(sampleId, buf);
   state.userSounds.push({ sampleId, name, cat: 'kick', from: 'kick' });
   recordRecipe(sampleId, 'kick', kickRecipe());
-  showLibrary('sounds', MY_SOUNDS, '');
+  showLibrary('sounds', 'Drums', '', 'Kicks');
   save();
   toast(t('kick.toLibDone', { name }), 3000);
 }

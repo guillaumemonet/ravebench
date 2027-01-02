@@ -27,7 +27,7 @@ const motifById = id => state.userMotifs.find(m => m.id === id);
 
 /** Les motifs, comme des sons de la bibliothèque (ils se reconnaissent à `motif`). */
 export const motifItems = () => state.userMotifs.map(m => ({
-  sampleId: `motif:${m.id}`, motifId: m.id, motif: true, own: true, name: m.name, family: m.family, type: m.type,
+  sampleId: `motif:${m.id}`, motifId: m.id, motif: true, own: true, mine: true, name: m.name, family: m.family, type: m.type,
   cat: m.clip.cat ?? 'lead', note: '', tags: [motifKindLabel(m)], bpm: m.bpm, bars: m.bars, loop: true,
 }));
 
@@ -78,14 +78,15 @@ export function addMotif(clip, opts = {}) {
 let dlg = null;
 export function closeMotifDialog() { dlg?.remove(); dlg = null; }
 // Nom, famille et type (déjà remplis). `motif` : un motif déjà rangé (renommer et ranger) ; sinon `clip` à enregistrer.
-export function openMotifDialog({ clip = null, motif = null, x = innerWidth / 2, y = innerHeight / 3 } = {}) {
+// `sound` : un de vos sons audio (entrée de state.userSounds) à renommer et ranger ; `place` : sa place affichée.
+export function openMotifDialog({ clip = null, motif = null, sound = null, place = null, x = innerWidth / 2, y = innerHeight / 3 } = {}) {
   closeMotifDialog();
-  if (!motif && clipEmpty(clip)) { toast(t('motif.empty'), 3000); return; }
-  const base = motif ?? motifFromClip(clip, { id: 'u:m-draft', name: clip.name });
+  if (!motif && !sound && clipEmpty(clip)) { toast(t('motif.empty'), 3000); return; }
+  const base = sound ? { name: sound.name, ...place } : motif ?? motifFromClip(clip, { id: 'u:m-draft', name: clip.name });
   dlg = document.createElement('div');
   dlg.className = 'clip-menu motif-dlg';
   dlg.setAttribute('role', 'dialog');
-  const head = Object.assign(document.createElement('div'), { className: 'cm-head', textContent: t(motif ? 'motif.edit' : 'motif.dlgTitle') });
+  const head = Object.assign(document.createElement('div'), { className: 'cm-head', textContent: t(motif || sound ? 'motif.edit' : 'motif.dlgTitle') });
   const name = Object.assign(document.createElement('input'), { className: 'motif-name', value: base.name, maxLength: 40 });
   const fam = document.createElement('select');
   const type = document.createElement('select');
@@ -115,13 +116,13 @@ export function openMotifDialog({ clip = null, motif = null, x = innerWidth / 2,
   const foot = document.createElement('div');
   foot.className = 'motif-foot';
   foot.append(ok, cancel);
-  const hint = Object.assign(document.createElement('p'), { className: 'hint', textContent: t('motif.dlgHint', { kind: motifKindLabel(base) }) });
+  const hint = Object.assign(document.createElement('p'), { className: 'hint', textContent: sound ? t('motif.soundHint') : t('motif.dlgHint', { kind: motifKindLabel(base) }) });
   dlg.append(head, row(t('motif.name'), name), row(t('motif.family'), fam), row(t('motif.type'), type), hint, foot);
   const confirm = () => {
     const opts = { name: name.value.trim() || base.name, family: fam.value, type: type.value };
     closeMotifDialog();
-    if (motif) {
-      Object.assign(motif, opts);
+    if (motif || sound) {
+      Object.assign(motif ?? sound, opts);
       save();
       renderLibrary();
     } else addMotif(clip, opts);
@@ -222,6 +223,11 @@ export async function motifToSlot(id, row, col) {
 }
 
 export const renameMotif = (id, x, y) => { const m = motifById(id); if (m) openMotifDialog({ motif: m, x, y }); };
+// Un de vos sons audio : son nom et sa place dans l'arbre (famille › type), gardés avec vos sons.
+export function renameSound(item, x, y) {
+  const u = state.userSounds.find(s => s.sampleId === item.sampleId);
+  if (u) openMotifDialog({ sound: u, place: { family: item.family, type: item.type }, x, y });
+}
 
 // Boutons « ☆ Dans la bibliothèque » des fenêtres.
 export function buildMotifButtons() {

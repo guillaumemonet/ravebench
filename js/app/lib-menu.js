@@ -19,7 +19,7 @@ import { save } from './save.js';
 import { openSlicer } from './slicer-ui.js';
 import { armedTrack, ensureBuffer, growSong, renderTl, tlPlaceItem, trackName } from './tl.js';
 import { tlSelect } from './tl-select.js';
-import { motifToPlayhead, motifToSlot, renameMotif } from './motifs-ui.js';
+import { motifToPlayhead, motifToSlot, renameMotif, renameSound } from './motifs-ui.js';
 import { duplicateMotif, openSoundInfo, removeOwnMotif, removeOwnSound } from './sound-info.js';
 import { editRecipe, recipeOf, toolName } from './recipes.js';
 
@@ -163,7 +163,11 @@ export function openLibMenu(item, x, y) {
   add(t('lib.menu.timeline'), 'tr', () => toTimeline(item));
   add(t('lib.menu.slicer'), 'slice', () => openSlicer({ sampleId: item.sampleId, name: item.name, bpm: item.loop ? item.bpm : 0 }));
   add(t('lib.menu.instrumentItem'), 'keys', () => toInstrument(item));
-  if (item.own) { menu.appendChild(document.createElement('hr')); add(t('lib.menu.remove'), 'trash', () => removeOwnSound(item)); }
+  if (item.own) {
+    menu.appendChild(document.createElement('hr'));
+    add(t('motif.edit'), 'editor', () => renameSound(item, x, y));
+    add(t('lib.menu.remove'), 'trash', () => removeOwnSound(item));
+  }
   document.body.appendChild(menu);
   const place = () => {
     const r = menu.getBoundingClientRect();

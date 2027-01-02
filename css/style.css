@@ -568,6 +568,7 @@ main.app { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px m
 .lib-item:hover { background: var(--panel-2); }
 .lib-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-item small { color: var(--muted); font-size: 11px; }
+.lib-item .lib-star { color: var(--accent-2); font-size: 11px; font-weight: 400; flex: none; }
 .lib-item.selected { background: color-mix(in srgb, var(--c) 22%, transparent); }
 .lib-item.playing span { color: var(--accent-2); font-weight: 700; }
 /* Motif (bloc de notes enregistré) : pastille en grille de pas au lieu d'un carré plein. */
